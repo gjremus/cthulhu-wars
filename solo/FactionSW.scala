@@ -134,7 +134,7 @@ case class SWBottomlessPitMainAction(self : Faction, l : $[Region]) extends Opti
 case class SWBottomlessPitRegionAction(self : Faction, r : Region)
     extends BaseFactionAction(BottomlessPit.styled(SW) + ": choose unit to eliminate in", r) with PowerNeutral with Soft
 case class SWBottomlessPitAction(self : Faction, r : Region, victim : UnitRef)
-    extends BaseFactionAction(implicit g => BottomlessPit.styled(SW) + ": eliminate " + g.unit(victim).uclass.styled(g.unit(victim).faction), r) with PowerNeutral
+    extends BaseFactionAction(implicit g => BottomlessPit.styled(SW) + ": eliminate " + g.unit(victim).uclass.styled(g.swControlledOriginalFaction.getOrElse(victim, g.unit(victim).faction)), r) with PowerNeutral
 
 // Ancient Emetic — pick a Monster/Terror from the pool (affordable at a 1-power discount),
 // then a region with an SW-controlled gate to summon it into; advances Hunger by 1.
@@ -254,6 +254,13 @@ object SWExpansion extends Expansion {
     // (design v75 removed the "adjacent Areas" extension along with Monstrous Forepaw).
     def bottomlessPitRegions(implicit game : Game) : $[Region] =
         SW.onMap(BlackSphinx).not(Zeroed)./(_.region).distinct
+
+    // Bottomless Pit targets: monsters in r that `self` does NOT OWN. Ownership resolves
+    // through swControlledOriginalFaction, so a KIDNAPPED enemy monster (controlled by SW
+    // but still owned by the enemy) is a valid target; self's own monsters are not.
+    def bottomlessPitTargets(self : Faction, r : Region)(implicit game : Game) : $[UnitFigure] =
+        game.factions./~(e => e.at(r).%(u => u.uclass.utype == Monster &&
+            game.swControlledOriginalFaction.getOrElse(u.ref, u.faction) != self).not(Zeroed))
 
     // ── Units controlled by SW taken from another faction ────────────────────
     // Kidnap (UFA) and Convert the faithless (SB) both move an enemy figure under SW
@@ -430,8 +437,8 @@ object SWExpansion extends Expansion {
             if (sphinxRegions.any && f.canSpend(sphinxAwakenCost))
                 + SWAwakenSphinxMainAction(f)
 
-            val pitRegions = bottomlessPitRegions.%(r => game.factions.but(f).exists(e => e.at(r).%(_.uclass.utype == Monster).not(Zeroed).any))
-            if (game.swHunger > 0 && f.power >= SWValues.BottomlessPit_cost && pitRegions.any)
+            val pitRegions = bottomlessPitRegions.%(r => bottomlessPitTargets(f, r).any)
+            if (f.can(BottomlessPit) && game.swHunger > 0 && f.power >= SWValues.BottomlessPit_cost && pitRegions.any)
                 + SWBottomlessPitMainAction(f, pitRegions)
 
             // Button gating: Ancient Emetic's summon cost is dynamic (uc.cost - 1 discount, min
@@ -490,13 +497,12 @@ object SWExpansion extends Expansion {
                 Force(SWBottomlessPitRegionAction(self, regions.head))
             else
                 Ask(self).each(regions) { r =>
-                    val targets = game.factions.but(self)./~(e => e.at(r).%(_.uclass.utype == Monster).not(Zeroed))
+                    val targets = bottomlessPitTargets(self, r)
                     if (targets.isEmpty) EndAction(self) else SWBottomlessPitRegionAction(self, r)
                 }.cancel
 
         case SWBottomlessPitRegionAction(self, r) =>
-            val targets = game.factions.but(self)./~(e => e.at(r).%(_.uclass.utype == Monster).not(Zeroed))
-                .%(_.faction != SW)
+            val targets = bottomlessPitTargets(self, r)
             if (targets.isEmpty)
                 EndAction(self)
             else if (targets.num == 1)
@@ -506,7 +512,7 @@ object SWExpansion extends Expansion {
 
         case SWBottomlessPitAction(self, r, victim) =>
             val u = game.unit(victim)
-            val owner = u.faction
+            val owner = game.swControlledOriginalFaction.getOrElse(u.ref, u.faction)
             val gain = math.max(0, u.uclass.cost - SWValues.BottomlessPit_costMinus)
             self.power -= SWValues.BottomlessPit_cost
             self.log(BottomlessPit.styled(SW) + ": eliminated", u.uclass.styled(owner), "in", r, "for", gain.es)
