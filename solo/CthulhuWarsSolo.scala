@@ -1695,12 +1695,13 @@ object CthulhuWarsSolo {
                     case CelestialFledgling => DrawRect("prm-celestial-fledgling", |(tint), x - 35, y - 75, 70, 85, outline = true)
                     case Ycgnagnnisssz      => DrawRect("prm-ycgnagnnisssz", |(tint), x - 70, y - 150, 140, 156, outline = true)
 
-                    // Xyrious Storm (XSS): placeholder sprites (no art yet).
-                    // Amphibian Crawler = Gnorri, Twister = Shantak, Eye of the Storm = Star Vampire, Petrichor = Cthulhu-sized.
-                    case AmphibianCrawler => DrawRect("n-gnorri", |(tint), x - 17, y - 53, 35, 59)
-                    case Twister          => DrawRect("n-shantak", |(tint), x - 39, y - 89, 79, 100)
-                    case EyeOfTheStorm    => DrawRect("n-star-vampire", |(tint), x - 35, y - 75, 70, 85)
-                    case Petrichor        => DrawRect("gc-cthulhu", |(tint), x - 66, y - 158, 131, 175)
+                    // Xyrious Storm (XSS): designer v19 map art (r_TvxVYlzJ), stored grayscale so the
+                    // XSS multiply tint colours it. Boxes keep each image's cropped aspect ratio;
+                    // heights follow the designer mapScale.
+                    case AmphibianCrawler => DrawRect("xss-amphibian-crawler", |(tint), x - 30, y - 48, 59, 50, outline = true)
+                    case Twister          => DrawRect("xss-twister", |(tint), x - 27, y - 59, 53, 62, outline = true)
+                    case EyeOfTheStorm    => DrawRect("xss-eye-of-the-storm", |(tint), x - 52, y - 79, 103, 82, outline = true)
+                    case Petrichor        => DrawRect("xss-petrichor", |(tint), x - 72, y - 144, 144, 150, outline = true)
 
                     case Cadavolyte        => DrawRect("tb-cadavolyte", None, x - 17, y - 54, 39, 60)
                     case Tentacle          => DrawRect("tb-tentacle", None, x - 17, y - 54, 39, 60)
