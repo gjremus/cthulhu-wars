@@ -1249,8 +1249,8 @@ object CthulhuWarsSolo {
                         // Cultist colour comes from the #3d5f1c multiply — do NOT recolor the art),
                         // plus a thin crisp white keyline (outline=true) so it reads like every unit.
                         case FBE => DrawRect("dc-acolyte", |(tint), x - 17, y - 54, 39, 60, outline = true)
-                        // Fleshmason (FM): DC acolyte sprite tinted FM-pink
-                        case FM => DrawRect("dc-acolyte", |(tint), x - 17, y - 54, 39, 60)
+                        // Fleshmason (FM): DC acolyte sprite tinted FM-pink, white keyline
+                        case FM => DrawRect("dc-acolyte", |(tint), x - 17, y - 54, 39, 60, outline = true)
                         // Permeation (PRM): use PRM unit silhouette
                         case PRM => DrawRect("prm-acolyte", |(tint), x - 17, y - 54, 39, 60, outline = true)
                         // Xyrious Storm (XSS): placeholder acolyte sprite (reuse dc-acolyte tinted)
@@ -1686,10 +1686,10 @@ object CthulhuWarsSolo {
                     case Byagoona     => DrawRect("fbe-byagoona", |(tint), x - 70, y - 150, 140, 156, outline = true)
 
                     // Fleshmason (FM): designer faction units
-                    case BoneSculptor   => DrawRect("fm-bone-sculptor", |(tint), x - 30, y - 60, 60, 70)
-                    case MuscleStitcher => DrawRect("fm-muscle-stitcher", |(tint), x - 35, y - 70, 70, 80)
-                    case BodyArchitect  => DrawRect("fm-body-architect", |(tint), x - 40, y - 80, 80, 90)
-                    case ScreamingWall  => DrawRect("fm-screaming-wall", |(tint), x - 35, y - 70, 70, 80)
+                    case BoneSculptor   => DrawRect("fm-bone-sculptor", |(tint), x - 30, y - 60, 60, 70, outline = true)
+                    case MuscleStitcher => DrawRect("fm-muscle-stitcher", |(tint), x - 35, y - 70, 70, 80, outline = true)
+                    case BodyArchitect  => DrawRect("fm-body-architect", |(tint), x - 40, y - 80, 80, 90, outline = true)
+                    case ScreamingWall  => DrawRect("fm-screaming-wall", |(tint), x - 35, y - 70, 70, 80, outline = true)
                     // Permeation (PRM): unit sprites from designer with PRM-red multiply tint
                     case AstralEgg          => DrawRect("prm-astral-egg", |(tint), x - 30, y - 60, 60, 60, outline = true)
                     case CelestialFledgling => DrawRect("prm-celestial-fledgling", |(tint), x - 35, y - 75, 70, 85, outline = true)
