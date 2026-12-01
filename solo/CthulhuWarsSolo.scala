@@ -686,6 +686,8 @@ object CthulhuWarsSolo {
             }
 
             val track = seating.num @@ {
+                // Two-faction playtests use the three-player ritual track.
+                case 2 => RitualTrack.for3
                 case 3 => RitualTrack.for3
                 case 4 => RitualTrack.for4
                 case 5 => RitualTrack.for5
