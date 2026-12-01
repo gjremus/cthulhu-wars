@@ -2439,6 +2439,13 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 // loop below clears them from forces. Entered exactly once per battle (jump at
                 // QuachilDustToDustPhase), so this captures the final kill count exactly once.
                 ttFulminationKillCount = sides./~(_.forces).count(_.health == Killed)
+                // Robust Fulmination trigger: set pending HERE from the final forces state,
+                // not only via the AssignKillAction hook — so it fires however Ubbo-Sathla was
+                // killed this battle (any kill path, the Azathoth-roll branch, etc.). Rule: if
+                // Ubbo is killed in battle and TT has Fulmination, it is ALWAYS offered.
+                if (TT.can(Fulmination) && !TTExpansion.ttUbboFulminated &&
+                    sides./~(_.forces).exists(u => u.faction == TT && u.uclass == UbboSathla && u.health == Killed))
+                    TTExpansion.ttFulminationPending = true
                 sides.foreach { s =>
                     val plainKills = s.forces.%(_.health == Killed)
                     if (plainKills.any)
