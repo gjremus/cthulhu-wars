@@ -131,7 +131,7 @@ object CthulhuWarsSolo {
     def getTintedAsset(k : String, processing : Processing) : html.Canvas = {
         val source = dom.document.getElementById(k).asInstanceOf[html.Image]
 
-        if (source == null || source.width == 0) {
+        if (source == null || source.naturalWidth == 0) {
             dom.console.warn("[getTintedAsset] missing asset: " + k)
             val fallback = dom.document.createElement("canvas").asInstanceOf[html.Canvas]
             fallback.width = 1
@@ -176,6 +176,16 @@ object CthulhuWarsSolo {
     // hue/saturation — so fill opaque black and mask to the sprite's own alpha.
     def getBlackSilhouette(k : String) : html.Canvas = {
         val source = dom.document.getElementById(k).asInstanceOf[html.Image]
+
+        // A missing or broken image has natural width 0; drawing it throws and stops the map render.
+        if (source == null || source.naturalWidth == 0) {
+            dom.console.warn("[getBlackSilhouette] missing asset: " + k)
+            val fallback = dom.document.createElement("canvas").asInstanceOf[html.Canvas]
+            fallback.width = 1
+            fallback.height = 1
+            return fallback
+        }
+
         val result = new Bitmap(source.width, source.height)
         result.context.fillStyle = "#000000"
         result.context.fillRect(0, 0, source.width, source.height)
@@ -190,6 +200,16 @@ object CthulhuWarsSolo {
     // (a soft glow) this is a hard edge, matching the baked keyline other units have.
     def getWhiteSilhouette(k : String) : html.Canvas = {
         val source = dom.document.getElementById(k).asInstanceOf[html.Image]
+
+        // A missing or broken image has natural width 0; drawing it throws and stops the map render.
+        if (source == null || source.naturalWidth == 0) {
+            dom.console.warn("[getWhiteSilhouette] missing asset: " + k)
+            val fallback = dom.document.createElement("canvas").asInstanceOf[html.Canvas]
+            fallback.width = 1
+            fallback.height = 1
+            return fallback
+        }
+
         val result = new Bitmap(source.width, source.height)
         result.context.fillStyle = "#ffffff"
         result.context.fillRect(0, 0, source.width, source.height)
