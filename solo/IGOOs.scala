@@ -327,7 +327,8 @@ case class AwakenDireYogViaSpawnAction(self : Faction, cost : Int) extends BaseF
 // behind a Soft wrapper (that is what lost the awakening in c95c8375).
 case class AwakenDireYogMainAction(self : Faction) extends OptionFactionAction(g => {
     val qm = Overlays.imageSource("question-mark")
-    val p = s""""Dire Yog-Sothoth", false""".replace('"'.toString, "&quot;")
+    // Name only: the Dire Yog-Sothoth overlay case in infoDunwich takes no flags.
+    val p = s""""Dire Yog-Sothoth"""".replace('"'.toString, "&quot;")
     "<div class=sbdiv>" +
         "Awaken " + "Dire Yog-Sothoth".styled("nt") +
     s"""<img class=explain src="${qm}" onclick="event.stopPropagation(); onExternalClick(${p})" onpointerover="onExternalOver(${p})" onpointerout="onExternalOut(${p})" />""" +
