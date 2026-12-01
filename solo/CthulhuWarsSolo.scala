@@ -58,6 +58,9 @@ case object AllVsHuman extends Difficulty { def elem = "AllVsHuman".styled("pain
 class Setup(factions : $[Faction], diff : Difficulty) {
     var seating : $[Faction] = factions
     var options : $[GameOption] = $(factions.num match {
+        // Two-faction playtests (designer games) crashed the saved-game loader with a
+        // MatchError; use the smallest Earth map, same as the three-faction default.
+        case 2 => MapEarth33
         case 3 => MapEarth33
         case 4 => MapEarth35
         case 5 => MapEarth55
