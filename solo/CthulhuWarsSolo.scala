@@ -3065,17 +3065,17 @@ object CthulhuWarsSolo {
                             // Watcher icon: add status (A/S) and decay number in red
                             if (overlayKey == "YuggothWatcher") {
                                 g.globalAlpha = 1.0
-                                g.font = "bold " + (size * 0.18).toInt + "px sans-serif"
+                                g.font = "bold " + (size * 0.36).toInt + "px sans-serif"
                                 g.textAlign = "center"
                                 g.textBaseline = "middle"
                                 g.fillStyle = "red"
                                 g.strokeStyle = "black"
                                 g.lineWidth = 2.0
                                 val status = if (game.watcherAsleep) "S" else "A"
-                                g.strokeText(status, col + size / 2, row + size * 0.35)
-                                g.fillText(status, col + size / 2, row + size * 0.35)
-                                g.strokeText(game.watcherPosition.toString, col + size / 2, row + size * 0.65)
-                                g.fillText(game.watcherPosition.toString, col + size / 2, row + size * 0.65)
+                                g.strokeText(status, col + size * 0.32, row + size * 0.6)
+                                g.fillText(status, col + size * 0.32, row + size * 0.6)
+                                g.strokeText(game.watcherPosition.toString, col + size * 0.68, row + size * 0.6)
+                                g.fillText(game.watcherPosition.toString, col + size * 0.68, row + size * 0.6)
                                 g.globalAlpha = 0.85
                             }
                         }
@@ -3104,17 +3104,17 @@ object CthulhuWarsSolo {
                             // Watcher icon: add status (A/S) and decay number in red
                             if (overlayKey == "YuggothWatcher") {
                                 g.globalAlpha = 1.0
-                                g.font = "bold " + (size * 0.18).toInt + "px sans-serif"
+                                g.font = "bold " + (size * 0.36).toInt + "px sans-serif"
                                 g.textAlign = "center"
                                 g.textBaseline = "middle"
                                 g.fillStyle = "red"
                                 g.strokeStyle = "black"
                                 g.lineWidth = 2.0
                                 val status = if (game.watcherAsleep) "S" else "A"
-                                g.strokeText(status, iconX + size / 2, y + size * 0.35)
-                                g.fillText(status, iconX + size / 2, y + size * 0.35)
-                                g.strokeText(game.watcherPosition.toString, iconX + size / 2, y + size * 0.65)
-                                g.fillText(game.watcherPosition.toString, iconX + size / 2, y + size * 0.65)
+                                g.strokeText(status, iconX + size * 0.32, y + size * 0.6)
+                                g.fillText(status, iconX + size * 0.32, y + size * 0.6)
+                                g.strokeText(game.watcherPosition.toString, iconX + size * 0.68, y + size * 0.6)
+                                g.fillText(game.watcherPosition.toString, iconX + size * 0.68, y + size * 0.6)
                                 g.globalAlpha = 0.85
                             }
                             y += size + gap
