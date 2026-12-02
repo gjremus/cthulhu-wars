@@ -336,11 +336,11 @@ case class SuccorRollAction(self : Faction, picked : $[UnitRef], rolls : $[Int])
 // the choice never appeared. These present branch 1 vs branch 2 after the roll.
 // Non-Soft so the chosen branch is recorded and replays deterministically.
 case class SuccorElderSignAction(self : Faction, sum : Int, ritual : Int)
-    extends OptionFactionAction(OverlordOfDeath.styled(FBE) + ": Gain an Elder Sign (rolled " + sum + (sum > ritual).?(" > ").|(" <= ") + "Ritual Marker " + ritual + ")")
-    { def question(implicit game : Game) = OverlordOfDeath.styled(FBE) + ": choose one" }
+    extends OptionFactionAction(OverlordOfDeath.styled(FBE) + ": Gain an Elder Sign if the hidden total exceeds Ritual Marker " + ritual)
+    { def question(implicit game : Game) = OverlordOfDeath.styled(FBE) + ": choose a mode (dice rolled secretly, revealed after)" }
 case class SuccorPlaceDiceAction(self : Faction, rolls : $[Int])
-    extends OptionFactionAction(OverlordOfDeath.styled(FBE) + ": Place " + rolls.num + " " + (rolls.num == 1).?("die").|("dice") + " on your Faction Card (" + rolls.mkString("+") + ")")
-    { def question(implicit game : Game) = OverlordOfDeath.styled(FBE) + ": choose one" }
+    extends OptionFactionAction(OverlordOfDeath.styled(FBE) + ": Place the " + rolls.num + " hidden " + (rolls.num == 1).?("die").|("dice") + " on your Faction Card")
+    { def question(implicit game : Game) = OverlordOfDeath.styled(FBE) + ": choose a mode (dice rolled secretly, revealed after)" }
 
 // ── DIMORPHIC GESTATION (code identifier Succor; v16 new mechanic, Ongoing,
 // §1.10 SB5 new text) — "Whenever you Summon a Monster or Recruit a Cultist,
@@ -1218,10 +1218,10 @@ object FBEExpansion extends Expansion {
                 game.fbeFeastDeaths = $
                 val sum = rolls.sum
                 val ritual = game.ritualCost
-                // Format rolls as "1+2+2 = 5" for display (user request 2026-07-22)
-                val rollDisplay = if (rolls.num > 1) rolls.mkString("+") + " = " + sum.toString else sum.toString
-                self.log(OverlordOfDeath.styled(FBE) + ": Eliminated", y, "Units, rolled", rollDisplay,
-                    "vs Ritual Marker", ritual.toString)
+                // r_18s9rvFb: the dice are rolled SECRETLY — do not log or label their values
+                // until the player has chosen a mode; the chosen handler reveals them.
+                self.log(OverlordOfDeath.styled(FBE) + ": Eliminated", y, "Units, rolled", y,
+                    (y == 1).?("die").|("dice"), "secretly", "(Ritual Marker", ritual.toString + ")")
                 // r_seSV5zYd (v17): offer the design's two branching options after the
                 // roll (previously branch 1 auto-resolved, so the choice never showed).
                 Ask(self)
@@ -1230,6 +1230,7 @@ object FBEExpansion extends Expansion {
             }
 
         case SuccorElderSignAction(self, sum, ritual) =>
+            self.log(OverlordOfDeath.styled(FBE) + ": chose Elder Sign — revealed roll", sum.toString)
             if (sum > ritual) {
                 self.takeES(1)
                 self.log(OverlordOfDeath.styled(FBE) + ": total", sum.toString, "exceeds Ritual Marker",
@@ -1242,6 +1243,10 @@ object FBEExpansion extends Expansion {
             Force(DoomAction(FBE))
 
         case SuccorPlaceDiceAction(self, rolls) =>
+            // r_18s9rvFb: reveal the secret roll now that the mode is chosen.
+            // Format rolls as "1+2+2 = 5" for display (user request 2026-07-22)
+            self.log(OverlordOfDeath.styled(FBE) + ": chose Place Dice — revealed roll",
+                if (rolls.num > 1) rolls.mkString("+") + " = " + rolls.sum.toString else rolls.sum.toString)
             game.fbeCardDice = game.fbeCardDice ++ rolls
             self.log(OverlordOfDeath.styled(FBE) + ": placed", rolls.num, (rolls.num == 1).?("die").|("dice"),
                 "on Faction Card", "(" + rolls.mkString("+") + ")")
