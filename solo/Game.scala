@@ -2499,6 +2499,9 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     // Re-armed each Doom Phase (DoomPhaseAction) — guards the once-per-doom-phase forced
     // Hunger sacrifice, same idiom as tiSacramentDoneThisDoom.
     var swHungerSacrificeDoneThisDoom : Boolean = false
+    // Re-armed each Doom Phase — guards the once-per-doom-phase optional Starvation ritual
+    // (now an optional doom-menu button rather than a forced post-sacrifice step).
+    var swStarvationDoneThisDoom : Boolean = false
     // Tracks whether Queen Nitokris has been killed or eliminated (SBR requirement).
     var swNitokrisEliminated : Boolean = false
     // Mind Parasite: track original faction for each parasitized cultist
@@ -4228,7 +4231,18 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
         if (hasMessenger)
             + MessengerOfYigDoomAction(f, yigOwner.get)
 
-        if (!hasInnsmouth && !hasMessenger && !blockDone)
+        // Sphinx Worshippers (SW) — Ceaseless Hunger is a MANDATORY doom action: it is shown as a
+        // button ("Ceaseless Hunger - Mandatory") and blocks the Done button until resolved, but
+        // SW may take other doom actions (rituals, hires, loyalty, Starvation) first. This mirrors
+        // the Innsmouth-Look / Messenger-of-Yig gating above. Starvation is an OPTIONAL doom button
+        // surfaced alongside it (previously a forced post-sacrifice step).
+        val hasSWHunger = f == SW && swHunger > 0 && !swHungerSacrificeDoneThisDoom
+        if (hasSWHunger)
+            + SWCeaselessHungerDoomAction(f)
+        if (f == SW && SW.can(Starvation) && swHunger > 0 && !swStarvationDoneThisDoom)
+            + SWStarvationUseAction(f)
+
+        if (!hasInnsmouth && !hasMessenger && !hasSWHunger && !blockDone)
             + DoomDoneAction(f)
     }
 
@@ -4856,9 +4870,12 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
                 tiSacramentDoneThisDoom = false
             }
 
-            // Sphinx Worshippers (SW): re-arm the forced Hunger sacrifice for this Doom Phase.
-            if (factions.has(SW))
+            // Sphinx Worshippers (SW): re-arm the mandatory Ceaseless Hunger sacrifice and the
+            // optional Starvation ritual for this Doom Phase.
+            if (factions.has(SW)) {
                 swHungerSacrificeDoneThisDoom = false
+                swStarvationDoneThisDoom = false
+            }
 
             // Library at Celaeno: distribute Silence Tokens at start of Doom Phase
             if (board.isLibraryMap) {

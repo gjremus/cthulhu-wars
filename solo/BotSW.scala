@@ -64,14 +64,17 @@ class GameEvaluationSW(implicit game : Game) extends GameEvaluation(SW)(game) {
 
                 case SWStarvationUseAction(f) =>
                     true                                        |=> 300  -> "use starvation discount"
-                case SWStarvationSkipAction(f) =>
-                    true                                        |=> 0    -> "skip starvation"
 
-                case SWHungerSacrificeDoomAction(_) =>
-                    self.doom < 20                               |=> 400  -> "pay hunger with doom"
-                    true                                         |=> 100  -> "pay hunger with doom"
-                case SWHungerSacrificeCultistAction(_, _, _) =>
-                    true                                         |=> 200  -> "pay hunger with cultist"
+                // Ceaseless Hunger accumulator (mandatory). Enter it, build a payment preferring
+                // Doom while Doom is plentiful, then commit the moment Commit is offered (it is only
+                // offered when the obligation is met or nothing is left to pay with).
+                case SWCeaselessHungerDoomAction(f) =>
+                    true                                        |=> 800  -> "resolve ceaseless hunger"
+                case SWHungerPickAction(f, picked, doomN) =>
+                    val sel = picked.num + doomN
+                    true                                        |=> (1000 + sel * 100 + doomN) -> "build hunger payment"
+                case SWHungerCommitAction(f, picked, doomN) =>
+                    true                                        |=> 100000 -> "commit ceaseless hunger"
 
                 case EndTurnAction(f) =>
                     f == self                                   |=> 0    -> "end turn"

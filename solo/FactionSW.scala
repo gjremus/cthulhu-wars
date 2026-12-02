@@ -148,13 +148,7 @@ case class SWAncientEmeticRegionAction(self : Faction, uc : UnitClass, r : Regio
 
 // Starvation (Doom Phase ritual discount — simplified standalone action, see FactionSW notes
 // in SWExpansion.perform near the Doom Phase section).
-case class SWStarvationOfferAction(self : Faction) extends ForcedAction
-case class SWStarvationUseAction(self : Faction) extends OptionFactionAction("Use " + Starvation.name.styled(SW)) with PowerNeutral {
-    def question(implicit game : Game) = Starvation.styled(SW)
-}
-case class SWStarvationSkipAction(self : Faction) extends OptionFactionAction("Skip") with PowerNeutral {
-    def question(implicit game : Game) = Starvation.styled(SW)
-}
+case class SWStarvationUseAction(self : Faction) extends OptionFactionAction("Use " + Starvation.name.styled(SW)) with DoomQuestion
 
 // Mummies Curse (Post-Battle) / Life from Death (Pre-Battle) — one dual-power SB.
 // Convert the faithless (Post-Battle SB, v75): in a battle with Pharoah Kephren, replace a
@@ -197,18 +191,17 @@ case class SWCarryDoneAction(o : Region, to : Region) extends OptionFactionActio
     def question(implicit game : Game) = "Funeral Procession".styled(SW)
 }
 
-// Doom Phase — forced Hunger sacrifice (Doom and/or Cultists, paid 1 at a time until the
-// obligation is met or SW runs out of both to pay with).
-case class SWHungerSacrificeResolveAction(remaining : Int) extends ForcedAction
-case class SWHungerSacrificeDoomAction(remaining : Int) extends OptionFactionAction("Lose 1 Doom") with PowerNeutral {
-    def self = SW
-    def question(implicit game : Game) = "Ceaseless Hunger".styled(SW)
-}
-case class SWHungerSacrificeCultistAction(remaining : Int, ref : UnitRef, gateStatus : String = "")
-    extends OptionFactionAction(implicit g => "Sacrifice " + Acolyte.styled(SW) + " in " + g.unit(ref).region + gateStatus) with PowerNeutral {
-    def self = SW
-    def question(implicit game : Game) = "Ceaseless Hunger".styled(SW)
-}
+// Doom Phase — Ceaseless Hunger is a MANDATORY doom action (gated like Innsmouth Look in
+// Game.doomDone): SW must sacrifice Doom and/or Acolytes totalling the current Hunger Track,
+// but may take other doom actions first. The submenu is an accumulator (BB Catnapping idiom):
+// toggle Acolytes [ ]/[X] by region, a "Lose Doom: [n]" counter with a "Cancel 1 Doom" button,
+// a "Ceaseless Hunger: X" countdown header, and Done (enabled only at 0) that commits the loss.
+case class SWCeaselessHungerDoomAction(self : Faction)
+    extends OptionFactionAction("Ceaseless Hunger".styled(SW) + " - Mandatory") with DoomQuestion
+case class SWHungerPickAction(self : Faction, picked : $[UnitRef], doomN : Int)
+    extends ForcedAction with PowerNeutral with Soft
+case class SWHungerCommitAction(self : Faction, picked : $[UnitRef], doomN : Int)
+    extends BaseFactionAction("Ceaseless Hunger", "Done".styled("power")) with PowerNeutral
 
 
 // ============================================================================
@@ -342,69 +335,85 @@ object SWExpansion extends Expansion {
         // ────────────────────────────────────────────────────────────────
 
         // ────────────────────────────────────────────────────────────────
-        // DOOM PHASE — forced Hunger sacrifice, then an optional Starvation step, then the
-        // normal doom flow. Same re-arm idiom as TI's Sacrament of Flesh: intercept
-        // DoomAction(SW) once per Doom Phase (guarded by swHungerSacrificeDoneThisDoom),
-        // resolve, then Force DoomAction(SW) again — the guard is now false so this case no
-        // longer matches and Game.scala's normal DoomAction(f) flow runs.
+        // DOOM PHASE — Ceaseless Hunger (MANDATORY) + Starvation (optional).
+        // DoomAction(SW) is NOT intercepted here any more: it falls through to Game core, whose
+        // doomDone adds a mandatory "Ceaseless Hunger - Mandatory" button (hiding Done until it is
+        // resolved) and an optional Starvation button, so SW can take other doom actions first.
+        // (Innsmouth-Look gating pattern — see Game.doomDone.)
         // ────────────────────────────────────────────────────────────────
-        case DoomAction(f : SW.type) if !game.swHungerSacrificeDoneThisDoom =>
-            game.swHungerSacrificeDoneThisDoom = true
-            if (game.swHunger > 0) {
-                f.log("Hunger Track at " + game.swHunger + ": must lose Doom and/or sacrifice Cultists totalling " + game.swHunger)
-                Force(SWHungerSacrificeResolveAction(game.swHunger))
-            } else
-                Force(SWStarvationOfferAction(f))
 
-        case SWHungerSacrificeResolveAction(remaining) =>
-            if (remaining <= 0)
-                Force(SWStarvationOfferAction(SW))
-            else {
-                implicit val asking = Asking(SW)
-                if (SW.doom > 0)
-                    + SWHungerSacrificeDoomAction(remaining)
-                SW.onMap(Acolyte).not(Zeroed).groupBy(_.region).foreach { case (r, us) =>
-                    asking.ask = asking.ask.group(r.name)
-                    us.foreach(u => {
-                        val gateStatus = if (u.onGate) " On Gate" else ""
-                        + SWHungerSacrificeCultistAction(remaining, u.ref, gateStatus)
-                    })
+        // Enter the Ceaseless Hunger accumulator submenu.
+        case SWCeaselessHungerDoomAction(self) =>
+            Force(SWHungerPickAction(self, $(), 0))
+
+        // Accumulator submenu (BB Catnapping idiom): build a selection of Acolytes + Doom whose
+        // total equals the current Hunger Track, then commit on Done. The action carries the
+        // running selection (picked refs + doomN); every button re-enters it with new state.
+        case SWHungerPickAction(self, picked, doomN) =>
+            implicit val asking = Asking(SW)
+            val target    = game.swHunger
+            val remaining = math.max(0, target - picked.num - doomN)
+            // Countdown header at the top: "Ceaseless Hunger: X".
+            + GroupAction("Ceaseless Hunger".styled(SW) + ": " + remaining)
+
+            // Lose Doom counter: "Lose Doom [ ]" until used, then "Lose Doom: [n]" (+1 per click)
+            // while Doom remains and the obligation is unmet; "Cancel 1 Doom" decrements.
+            if (remaining > 0 && SW.doom > doomN)
+                + SWHungerPickAction(self, picked, doomN + 1)
+                    .as(if (doomN == 0) "Lose Doom [ ]" else "Lose Doom: [" + doomN + "]")
+            else if (doomN > 0)
+                + GroupAction("Lose Doom: [" + doomN + "]")
+            if (doomN > 0)
+                + SWHungerPickAction(self, picked, doomN - 1).as("Cancel 1 Doom")
+
+            // Acolytes grouped by region; each toggles [ ] / [X]. Offer to ADD only while the
+            // obligation is unmet; a selected Acolyte can always be de-selected.
+            SW.onMap(Acolyte).not(Zeroed).groupBy(_.region).foreach { case (r, us) =>
+                asking.ask = asking.ask.group(r.name)
+                us.foreach { u =>
+                    val sel  = picked.has(u.ref)
+                    val gate = if (u.onGate) " on Gate" else ""
+                    val box  = if (sel) "[X]" else "[ ]"
+                    if (sel || remaining > 0)
+                        + SWHungerPickAction(self, if (sel) picked.but(u.ref) else picked :+ u.ref, doomN)
+                            .as("Acolyte" + gate + " " + box)
                 }
-                if (asking.ask.actions.none) {
-                    // Nothing left to pay with (no Doom, no Cultists on map) — obligation lapses.
-                    SW.log("Hunger sacrifice: nothing left to pay with, obligation lapses")
-                    Force(SWStarvationOfferAction(SW))
-                } else
-                    asking // MANDATORY — no cancel, mirrors TISacramentResolveAction
             }
 
-        case SWHungerSacrificeDoomAction(remaining) =>
-            SW.doom -= 1
-            SW.log("Hunger sacrifice: lost", 1.doom)
-            Force(SWHungerSacrificeResolveAction(remaining - 1))
+            // Done appears only when the obligation is met, OR when nothing is left to pay with
+            // (no more Acolytes and no more Doom), in which case the remainder lapses.
+            val canAddAcolyte = SW.onMap(Acolyte).not(Zeroed).num > picked.num
+            val canAddDoom    = SW.doom > doomN
+            if (remaining <= 0 || (!canAddAcolyte && !canAddDoom))
+                + SWHungerCommitAction(self, picked, doomN)
+            asking // MANDATORY — no Cancel out of the obligation
 
-        case SWHungerSacrificeCultistAction(remaining, ref, _) =>
-            val u = game.unit(ref)
-            SW.log("Hunger sacrifice: sacrificed", Acolyte.styled(SW), "in", u.region)
-            game.eliminate(u)
-            Force(SWHungerSacrificeResolveAction(remaining - 1))
+        // Commit: lose the selected Doom + eliminate the selected Acolytes, mark resolved, and
+        // return to the doom menu (Done now becomes available there).
+        case SWHungerCommitAction(self, picked, doomN) =>
+            if (doomN > 0) {
+                SW.doom -= doomN
+                SW.log("Ceaseless Hunger: lost", doomN.doom)
+            }
+            picked./~(ref => game.unitOpt(ref).$).foreach { u =>
+                SW.log("Ceaseless Hunger: sacrificed", Acolyte.styled(SW), "in", u.region)
+                game.eliminate(u)
+            }
+            if (picked.none && doomN == 0)
+                SW.log("Ceaseless Hunger: nothing left to pay with, obligation lapses")
+            game.swHungerSacrificeDoneThisDoom = true
+            Force(DoomAction(SW))
 
-        case SWStarvationOfferAction(self) =>
-            if (self.can(Starvation) && game.swHunger > 0)
-                Ask(self).add(SWStarvationUseAction(self)).add(SWStarvationSkipAction(self))
-            else
-                Force(DoomAction(self))
-
+        // Starvation (optional doom ritual) — gain Elder Signs from the Hunger Track, once per Doom
+        // Phase, then return to the doom menu. Surfaced as an optional button in Game.doomDone.
         case SWStarvationUseAction(self) =>
+            game.swStarvationDoneThisDoom = true
             val gain = game.swHunger / SWValues.Starvation_esDivisor
             if (gain > 0) {
                 self.es ++= gain.times(ElderSign(0))
                 self.log(Starvation.styled(SW) + ": gained", gain.es)
             }
             changeHunger(SWValues.Hunger_discountedRitualGain, "Starvation used")
-            Force(DoomAction(self))
-
-        case SWStarvationSkipAction(self) =>
             Force(DoomAction(self))
 
         // ────────────────────────────────────────────────────────────────
