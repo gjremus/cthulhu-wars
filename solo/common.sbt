@@ -1,6 +1,6 @@
 name := "Cthulhu Wars Solo HRF"
 
-version := "main-v2.4.180"
+version := "main-v2.4.181"
 
 scalaVersion := "2.13.16"
 
