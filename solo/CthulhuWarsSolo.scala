@@ -3875,13 +3875,25 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                                 Some((false, 0))
                             }
                             case UIPerform(g, OutOfTurnReturn) => {
-                                savedUIAction.$./{ (f, l) =>
-                                    if (l.of[OutOfTurnRefresh].any)
-                                        queue = UIPerform(g, l.of[OutOfTurnRefresh].only.action) +: queue
-                                    else
-                                        queue = UIQuestion(f, g, l) +: queue
+                                savedUIAction match {
+                                    case Some((f, l)) =>
+                                        if (l.of[OutOfTurnRefresh].any)
+                                            queue = UIPerform(g, l.of[OutOfTurnRefresh].only.action) +: queue
+                                        else
+                                            queue = UIQuestion(f, g, l) +: queue
+                                        savedUIAction = None
+                                    case None =>
+                                        // Reload/replay: the client-side saved menu is gone. The
+                                        // game kept the pre-out-of-turn menu (outOfTurnReturn), so
+                                        // performing the return restores it deterministically. This
+                                        // is what stops a recorded out-of-turn action (WW Anytime
+                                        // Spellbook mid-battle) from wedging with an empty menu.
+                                        val (_, c) = g.perform(OutOfTurnReturn)
+                                        c match {
+                                            case StartContinue => // nothing saved: leave the menu as-is
+                                            case c => queue = askFaction(c)(g) +: queue
+                                        }
                                 }
-                                savedUIAction = None
                                 Some((false, 0))
                             }
                             case UIPerform(g, OutOfTurnRepeat(f, action)) => {
