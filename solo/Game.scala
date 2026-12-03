@@ -3182,6 +3182,12 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     }
 
     var continue : Continue = StartContinue
+    // The menu to restore after a RECORDED out-of-turn action chain (e.g. WW Anytime
+    // Spellbook taken mid-battle on another faction's turn). `continue` is overwritten by
+    // the chain's forced award actions (SpellbookAction/ElderSignAction), so it cannot be
+    // used for the return; keep the pre-chain menu separately. Unlike the client's
+    // transient savedUIAction this survives a reload/replay of the recorded log.
+    var outOfTurnReturn : |[Continue] = None
 
     def perform(action : Action) : ($[String], Continue) = {
         val c = performContinue(action)
@@ -3203,6 +3209,14 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
                 case Ask(f, l) if l.of[OutOfTurnRefresh].any => internalPerform(l.of[OutOfTurnRefresh].only.action, NoVoid)
                 case c => c
             }
+
+        // Entering a recorded out-of-turn action: remember the menu we must come back to.
+        // `continue` is the last non-out-of-turn action's menu and is what the player was
+        // looking at before taking the out-of-turn action.
+        if (action.isRecorded && action.is[OutOfTurn]) {
+            println("[OOT-SAVE] action=" + action.getClass.getSimpleName + " savedContinue=" + continue.getClass.getSimpleName)
+            outOfTurnReturn = |(continue)
+        }
 
         var result = internalPerform(action, NoVoid)
         var depth = 0
@@ -3307,12 +3321,20 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
 
     def internalPerform(action : Action, soft : VoidGuard) : Continue = {
         if (action == OutOfTurnReturn) {
-            continue match {
+            // Prefer the menu saved when the recorded out-of-turn action started: the
+            // chain's forced award actions overwrite `continue`, so after a reload/replay
+            // `continue` is the tail of the chain (Then(OutOfTurnReturn)) and returning it
+            // would loop/leave an empty menu. Fall back to `continue` for the soft
+            // (unrecorded) out-of-turn actions, which never set outOfTurnReturn.
+            val base = outOfTurnReturn.|(continue)
+            println("[OOT-RETURN] usedSaved=" + outOfTurnReturn.any + " base=" + base.getClass.getSimpleName + " continue=" + continue.getClass.getSimpleName)
+            outOfTurnReturn = None
+            base match {
                 case MultiAsk(aa) => println("[OOT-RETURN] MultiAsk refreshCount=" + aa./~(_.actions.of[OutOfTurnRefresh]).distinct.num)
                 case Ask(_, l) => println("[OOT-RETURN] Ask refreshCount=" + l.of[OutOfTurnRefresh].num)
-                case _ => println("[OOT-RETURN] continue has no Ask/MultiAsk")
+                case _ => println("[OOT-RETURN] return menu has no Ask/MultiAsk")
             }
-            return continue match {
+            return base match {
                 case MultiAsk(aa) if aa.exists(_.actions.of[OutOfTurnRefresh].any) => internalPerform(aa./~(_.actions.of[OutOfTurnRefresh]).distinct.only.action, NoVoid)
                 case Ask(f, l) if l.of[OutOfTurnRefresh].any => internalPerform(l.of[OutOfTurnRefresh].only.action, NoVoid)
                 case c => c
