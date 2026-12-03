@@ -269,8 +269,21 @@ object WWExpansion extends Expansion {
         case AnytimeGainElderSignsAction(self, n, next) =>
             println("[WW-ANYTIME] gain BEGIN n=" + n + " nextIsOOT=" + (next == OutOfTurnReturn) + " unfulfilled=" + self.unfulfilled.num + " sb=" + self.spellbooks.num + " lib=" + self.library.num)
             self.satisfy(AnytimeGainElderSigns, "Anytime Spellbook", n)
-            println("[WW-ANYTIME] gain AFTER satisfy unfulfilled=" + self.unfulfilled.num + " sb=" + self.spellbooks.num + " lib=" + self.library.num + " -> CheckSpellbooksAction(next)")
-            CheckSpellbooksAction(next)
+            next match {
+                case OutOfTurnReturn =>
+                    // OUT OF TURN: do NOT route through CheckSpellbooksAction here. Its award ask
+                    // attaches an OutOfTurnRefresh that wedges the out-of-turn flow (observed live:
+                    // menus died right after "-> CheckSpellbooksAction"). Instead offer the book
+                    // choice directly (a plain Ask renders fine out of turn) and grant via
+                    // SpellbookAction, returning through OutOfTurnReturn (DragonAscending shape).
+                    val bs = (self.library.%!(self.has) ++ game.neutralSpellbooks).diff(self.ignorePerInstant)
+                    println("[WW-ANYTIME] OOT award: offering " + bs.num + " book(s)")
+                    if (bs.num == 0) Force(OutOfTurnReturn)
+                    else Ask(self).each(bs)(b => SpellbookAction(self, b, OutOfTurnReturn))
+                case _ =>
+                    println("[WW-ANYTIME] in-turn -> CheckSpellbooksAction(next)")
+                    CheckSpellbooksAction(next)
+            }
 
         // ...
         case _ => UnknownContinue
