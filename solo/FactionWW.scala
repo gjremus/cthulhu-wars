@@ -85,7 +85,7 @@ case class AnytimeGainElderSignsDoomAction(self : WW) extends OptionFactionActio
 // Truly-anytime entry: injected into every menu via Game.extraActions (like View Elder Signs /
 // Unspeakable Oath), so WW can take its Anytime Spellbook in any phase and out of turn.
 case class AnytimeGainElderSignsOutOfTurnAction(self : WW) extends BaseFactionAction("Anytime Spellbook".styled(self), "Anytime Spellbook".styled(self)) with Soft
-case class AnytimeGainElderSignsAction(self : WW, n : Int, next : ForcedAction) extends BaseFactionAction("Anytime Spellbook".styled(self), "Get spellbook and " + n.es)
+case class AnytimeGainElderSignsAction(self : WW, n : Int, next : ForcedAction) extends BaseFactionAction("Anytime Spellbook".styled(self), "Get spellbook and " + n.es) with OutOfTurn
 
 
 object WWExpansion extends Expansion {
@@ -258,10 +258,13 @@ object WWExpansion extends Expansion {
             Ask(self).add(AnytimeGainElderSignsAction(self, min(3, self.enemies.%(_.hasAllSB).num), DoomAction(self))).cancel
 
         case AnytimeGainElderSignsOutOfTurnAction(self) =>
+            println("[WW-ANYTIME] OOT-entry by " + self + " needs=" + self.needs(AnytimeGainElderSigns) + " unfulfilled=" + self.unfulfilled.num + " sb=" + self.spellbooks.num + " lib=" + self.library.num)
             Ask(self).add(AnytimeGainElderSignsAction(self, min(3, self.enemies.%(_.hasAllSB).num), OutOfTurnReturn)).cancel
 
         case AnytimeGainElderSignsAction(self, n, next) =>
+            println("[WW-ANYTIME] gain BEGIN n=" + n + " nextIsOOT=" + (next == OutOfTurnReturn) + " unfulfilled=" + self.unfulfilled.num + " sb=" + self.spellbooks.num + " lib=" + self.library.num)
             self.satisfy(AnytimeGainElderSigns, "Anytime Spellbook", n)
+            println("[WW-ANYTIME] gain AFTER satisfy unfulfilled=" + self.unfulfilled.num + " sb=" + self.spellbooks.num + " lib=" + self.library.num + " -> CheckSpellbooksAction(next)")
             CheckSpellbooksAction(next)
 
         // ...
