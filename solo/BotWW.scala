@@ -565,6 +565,14 @@ class GameEvaluationWW(implicit game : Game) extends GameEvaluation(WW)(game) {
                 numSB == 5 && self.realDoom + n >= 30 |=> 10000000 -> "last sb over 30"
                 true |=> -1000 -> "delay"
 
+            // Anytime-spellbook entry button (now offered in any phase / out of turn): open it only
+            // when the bot would actually take the spellbook, mirroring the conditions above.
+            case AnytimeGainElderSignsOutOfTurnAction(_) =>
+                val n = min(3, self.enemies.%(_.hasAllSB).num)
+                n == 3 |=> 10000000 -> "max es (anytime)"
+                numSB == 5 && self.realDoom + n >= 30 |=> 10000000 -> "last sb over 30 (anytime)"
+                true |=> -1000 -> "delay (anytime)"
+
             case IceAgeAction(_, r) =>
                 def checkPos(r : Region, f : Int => Int) {
                     r.ownGate && r.allies.goos.none |=> f(1100) -> "protect own gate"

@@ -5410,6 +5410,8 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                                     case _ : SacrificeHighPriestOutOfTurnMainAction if l.of[SacrificeHighPriestPromptAction].any => false
                                     case _ : SacrificeHighPriestOutOfTurnMainAction if l.of[SacrificeHighPriestMainAction].any => false
                                     case _ : SacrificeHighPriestOutOfTurnMainAction if l.of[SacrificeHighPriestDoomAction].any => false
+                                    case _ : AnytimeGainElderSignsOutOfTurnAction if l.of[AnytimeGainElderSignsMainAction].any => false
+                                    case _ : AnytimeGainElderSignsOutOfTurnAction if l.of[AnytimeGainElderSignsDoomAction].any => false
                                     case _ => true
                                 })
 
