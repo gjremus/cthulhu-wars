@@ -3164,6 +3164,8 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
         if (moonbeastOnSpellbook.values.exists(_._1 == f)) println(s"[MB-TRACE] extraActions f=$f doom=${f.doom} beastsOnSB=${moonbeastOnSpellbook.size} willOfferRemove=${f.doom >= 1} outOfTurn=$outOfTurn")
         (f.can(DragonAscending) && f.power < f.enemies./(_.power).max && (outOfTurn.not || options.has(AsyncActions))).$(DragonAscendingOutOfTurnAction(f.sure[OW])) ++
         f.es.exists(_.value > 0).$((outOfTurn && options.has(AsyncActions).not).?(InfoESOutOfTurnAction(f)).|(RevealESOutOfTurnAction(f))) ++
+        // Windwalker "Anytime Spellbook" requirement — available any time, any phase, out of turn.
+        (f.is[WW] && f.needs(AnytimeGainElderSigns)).$(AnytimeGainElderSignsOutOfTurnAction(f.sure[WW])) ++
         // Moonbeast: premature return available any time (pay 1 Doom)
         (moonbeastOnSpellbook.values.exists(_._1 == f) && f.doom >= 1).$(MoonbeastPrematureReturnAction(f)) ++
         // Bokrug: give to another player (ever-present, one-time: not if already earned DoomThatCameToSarnath)
@@ -3304,12 +3306,18 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     }
 
     def internalPerform(action : Action, soft : VoidGuard) : Continue = {
-        if (action == OutOfTurnReturn)
+        if (action == OutOfTurnReturn) {
+            continue match {
+                case MultiAsk(aa) => println("[OOT-RETURN] MultiAsk refreshCount=" + aa./~(_.actions.of[OutOfTurnRefresh]).distinct.num)
+                case Ask(_, l) => println("[OOT-RETURN] Ask refreshCount=" + l.of[OutOfTurnRefresh].num)
+                case _ => println("[OOT-RETURN] continue has no Ask/MultiAsk")
+            }
             return continue match {
                 case MultiAsk(aa) if aa.exists(_.actions.of[OutOfTurnRefresh].any) => internalPerform(aa./~(_.actions.of[OutOfTurnRefresh]).distinct.only.action, NoVoid)
                 case Ask(f, l) if l.of[OutOfTurnRefresh].any => internalPerform(l.of[OutOfTurnRefresh].only.action, NoVoid)
                 case c => c
             }
+        }
 
         if (battle.none) action match {
             case _ : RetreatUnitAction | _ : RetreatAllAction | _ : RetreatSeparatelyAction | _ : BattleProceedAction | _ : RetreatOrderAction => return StartContinue
