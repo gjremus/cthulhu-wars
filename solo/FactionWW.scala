@@ -82,6 +82,9 @@ case class ArcticWindAction(self : WW, o : Region, u : UnitRef, r : Region) exte
 
 case class AnytimeGainElderSignsMainAction(self : WW) extends OptionFactionAction("Anytime Spellbook".styled(self)) with MainQuestion with Soft with PowerNeutral
 case class AnytimeGainElderSignsDoomAction(self : WW) extends OptionFactionAction("Anytime Spellbook".styled(self)) with DoomQuestion with Soft with PowerNeutral
+// Truly-anytime entry: injected into every menu via Game.extraActions (like View Elder Signs /
+// Unspeakable Oath), so WW can take its Anytime Spellbook in any phase and out of turn.
+case class AnytimeGainElderSignsOutOfTurnAction(self : WW) extends BaseFactionAction("Anytime Spellbook".styled(self), "Anytime Spellbook".styled(self)) with Soft
 case class AnytimeGainElderSignsAction(self : WW, n : Int, next : ForcedAction) extends BaseFactionAction("Anytime Spellbook".styled(self), "Get spellbook and " + n.es)
 
 
@@ -253,6 +256,9 @@ object WWExpansion extends Expansion {
 
         case AnytimeGainElderSignsDoomAction(self) =>
             Ask(self).add(AnytimeGainElderSignsAction(self, min(3, self.enemies.%(_.hasAllSB).num), DoomAction(self))).cancel
+
+        case AnytimeGainElderSignsOutOfTurnAction(self) =>
+            Ask(self).add(AnytimeGainElderSignsAction(self, min(3, self.enemies.%(_.hasAllSB).num), OutOfTurnReturn)).cancel
 
         case AnytimeGainElderSignsAction(self, n, next) =>
             self.satisfy(AnytimeGainElderSigns, "Anytime Spellbook", n)
