@@ -37,6 +37,9 @@ class Serialize(val game : Game) {
         case ss : List[_] => ss./(write).mkString("[", ", ", "]")
 
         case (a, b) => "Pair(" + write(a) + ", " + write(b) + ")"
+        case (a, b, c) => "Triple(" + write(a) + ", " + write(b) + ", " + write(c) + ")"
+        case (a, b, c, d) => "Quad(" + write(a) + ", " + write(b) + ", " + write(c) + ", " + write(d) + ")"
+        case (a, b, c, d, e) => "Quint(" + write(a) + ", " + write(b) + ", " + write(c) + ", " + write(d) + ", " + write(e) + ")"
 
         // Firstborn (FB) helper case classes (used as fields in FB actions and state).
         // Follow the AzathothOffer pattern: function-call form with productIterator.
@@ -181,6 +184,9 @@ class Serialize(val game : Game) {
         case ENone => None
         case EList(l) => l.map(parseExpr)
         case EApply("Pair", ps) => (parseExpr(ps(0)), parseExpr(ps(1)))
+        case EApply("Triple", ps) => (parseExpr(ps(0)), parseExpr(ps(1)), parseExpr(ps(2)))
+        case EApply("Quad", ps) => (parseExpr(ps(0)), parseExpr(ps(1)), parseExpr(ps(2)), parseExpr(ps(3)))
+        case EApply("Quint", ps) => (parseExpr(ps(0)), parseExpr(ps(1)), parseExpr(ps(2)), parseExpr(ps(3)), parseExpr(ps(4)))
         case EApply("Map", ps) => ps.map({ case EApply("Pair", kv) => (parseExpr(kv(0)), parseExpr(kv(1))) case e => parseExpr(e).asInstanceOf[(Any, Any)] }).toMap
         case EApply("AzathothOffer", ps) => AzathothOffer(parseExpr(ps(0)).asInstanceOf[Faction], parseExpr(ps(1)).asInstanceOf[Int], parseExpr(ps(2)).asInstanceOf[Int])
         // Firstborn (FB) helper case classes — explicit parser cases mirror the
