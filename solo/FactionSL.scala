@@ -209,6 +209,17 @@ object SLExpansion extends Expansion {
                 asking
             }
 
+        // Eternal Servitude borrowed via Ancient Sorcery (§1.5 / the Eclipse carve-out): a broke SL
+        // with TI's Baphomet in play, while another faction is still active, gets the same REAL 2-Power
+        // per-turn floor TI gets, reclaimed to 0 the instant the turn ends (tiReclaimEternalServitude),
+        // so it never funds a Doom-Phase Ritual of Annihilation. Fires once per turn; the normal SL
+        // menu below then runs with the 2 Power in hand.
+        case MainAction(f : SL) if f.acted.not && game.slEternalServitudeApplies(f) && game.slEternalServitudeGranted.not =>
+            game.slEternalServitudeGranted = true
+            f.power += 2
+            f.log(EternalServitude.styled(SL) + " (via " + AncientSorcery.styled(SL) + ") — 0 Power with " + Baphomet.styled(TI) + " in play; participates with", 2.power, "this turn")
+            Force(MainAction(SL))
+
         case MainAction(f : SL) =>
             implicit val asking = Asking(f)
 

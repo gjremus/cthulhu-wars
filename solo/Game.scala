@@ -2007,6 +2007,9 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     // cleared (and any leftover reclaimed) the instant the turn ends. Reset by new Game()
     // so undo replay re-derives it deterministically. See tiEternalServitudeApplies.
     var tiEternalServitudeGranted : Boolean = false
+    // Sleeper (SL) copying TI's Eternal Servitude via Ancient Sorcery gets the same per-turn 2-Power
+    // floor. Separate flag (never reuse TI's) so undo-replay re-derives each deterministically.
+    var slEternalServitudeGranted : Boolean = false
 
     // Scavenge (§1.10 / §3.10.1): Areas already resolved (Battle enqueued or Capture taken)
     // during the CURRENT Scavenge Action, so the per-Area follow-up loop offers each Gryllus
@@ -2980,13 +2983,28 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
         TI.allInPlay.%(_.uclass == Baphomet).not(Zeroed).any &&
         factions.but(TI).exists(e => e.power > 0 && e.hibernating.not)
 
+    // Sleeper (SL) copying Eternal Servitude via Ancient Sorcery — SL.has(EternalServitude), the same
+    // test the Eclipse carve-out (Game.scala ~L4951) uses — gets the identical 0-Power participation:
+    // TI's Baphomet in play and another faction still active. Borrowed ES ends with the Action Phase
+    // (the Serpentman returns), so SL.has(EternalServitude) goes false and this stops applying on its
+    // own. Separate from the TI predicate; only ever true for SL.
+    def slEternalServitudeApplies(self : Faction) : Boolean =
+        factions.has(TI) && self == SL && SL.has(EternalServitude) && self.power == 0 && self.hibernating.not &&
+        TI.allInPlay.%(_.uclass == Baphomet).not(Zeroed).any &&
+        factions.but(SL).exists(e => e.power > 0 && e.hibernating.not)
+
     // Drop any leftover Eternal-Servitude Power the instant TI's turn ends (§1.5). The
     // grant is a per-turn floor, never real income, so nothing carries forward.
-    def tiReclaimEternalServitude(self : Faction) : Unit =
+    def tiReclaimEternalServitude(self : Faction) : Unit = {
         if (self == TI && tiEternalServitudeGranted) {
             tiEternalServitudeGranted = false
             if (TI.power > 0) TI.power = 0
         }
+        if (self == SL && slEternalServitudeGranted) {
+            slEternalServitudeGranted = false
+            if (SL.power > 0) SL.power = 0
+        }
+    }
 
     // Baphomet's Fury (§1.8/§2.12) — Torment and Transference are live only once the
     // card has flipped (tiFuryFlipped, one-way from Ritual Track hitting 7). Ownership
@@ -5055,7 +5073,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             // in the Doom Phase. This ensures factions that passed in the previous action
             // phase (and had active=false) are correctly marked active if they now have power.
             factions.foreach { f =>
-                f.active = (f.power > 0 || tiEternalServitudeApplies(f)) && f.hibernating.not
+                f.active = (f.power > 0 || tiEternalServitudeApplies(f) || slEternalServitudeApplies(f)) && f.hibernating.not
             }
 
             // Watcher hook ONLY on Yuggoth maps: YuggothExpansion (its handler) is only
@@ -6238,7 +6256,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             round += 1
 
             factions.foreach { f =>
-                f.active = (f.power > 0 || tiEternalServitudeApplies(f)) && f.hibernating.not
+                f.active = (f.power > 0 || tiEternalServitudeApplies(f) || slEternalServitudeApplies(f)) && f.hibernating.not
                 if (f.name.contains("Firstborn"))
                     println(s"[FB-TRACE] round=$round set-active: power=${f.power} hibernating=${f.hibernating} -> active=${f.active}")
             }
