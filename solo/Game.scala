@@ -3213,7 +3213,15 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
         // Entering a recorded out-of-turn action: remember the menu we must come back to.
         // `continue` is the last non-out-of-turn action's menu and is what the player was
         // looking at before taking the out-of-turn action.
-        if (action.isRecorded && action.is[OutOfTurn]) {
+        // Save ONLY for the one chain that needs it (WW out-of-turn Anytime Spellbook, whose
+        // recorded SpellbookAction overwrites `continue` and always ends in OutOfTurnReturn).
+        // Saving for every OutOfTurn action (ES reveals, Commands toggles...) left a stale menu
+        // behind, which a later out-of-turn Unspeakable Oath returned to, skipping turns.
+        val needsSavedMenu = action match {
+            case AnytimeGainElderSignsAction(_, _, OutOfTurnReturn) => true
+            case _ => false
+        }
+        if (needsSavedMenu) {
             println("[OOT-SAVE] action=" + action.getClass.getSimpleName + " savedContinue=" + continue.getClass.getSimpleName)
             outOfTurnReturn = |(continue)
         }
