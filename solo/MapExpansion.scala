@@ -1292,10 +1292,18 @@ object YuggothExpansion extends Expansion {
                 // a region name as a GroupAction header, with that region's eligible
                 // Cultists listed beneath it — otherwise cultists from multiple regions
                 // in the same menu are indistinguishable.
+                //
+                // List ALL eligible Cultists. The 4-per-Faction Brain Cylinder cap limits
+                // how many may be SELECTED, not which ones are offered: the old
+                // `cultists.take(maxNew)` silently truncated the menu and hid eligible
+                // Cultists (bug r_6jb9FzjD: only 3 of 5 Spore Badlands Acolytes shown).
                 implicit val asking = Asking(self)
-                cultists.take(maxNew).groupBy(_.region).foreach { case (r, us) =>
+                val canSelectMore = selected.num < maxNew
+                cultists.groupBy(_.region).foreach { case (r, us) =>
                     asking.ask = asking.ask.group(r.name)
-                    us.foreach(u => + SurgeryToggleUnitAction(self, u.ref, selected))
+                    us.foreach(u =>
+                        if (selected.has(u.ref) || canSelectMore)
+                            + SurgeryToggleUnitAction(self, u.ref, selected))
                 }
                 asking.ask
                     .add(SurgeryDoneAction(self, selected))
