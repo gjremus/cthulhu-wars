@@ -1701,7 +1701,9 @@ object CthulhuWarsSolo {
                     // faction. Uses the same per-owner tint as other neutral-sculpt placeholder
                     // units (n-gnorri, n-shantak, etc.) — falls back to no tint automatically
                     // when uncontrolled (faction == SlimeMoldFaction has no entry in the tint map).
-                    case SlimeMoldMonster => DrawRect("n-slime-mold", |(tint), x - 30, y - 60, 60, 70)
+                    // Bug r_vDzfWkcJ: add the thin crisp white keyline (outline=true) every other
+                    // unit has, so the Slime Mold reads cleanly on the map against dark regions.
+                    case SlimeMoldMonster => DrawRect("n-slime-mold", |(tint), x - 30, y - 60, 60, 70, outline = true)
 
                     // Faceless Blight (FBE): Fungal Thrall and Byagoona use their real sculpt art,
                     // stored light/desaturated so the SAME FBE-green #3d5f1c multiply tint produces
