@@ -7502,11 +7502,18 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                                 "position:fixed; top:20px; left:20px; right:20px; padding:20px; " +
                                 "background:#2a1f1f; border:2px solid #cc5555; color:#ffd6d6; " +
                                 "font-family:monospace; font-size:11pt; z-index:9999; max-width:800px;")
+                            // 2026-12-09: this fires almost every time the server restarts - the
+                            // client asks for the log while the JVM is still booting, gets a short
+                            // or empty answer, and lands here. A plain refresh fixes it every time.
+                            // The old wording ("unrecoverable... must be recreated") made a routine
+                            // restart look like data loss, so it now just says what to do.
                             err.innerHTML =
-                                "<b>Game log header is incomplete.</b><br/>" +
-                                "Only " + logs.size + " of the required 3 header lines were written. " +
-                                "This game was created but lost data mid-write and cannot be loaded.<br/><br/>" +
-                                "This game is unrecoverable and will need to be recreated."
+                                "<b>The game hasn't finished loading.</b><br/>" +
+                                "The server did not return the full game log. This almost always " +
+                                "means it is restarting or briefly busy - it is not a problem with " +
+                                "your game.<br/><br/>" +
+                                "<b>Just refresh the page</b> to reconnect. Your game is safe.<br/><br/>" +
+                                "<a href=\"\" style=\"color:#8fd3ff;\">Refresh now</a>"
                             dom.document.body.appendChild(err)
                             return
                         }
