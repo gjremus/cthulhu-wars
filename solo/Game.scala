@@ -6618,7 +6618,16 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
                 .skipIf(cost == 0)(MoveContinueAction(self, true))
 
         case MoveDoneAction(self) =>
-            if (self.can(Burrow) && self.units.%(u => u.tag(Moved))./(u => 1 - u.count(MovedForFree) + u.count(MovedForExtra)).sum > 1) {
+            // Burrow regains Power only for real Power the Sleeper actually SPENT moving.
+            // During an Eternal-Servitude turn (slEternalServitudeGranted) the Sleeper began
+            // at 0 real Power and every move was funded by the ephemeral 2-Power ES grant,
+            // which is reclaimed to 0 at turn end and must never convert into retained or
+            // extra resources (see tiReclaimEternalServitude / slEternalServitudeApplies).
+            // So suppress Burrow's +1 for the ES turn — no real Power was spent.
+            // Bug r_tFW54lHu: game "Power and Colour" ~action 1737, SL copying TI's Eternal
+            // Servitude via Ancient Sorcery wrongly recovered 1 Power from Burrow.
+            if (self.can(Burrow) && !(self == SL && slEternalServitudeGranted) &&
+                self.units.%(u => u.tag(Moved))./(u => 1 - u.count(MovedForFree) + u.count(MovedForExtra)).sum > 1) {
                 self.power += 1
                 self.log("recovered", 1.power, "from", Burrow)
             }
