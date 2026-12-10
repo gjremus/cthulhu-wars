@@ -1683,6 +1683,7 @@ object CthulhuWarsSolo {
                     case StartingGlyph if faction == FBE => DrawRect("fbe-glyph", None, x - 33, y - 33, 66, 66)
                     case StartingGlyph if faction == PRM => DrawRect("prm-card", None, x - 33, y - 33, 66, 66)
                     case StartingGlyph if faction == TI => DrawRect("ti-glyph", None, x - 33, y - 33, 66, 66)
+                    case StartingGlyph if faction == XSS => DrawRect("xss-glyph", None, x - 33, y - 33, 66, 66)
 
                     // Library map units — larger than monsters, smaller than GOOs
                     case TheCustodian => DrawRect("custodian-icon", |(Processing(None, |("rgba(255,255,255,0.2)"), None)), x - 52, y - 104, 104, 104)
@@ -2550,6 +2551,8 @@ object CthulhuWarsSolo {
                     // at runtime keyed on game.starting(FBE) so it appears the instant
                     // FBE picks its start area and never shifts as units stack.
                     placeGlyph(FBE)
+                    // Xyrious Storm (XSS): dynamic Sea start area chosen at setup.
+                    placeGlyph(XSS)
 
                     if (game.setup.%(_.iceAge.?(_ == r)).any)
                         all +:= DrawItem(r, null, IceAgeToken, Alive, $, 0, 0)
