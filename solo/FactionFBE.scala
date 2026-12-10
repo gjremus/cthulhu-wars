@@ -373,6 +373,13 @@ case class DimorphicGestationDiceSelectedAction(self : Faction, uc : UnitClass, 
 // offer sites were removed) — the OverlordOfDeath identifier now displays and
 // plays as "Succor" (the eliminate/roll/Elder-Sign mechanic above). These classes
 // and their handlers are kept ONLY so already-recorded games replay identically.
+// [LEGACY REPLAY ONLY] Pre-HB-Fix-127 shape: the original "Eliminate a Monster
+// for 1 Power" choice, replaced by the discount flow below. Removed outright by
+// ebbbba167 with no shim, so games recorded before it (e.g. "Anything versus
+// Colour", journal line 1152) died on "unknown class". Re-added with its real
+// old handler; no fresh-play offer site is restored.
+case class OverlordOfDeathEliminateAction(self : Faction, monster : UnitRef)
+    extends BaseFactionAction(OverlordOfDeath.styled(FBE) + ": Eliminate", implicit g => g.unit(monster).uclass.styled(FBE) + " in " + g.unit(monster).region)
 case class OverlordOfDeathMainAction(self : Faction)
     extends OptionFactionAction("Discount with " + OverlordOfDeath.styled(FBE)) with MainQuestion with Soft with PowerNeutral
 case class OverlordOfDeathPickAction(self : Faction, picked : $[UnitRef], remaining : $[UnitRef])
@@ -1256,6 +1263,14 @@ object FBEExpansion extends Expansion {
         // ── OVERLORD OF DEATH — [LEGACY REPLAY ONLY] (§1.10 SB6 / §3.10.6, HB Fix 127)
         // Infernal-Pact-style cost discount, retired in v16 (unreachable from fresh
         // play — no offer site remains). Kept so old recorded games replay identically.
+        // Pre-HB-Fix-127 recordings carry the original one-Monster-for-1-Power
+        // action directly after the MainAction; reproduce its old effect exactly.
+        case OverlordOfDeathEliminateAction(self, monster) =>
+            game.eliminate(game.unit(monster))
+            self.power += 1
+            self.log(OverlordOfDeath.styled(FBE) + ": Eliminated a Monster for", 1.power)
+            EndAction(self)
+
         case OverlordOfDeathMainAction(self) =>
             Force(OverlordOfDeathPickAction(self, $, controlledMonstersAnywhere./(_.ref)))
 
