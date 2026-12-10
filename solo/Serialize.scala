@@ -173,6 +173,19 @@ class Serialize(val game : Game) {
         // Post-Battle retreat expansion, so an old game's Whirlwind has no replay effect,
         // but it no longer crashes the whole replay.
         case ESymbol("Whirlwind") => KatabaticWinds
+        // [LEGACY REPLAY] r_x2d3rp7l added an `opponent` field to
+        // DistantThunderclapPainTargetAction (6 -> 7 params). XSS games recorded before
+        // that fix wrote the 6-param shape; the legacy handler only reads self/target,
+        // so supply the actor as a placeholder opponent to load the log.
+        case EApply("DistantThunderclapPainTargetAction", ps) if ps.num == 6 =>
+            DistantThunderclapPainTargetAction(
+                parseExpr(ps(0)).asInstanceOf[Faction],
+                parseExpr(ps(1)).asInstanceOf[UnitRef],
+                parseExpr(ps(2)).asInstanceOf[Int],
+                parseExpr(ps(3)).asInstanceOf[$[UnitRef]],
+                parseExpr(ps(4)).asInstanceOf[Region],
+                parseExpr(ps(0)).asInstanceOf[Faction],
+                parseExpr(ps(5)).asInstanceOf[Boolean])
         case ESymbol(s) =>
             parseFaction(s).map(_.asInstanceOf[Any])
                 .orElse(parseRegion(s).map(_.asInstanceOf[Any]))
