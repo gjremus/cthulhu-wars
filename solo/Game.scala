@@ -3206,6 +3206,15 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     // used for the return; keep the pre-chain menu separately. Unlike the client's
     // transient savedUIAction this survives a reload/replay of the recorded log.
     var outOfTurnReturn : |[Continue] = None
+    // Phase-agnostic out-of-turn return (generic "do an anytime thing, then go back exactly where
+    // you were"). `continue` only tracks RECORDED non-out-of-turn actions, so during phases driven by
+    // unrecorded ForcedAction chains (Gather Power, Doom, first-player select) the pending ask (e.g.
+    // TS choosing a Shepherd region) is NOT in `continue` — `continue` still holds the stale last
+    // Action-Phase menu, whose OutOfTurnRefresh sends the resume back into the Action Phase. So track
+    // the real terminal ask shown to a player, in any phase, and snapshot it + the phase flags when an
+    // anytime action starts; restore on OutOfTurnReturn.
+    var currentAsk : |[Continue] = None
+    var outOfTurnPhase : |[(Boolean, Boolean, Boolean)] = None
 
     def perform(action : Action) : ($[String], Continue) = {
         val c = performContinue(action)
@@ -3237,11 +3246,18 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
         // behind, which a later out-of-turn Unspeakable Oath returned to, skipping turns.
         val needsSavedMenu = action match {
             case AnytimeGainElderSignsAction(_, _, OutOfTurnReturn) => true
+            case RevealESAction(_, _, _, OutOfTurnReturn)           => true
+            case InfoESAction(_, _, _, OutOfTurnReturn)             => true
+            case SacrificeHighPriestAction(_, _, OutOfTurnReturn)   => true
+            case DragonAscendingAction(_, _, _, _, OutOfTurnReturn) => true
+            case MoonbeastReturnLoopAction(_, OutOfTurnReturn)      => true
             case _ => false
         }
         if (needsSavedMenu) {
-            println("[OOT-SAVE] action=" + action.getClass.getSimpleName + " savedContinue=" + continue.getClass.getSimpleName)
-            outOfTurnReturn = |(continue)
+            // Prefer the real current ask (works in every phase) over the stale `continue`.
+            outOfTurnReturn = |(currentAsk.|(continue))
+            outOfTurnPhase = |((gatherPowerPhase, doomPhase, endActionPhasePrompts))
+            println("[OOT-SAVE] action=" + action.getClass.getSimpleName + " savedAsk=" + currentAsk.|(continue).getClass.getSimpleName + " gp=" + gatherPowerPhase + " dp=" + doomPhase)
         }
 
         var result = internalPerform(action, NoVoid)
@@ -3255,6 +3271,13 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
 
         if (action.isRecorded && action.is[OutOfTurn].not)
             continue = result
+
+        // Phase-agnostic anchor for out-of-turn return: remember the actual ask shown to a player,
+        // from ANY non-out-of-turn action (including one reached via a Force chain in Gather Power /
+        // Doom, which `continue` above does not capture). Never updated during the out-of-turn action
+        // itself, so it still points at where the acting player was.
+        if (action.is[OutOfTurn].not && action != OutOfTurnReturn && (result.isInstanceOf[Ask] || result.isInstanceOf[MultiAsk]))
+            currentAsk = |(result)
 
         result
     }
@@ -3355,6 +3378,14 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             val base = outOfTurnReturn.|(continue)
             println("[OOT-RETURN] usedSaved=" + outOfTurnReturn.any + " base=" + base.getClass.getSimpleName + " continue=" + continue.getClass.getSimpleName)
             outOfTurnReturn = None
+            // Restore the phase we were in when the anytime action started (generic: Action / Gather
+            // Power / Doom / first-player — whatever it was), so returning the saved ask resumes that
+            // phase rather than falling into the Action Phase.
+            if (outOfTurnPhase.any) {
+                val (g, d, e) = outOfTurnPhase.get
+                gatherPowerPhase = g; doomPhase = d; endActionPhasePrompts = e
+            }
+            outOfTurnPhase = None
             base match {
                 case MultiAsk(aa) => println("[OOT-RETURN] MultiAsk refreshCount=" + aa./~(_.actions.of[OutOfTurnRefresh]).distinct.num)
                 case Ask(_, l) => println("[OOT-RETURN] Ask refreshCount=" + l.of[OutOfTurnRefresh].num)
