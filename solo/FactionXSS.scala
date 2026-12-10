@@ -744,11 +744,25 @@ object XSSExpansion extends Expansion {
             Force(BattleProceedAction(TBAutotomyPhase))
 
         // Legacy (pre-r_x2d3rp7l recordings only): direct per-unit assignment.
+        // Those recordings were made by the old chain: after each chosen target the
+        // engine re-offered the remaining candidates (or auto-assigned the last one)
+        // and only proceeded once the excess was fully spent. r_x2d3rp7l repurposed
+        // DistantThunderclapPainAction, so reproduce that chain here instead of
+        // proceeding immediately — proceeding spends only the first Pain, desyncs the
+        // rest of the recorded sequence, and ends the replay on StartContinue.
         case DistantThunderclapPainTargetAction(self, target, remaining, candidates, arena, opponent, opponentHadNonCultist) =>
             val u = game.unit(target)
             u.health = Pained
             self.log("Distant Thunderclap".styled(XSS) + ": excess Pain assigned to", u.uclass.styled(XSS))
-            Force(BattleProceedAction(AssignDefenderPains))
+            val rest = candidates.but(target)
+            if (remaining - 1 <= 0 || rest.none)
+                Force(BattleProceedAction(AssignDefenderPains))
+            else if (rest.num == 1)
+                Force(DistantThunderclapPainTargetAction(self, rest.head, remaining - 1, rest, arena, opponent, opponentHadNonCultist))
+            else
+                Ask(self).each(rest)(ur =>
+                    DistantThunderclapPainTargetAction(self, ur, remaining - 1, rest, arena, opponent, opponentHadNonCultist)
+                        .as(game.unit(ur).uclass.styled(XSS) + " in " + game.unit(ur).region))
 
         // -- AWAKEN PETRICHOR SBR (§3.12.6) ------------------------------------
         case AwakenedAction(self : XSS.type, Petrichor, _, _) =>
