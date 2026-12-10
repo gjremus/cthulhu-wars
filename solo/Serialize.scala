@@ -166,6 +166,13 @@ class Serialize(val game : Game) {
         // The parser treats bare symbols as object lookups, not constructor calls, so they
         // throw "Unknown symbol". Map the known zero-param actions to their constructors.
         case ESymbol("TIBloodOfferingMainAction") => TIBloodOfferingMainAction()
+        // [LEGACY REPLAY] XSS v18 renamed the "Whirlwind" spellbook to KatabaticWinds.
+        // Games recorded before that rename still serialize the old case object by name,
+        // so replaying them dies with "Unknown symbol: Whirlwind". Map the old name onto
+        // the renamed object so those games load; the v18 ability is not the old
+        // Post-Battle retreat expansion, so an old game's Whirlwind has no replay effect,
+        // but it no longer crashes the whole replay.
+        case ESymbol("Whirlwind") => KatabaticWinds
         case ESymbol(s) =>
             parseFaction(s).map(_.asInstanceOf[Any])
                 .orElse(parseRegion(s).map(_.asInstanceOf[Any]))
