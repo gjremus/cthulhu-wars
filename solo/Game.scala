@@ -2264,19 +2264,29 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             println("[OOT-SAVE] action=" + action.getClass.getSimpleName + " savedAsk=" + currentAsk.|(continue).getClass.getSimpleName + " gp=" + gatherPowerPhase + " dp=" + doomPhase)
         }
 
-        internalPerform(action, NoVoid) match {
-            case Force(a) => internalPerform(a, NoVoid)
-            case c =>
-                if (action.isRecorded && action.is[OutOfTurn].not)
-                    continue = c
-
-                // Phase-agnostic anchor for out-of-turn return: remember the actual ask shown to a
-                // player from any non-out-of-turn action (any phase); never during the OOT action.
-                if (action.is[OutOfTurn].not && action != OutOfTurnReturn && (c.isInstanceOf[Ask] || c.isInstanceOf[MultiAsk]))
-                    currentAsk = |(c)
-
-                c
+        // Force-loop guard (ported from homebrew 37e2dffe): resolve Force -> Force -> ... to the real
+        // terminal ask instead of only one hop, so multi-level Force chains (e.g. Gather Power ->
+        // TS Shepherd prompt) land on the actual ask. Capped to avoid an infinite loop.
+        var result = internalPerform(action, NoVoid)
+        var depth = 0
+        while (result.isInstanceOf[Force] && depth < 100) {
+            result = internalPerform(result.asInstanceOf[Force].action, NoVoid)
+            depth += 1
         }
+        if (result.isInstanceOf[Force])
+            println(s"[FORCE-LOOP] Force chain exceeded 100 depth on ${action.getClass.getSimpleName}")
+
+        if (action.isRecorded && action.is[OutOfTurn].not)
+            continue = result
+
+        // Phase-agnostic anchor for out-of-turn return: remember the actual ask shown to a player,
+        // from ANY non-out-of-turn action (including one reached via a Force chain in Gather Power /
+        // Doom, which `continue` above does not capture). Never updated during the out-of-turn action
+        // itself, so it still points at where the acting player was.
+        if (action.is[OutOfTurn].not && action != OutOfTurnReturn && (result.isInstanceOf[Ask] || result.isInstanceOf[MultiAsk]))
+            currentAsk = |(result)
+
+        result
     }
 
     def internalPerform(action : Action, soft : VoidGuard) : Continue = {
