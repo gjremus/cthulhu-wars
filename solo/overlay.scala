@@ -637,6 +637,7 @@ object Overlays {
 
         // ── Yuggoth: Slime Mold icon (Slime Molds section, full text) ──
         case $("YuggothSlimeMold", _ : Boolean) => yuggothIconOverlay("Slime Molds", "yuggoth-slime-mold",
+            "<div class='p bt white-glow'><b>Combat: 2</b></div>" +
             "<div class='h2 black-border'><span class='lb inline-block'>Call Slime Mold (Action: Cost 0 or 1)</span></div>" +
             "<div class='p bt white-glow'>If you Control the Gate on the Slime Sea Overlook, place a Slime Mold in any Slime Sea Area. If no Slimes are in play, this costs 0. If at least one Slime is in play, pay 1.</div>" +
             "<div class='p bt white-glow' style='margin-top:1em;'><b>Slime Mold Rules:</b></div>" +
