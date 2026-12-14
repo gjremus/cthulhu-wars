@@ -124,9 +124,9 @@ case class DragonAscendingCancelAction(self : OW, then : ForcedAction) extends B
 object OWExpansion extends Expansion {
     override def triggers()(implicit game : Game) {
         val f = OW
-        f.satisfyIf(EightGates, "Eight Gates on the map", game.allGates.onMap.num >= 8)
-        f.satisfyIf(TenGates, "Ten Gates on the map", game.allGates.onMap.num >= 10)
-        f.satisfyIf(TwelveGates, "Twelve Gates on the map", game.allGates.onMap.num >= 12)
+        f.satisfyIf(EightGates, "Eight Gates on the map", game.gatesInExistence.num >= 8)
+        f.satisfyIf(TenGates, "Ten Gates on the map", game.gatesInExistence.num >= 10)
+        f.satisfyIf(TwelveGates, "Twelve Gates on the map", game.gatesInExistence.num >= 12)
         // Nov 2026: The Watcher is a NeutralFaction stored in game.neutrals, never in
         // game.factions, so it never appears in f.enemies — check its own map presence
         // directly (guarded by isYuggothMap since game.neutrals only registers it on
@@ -134,7 +134,7 @@ object OWExpansion extends Expansion {
         f.satisfyIf(GooMeetsGoo, "GOO shares Area with another GOO", areas.%(r => f.at(r).goos.any && (f.enemies.%(_.at(r).goos.any).any || (game.board.isYuggothMap && TheWatcherFaction.at(r).goos.any))).any)
         val unitsAtEnemyGatesThreshold = if (game.options.has(OpenerCheapMutants)) 3 else 2
         val unitsAtEnemyGatesLabel = if (game.options.has(OpenerCheapMutants)) "Units at three enemy Gates" else "Units at two enemy Gates"
-        f.satisfyIf(UnitsAtEnemyGates, unitsAtEnemyGatesLabel, areas.%(r => f.at(r).any && f.enemies.%(_.gates.has(r)).any).num >= unitsAtEnemyGatesThreshold)
+        f.satisfyIf(UnitsAtEnemyGates, unitsAtEnemyGatesLabel, (areas ++ game.factions.has(BB).??($(BB.moon))).%(r => f.at(r).any && f.enemies.%(_.gates.has(r)).any).num >= unitsAtEnemyGatesThreshold)
     }
 
     override def eliminate(u : UnitFigure)(implicit game : Game) : Unit = {
