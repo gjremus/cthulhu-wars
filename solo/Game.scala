@@ -1530,6 +1530,10 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     var first : Faction = setup.first
     var gates : $[Region] = $
     def allGates = gates ++ factions./~(_.unitGate)./(_.region)
+    // Every Gate that exists, for spellbook requirements. The Moon is a Gate "for all
+    // purposes" (Moon Tile rule) but lives only in BB.gates, never in `gates`, and is
+    // off-map. Counting only - this grants no movement/build/removal rights on the Moon.
+    def gatesInExistence : $[Region] = allGates.%(r => r.onMap || r == BB.moon) ++ factions.has(BB).??($(BB.moon))
     var cathedrals : $[Region] = $
     var desecrated : $[Region] = $
 
