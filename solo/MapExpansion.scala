@@ -982,7 +982,7 @@ case object SlimeMoldFaction extends NeutralFaction {
     val allUnits = $(SlimeMoldMonster)
 
     def strength(units : $[UnitFigure], opponent : Faction)(implicit game : Game) : Int =
-        neutralStrength(units, opponent) + units(SlimeMoldMonster).not(Zeroed).num * 2
+        neutralStrength(units, opponent) // Slime Mold combat (2) is counted inside neutralStrength
 }
 
 // ── PHASE 3 ACTIONS ──

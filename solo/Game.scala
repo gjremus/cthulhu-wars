@@ -519,7 +519,12 @@ trait Faction { f =>
         // so the combat lives here in the shared strength, not only in CS.strength. Otherwise an
         // excrescence fighting for (say) Firstborn joins the side but rolls no dice. Vermiculite
         // Hypertrophy (a CS spellbook) raises each excrescence's combat from 2 to 6 globally.
-        units(EffervescentExcrescence).not(Zeroed).num * (CS.can(VermiculiteHypertrophy).?(CSValues.VermiculiteHypertrophy_excrescenceCombat).|(CSValues.EffervescentExcrescence_combat))
+        units(EffervescentExcrescence).not(Zeroed).num * (CS.can(VermiculiteHypertrophy).?(CSValues.VermiculiteHypertrophy_excrescenceCombat).|(CSValues.EffervescentExcrescence_combat)) +
+        // Yuggoth Slime Molds (Combat 2): ownership follows the Slime Sea Overlook gate, so a
+        // controlled Slime Mold is a unit of the CONTROLLER (like a loyalty-card neutral). Its
+        // combat must live in the shared strength, otherwise the controller's strength with
+        // only Slime Molds in an area is 0 and Game.canAttack never offers Battle (r_LDPXq0Gv).
+        units(SlimeMoldMonster).not(Zeroed).num * 2
 }
 
 // Elder Thing Mind Control: suppress GOO special abilities when Elder Thing shares area
