@@ -1,0 +1,13 @@
+{
+  "current_run": {
+    "run_name": "Run 1",
+    "phase": "Generating Traces",
+    "progress": "DS: 50k games running | Then: OW(8k), CC(5.7k), GC(5.3k), YS(5k), BG(4.6k), TS(2.6k), AN(1.6k)",
+    "details": "Completing corpus to 10k wins per faction (110k total)"
+  },
+  "performance": {
+    "win_rate": "N/A",
+    "avg_doom": "N/A"
+  },
+  "performance_history": []
+}

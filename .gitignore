@@ -1,27 +1,34 @@
+# Trace files (58GB+, regeneratable via scripts)
+sim/traces/
+sim/win-logs/
+sim/backup-*/
+
+# Temporary files
+*.log
+nohup.out
 .DS_Store
-online/cwo*
-online/project/*
-online/target/*
-solo/game-error*
-solo/project/project/*
-solo/project/target/*
-solo/target/*
-solo/images/*
-solo/info/*
-solo/fonts/*
-solo/webp/*
-solo/web.config
 
-# User direction 2026-05-22: sim/ tooling is NOT part of the live build and
-# should not be tracked by the repo at all. Live deploys only copy
-# main.js, index.html, webp/, fonts/.
-sim/
+# Build artifacts
+target/
+project/target/
+project/project/
 
-# 2026-05-22: scripts/ holds local dev tooling (publish/deploy helpers).
-# Any inline secrets must live in ~/.config/cwo/ (outside the repo).
-# Keeping scripts/ untracked entirely is the safest default — if a script
-# needs to be in the repo, add a per-file negation below.
-scripts/
+# SBT
+.bsp/
+.metals/
+.vscode/
 
-# macOS finder metadata
-**/.DS_Store
+# Scala/Java
+*.class
+*.jar
+*.war
+
+# IDE
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+
+# Temp game files
+sim/game-error-*.txt

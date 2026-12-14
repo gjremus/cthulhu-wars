@@ -1,0 +1,15 @@
+Total traces parsed: 413024
+Complete games: 175949
+Incomplete: 237075
+
+OW: 1964
+FB: 97776
+DS: 0
+TS: 9844
+GC: 4675
+SL: 22395
+CC: 5431
+BG: 5498
+YS: 4982
+WW: 14937
+AN: 8447
