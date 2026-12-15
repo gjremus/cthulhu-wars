@@ -237,7 +237,10 @@ case class KatabaticWindsDestAction(self : Faction, orig : Faction, picked : $[U
 // pain pool — pained units retreat in the standard retreat phase, no separate mini-retreat).
 // If after resolution no units remain in the battle area AND opponent had a non-Cultist, gain Elder Sign.
 case class DistantThunderclapOfferAction(self : Faction, excessPains : Int, arena : Region, opponent : Faction, opponentHadNonCultist : Boolean)
-    extends OptionFactionAction("Distant Thunderclap".styled(XSS) + " (assign " + excessPains + " excess Pain to self)") with PostBattleQuestion with Soft
+    extends OptionFactionAction("Distant Thunderclap".styled(XSS) + " (assign " + excessPains + " excess Pain to self)") with PostBattleQuestion
+// The Offer is NOT Soft either (entry 671): its whole Force chain is unrecorded, so a Soft Offer left
+// no trace in the log and replay applied the next action over the prompt, skipping the first Pain
+// assignment (the attacker's units were never pained).
 // NOT Soft: this Skip is the ONLY way to advance past the Distant Thunderclap offer (its handler
 // Forces BattleProceedAction(AssignDefenderPains)); the offer Ask has no Hard "Done". A Soft action
 // is never recorded, so on replay the phase never advances and the battle re-asks forever — stall.
