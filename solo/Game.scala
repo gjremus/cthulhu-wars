@@ -2930,12 +2930,26 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     // that TI held the gate there). No-op in a game without TI. `byLabel` is the pre-styled
     // name of the destroying effect, e.g. "Crater".styled(FB) or Ithaqua.styled(self).
     // FUTURE gate-destroyers: call this and the reward is automatic — never re-inline it.
-    def tiGateDestroyed(r : Region, byLabel : String) : Unit = {
+    //
+    // `craterRule` (designer ruling, The Invasion bug r_uVoI4-jn, 2026-12-14): when a
+    // Firstborn Crater hits an Area holding BOTH a Gate and a Lord's Shadow, the Shadow
+    // is destroyed FIRST, while the Gate (and its Controlling Unit) still stands. If a
+    // Controlled Gate there made another faction the Shadow's controller (see
+    // tiShadowController), TI gains NO Elder Signs; if TI controlled it (no Controlled
+    // Gate present), TI gains the usual 2. Crater callers MUST call this before clearing
+    // `onGate` / stripping game.gates, or the controller check sees no Gate.
+    def tiGateDestroyed(r : Region, byLabel : String, craterRule : Boolean = false) : Unit = {
         if (factions.has(TI)) {
             if (tiLordsShadowRegions.has(r)) {
+                val controller = tiShadowController(r)
                 tiLordsShadowRegions :-= r
-                TI.takeES(2)
-                TI.log("lost a", "Lord's Shadow".styled(TI), "in", r, "to", byLabel, "— gained", 2.es)
+                if (craterRule && controller.exists(_ != TI)) {
+                    TI.log("lost a", "Lord's Shadow".styled(TI), "in", r, "to", byLabel, "— it was Controlled by", controller.get, "so no", "Elder Signs".styled("es"), "gained")
+                }
+                else {
+                    TI.takeES(2)
+                    TI.log("lost a", "Lord's Shadow".styled(TI), "in", r, "to", byLabel, "— gained", 2.es)
+                }
             }
             else if (tiPortents.contains(r) && TI.gates.has(r)) {
                 tiPortents = tiPortents - r

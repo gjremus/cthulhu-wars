@@ -443,7 +443,7 @@ object FBExpansion extends Expansion {
             // Lord's Shadow / Portent Area and cleans up TI's tracking sets. It must run
             // BEFORE the gates are stripped below (its Portent branch still needs to see
             // that TI held the gate here). See Game.tiGateDestroyed.
-            game.tiGateDestroyed(r, "Crater".styled(FB))
+            game.tiGateDestroyed(r, "Crater".styled(FB), craterRule = true)
 
             gatesHere.foreach { f =>
                 // Don't destroy Yog-Sothoth gate (handled separately if ever relevant)
@@ -482,7 +482,7 @@ object FBExpansion extends Expansion {
             // The Invasion (TI): the canonical hook grants the destruction reward and
             // cleans up TI's tracking sets — see Game.tiGateDestroyed. It must run BEFORE
             // the gates are stripped below.
-            game.tiGateDestroyed(r, "Crater".styled(FB))
+            game.tiGateDestroyed(r, "Crater".styled(FB), craterRule = true)
 
             gatesHere.foreach { f =>
                 f.gates = f.gates.but(r)
@@ -701,6 +701,12 @@ object FBExpansion extends Expansion {
             // (same pattern as Ancients' Cathedral using game.cathedrals)
             game.fbCraters :+= r
             self.log("placed", "Crater".styled(FB), "in", r, "with", "Devil's Mark".styled(FB))
+
+            // The Invasion (TI): destroy any Lord's Shadow here FIRST, while the Gate and
+            // its Controlling Unit still stand, so the controller check is correct (designer
+            // ruling r_uVoI4-jn). The later checkCraterDestroysGate(r) call is then a no-op
+            // for the Shadow.
+            game.tiGateDestroyed(r, "Crater".styled(FB), craterRule = true)
 
             // Round 8 Bug 74: clear `onGate` on any units at this region BEFORE
             // removing the gate. When the gate is destroyed by the crater, no
