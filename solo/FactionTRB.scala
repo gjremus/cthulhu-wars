@@ -135,12 +135,12 @@ case object TRBDominion extends FactionSpellbook(TRB, "Dominion")
 
 // ── SPELLBOOK REQUIREMENTS ───────────────────────────────────────────────────
 // Text matches the designer record word for word (the overlay looks these up by exact text).
-case object TRBWhiteRiderReq  extends Requirement("Control a Gate in an Area marked with the Dragon Glyph.")
-case object TRBRedRiderReq    extends Requirement("Control a Gate in an Area marked with the Thorn Glyph.")
-case object TRBBlackRiderReq  extends Requirement("Control a Gate in an Area marked with the Chevron Glyph.")
+case object TRBWhiteRiderReq  extends Requirement("Control a Gate in an Area marked with the (*) Glyph.")
+case object TRBRedRiderReq    extends Requirement("Control a Gate in an Area marked with the ||| Glyph.")
+case object TRBBlackRiderReq  extends Requirement("Control a Gate in an Area marked with the /^\\ Glyph.")
 case object TRBPaleRiderReq   extends Requirement("Any player performs a Ritual of Annihilation.")
-case object TRBMartyrsCryReq  extends Requirement("As an Action, distribute a total amount of Power equal to the number of players to any enemy Factions of your choice")
-case object TRBCosmicChaosReq extends Requirement("As an Action, distribute a total amount of Doom equal to the number of players to any enemy Factions of your choice")
+case object TRBMartyrsCryReq  extends Requirement("As an Action, distribute a total amount of Power equal to the number of players to any enemy Factions of your choice.")
+case object TRBCosmicChaosReq extends Requirement("As an Action, distribute a total amount of Doom equal to the number of players to any enemy Factions of your choice.")
 
 
 // ============================================================================
