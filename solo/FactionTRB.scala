@@ -25,15 +25,15 @@ import html._
 // design — see designer-admin.py qa lklqd2fbdudf, which returned {}):
 //  - meta.color was null (designer never set one). Picked #5b4a6b (muted
 //    ash-plum), not used by any other faction, legible on the dark panel.
-//  - The four two-sided Spellbooks (White/Red/Black/Pale Rider) all have
-//    nameB == name (the designer never gave the flipped side a different
-//    name, unlike DGT's "God's Plague/Sword/Scale/Hand"). So a flip here is
-//    tracked as a flag (game.trbFlipped : Set[Spellbook]) instead of
-//    swapping to a second held Spellbook case object — the card keeps
-//    showing the same one named slot, its text changes once flipped. This
-//    satisfies the Simple Update spellbookGuidance ("2 sides = 2 CONNECTED
-//    spellbooks, not independent ones") without inventing four more
-//    never-separately-earned case objects.
+//  - The four two-sided Spellbooks (White/Red/Black/Pale Rider): a flip is
+//    tracked as a flag (game.trbFlipped : Set[Spellbook]) instead of swapping
+//    to a second held Spellbook case object — the card keeps one slot per
+//    Rider and its popup shows whichever side is face up. Design v10 (r_ZxjCXN8z)
+//    gave the back sides their own names and rules: God's Plague (Action, 1
+//    Power), God's Sword (War 12 Combat), God's Scales (Power on enemy
+//    Capture) and God's Hand (no Kills on TRB in Death's Area). A flipped
+//    Rider's FRONT effect stops applying — every front-side hook checks
+//    TRBExpansion.front(sb), every back-side hook TRBExpansion.back(sb).
 //  - TRB's setup.text ("8 Power, 6 Acolytes, and a controlled Gate...") is
 //    exactly the engine's default faction setup, so no custom placement
 //    code is needed (generate-faction-values.py agreed: it skipped
@@ -75,9 +75,9 @@ case object TRB extends Faction { f =>
     override def abilities = $(TRBDominion)
     // The 6 earnable spellbooks, in SBR-earning order (SBR row i grants SB row i —
     // positional pairing, same convention the designer used for DGT's near-identical layout).
-    override def library   = $(TRBWhiteRider, TRBRedRider, TRBBlackRider, TRBPaleRider, TRBMartyrsCry, TRBCosmicChaos)
+    override def library   = $(TRBWhiteRider, TRBRedRider, TRBBlackRider, TRBPaleRider, TRBMartyrsAltar, TRBCosmicChaos)
     override def requirements(options : $[GameOption]) =
-        $(TRBWhiteRiderReq, TRBRedRiderReq, TRBBlackRiderReq, TRBPaleRiderReq, TRBMartyrsCryReq, TRBCosmicChaosReq)
+        $(TRBWhiteRiderReq, TRBRedRiderReq, TRBBlackRiderReq, TRBPaleRiderReq, TRBMartyrsAltarReq, TRBCosmicChaosReq)
 
     // 6 Acolytes + 4 Conquest + 1 each of the four Horsemen Terrors.
     val allUnits =
@@ -89,12 +89,12 @@ case object TRB extends Faction { f =>
         TRBValues.Death_count.times(TRBDeath)
 
     // Cost-based combat for Monsters/Terrors (standard idiom), plus the Red Rider
-    // bonus on War (both sides of Red Rider grant the same bonus per the design —
-    // there is no second "escalated" tier the way DGT's God's Sword adds one).
+    // bonus on War: The Red Rider (front) = War has 6 Combat, God's Sword (back) = 12.
     def strength(units : $[UnitFigure], opponent : Faction)(implicit game : Game) : Int = {
         val warBonus =
-            if (units.exists(_.uclass == TRBWar) && f.has(TRBRedRider))
-                TRBValues.War_combatRedRider - TRBValues.War_combat
+            if (units.exists(_.uclass == TRBWar).not) 0
+            else if (TRBExpansion.back(TRBRedRider)) TRBValues.War_combatGodsSword - TRBValues.War_combat
+            else if (TRBExpansion.front(TRBRedRider)) TRBValues.War_combatRedRider - TRBValues.War_combat
             else 0
 
         units.%(u => u.uclass.utype == Monster || u.uclass.utype == Terror)
@@ -125,7 +125,8 @@ case object TRBRedRider    extends FactionSpellbook(TRB, "The Red Rider")
 case object TRBBlackRider  extends FactionSpellbook(TRB, "The Black Rider")
 case object TRBPaleRider   extends FactionSpellbook(TRB, "The Pale Rider")
 // Not unit-tied — shown at the top of the faction card overlay per Task 1.1's rule.
-case object TRBMartyrsCry  extends FactionSpellbook(TRB, "The Martyr's Cry")
+// Design v10 replaced The Martyr's Cry with The Martyr's Altar (same SB slot 5).
+case object TRBMartyrsAltar extends FactionSpellbook(TRB, "The Martyr's Altar")
 // Tied to Conquest.
 case object TRBCosmicChaos extends FactionSpellbook(TRB, "The Cosmic Chaos")
 
@@ -139,7 +140,7 @@ case object TRBWhiteRiderReq  extends Requirement("Control a Gate in an Area mar
 case object TRBRedRiderReq    extends Requirement("Control a Gate in an Area marked with the ||| Glyph.")
 case object TRBBlackRiderReq  extends Requirement("Control a Gate in an Area marked with the /^\\ Glyph.")
 case object TRBPaleRiderReq   extends Requirement("Any player performs a Ritual of Annihilation.")
-case object TRBMartyrsCryReq  extends Requirement("As an Action, distribute a total amount of Power equal to the number of players to any enemy Factions of your choice.")
+case object TRBMartyrsAltarReq  extends Requirement("As an Action, distribute a total amount of Power equal to the number of players to any enemy Factions of your choice.")
 case object TRBCosmicChaosReq extends Requirement("As an Action, distribute a total amount of Doom equal to the number of players to any enemy Factions of your choice.")
 
 
@@ -147,7 +148,7 @@ case object TRBCosmicChaosReq extends Requirement("As an Action, distribute a to
 // TRIBULATION v16 (TRB) ACTION CASE CLASSES
 // ============================================================================
 
-// ── DISTRIBUTE POWER (Action, SBR 5 / The Martyr's Cry) ─────────────────────
+// ── DISTRIBUTE POWER (Action, SBR 5 / The Martyr's Altar) ─────────────────────
 case class TRBDistributePowerMainAction(self : Faction)
     extends OptionFactionAction("Distribute Power to enemy Factions".styled(TRB)) with MainQuestion with Soft
 
@@ -224,6 +225,39 @@ case class TRBBlackRiderSkipAction(self : Faction, last : Faction)
 }
 
 
+// ── GOD'S PLAGUE (Action, White Rider back side) ────────────────────────────
+// Same flow as DGT's God's Plague (FactionDGT.scala), TRB's own classes: each enemy
+// Faction with a Unit in Pestilence's Area picks one of its Units there; TRB then
+// picks where each retreats, using Battle's retreat rule with TRB as the opposing
+// Faction (adjacent Area with no TRB Units; none -> the Unit is eliminated).
+case class TRBGodsPlagueMainAction(self : Faction)
+    extends OptionFactionAction(implicit g => "God's Plague".styled(TRB) + " (" + TRBValues.GodsPlague_cost + " Power)") with MainQuestion
+
+case class TRBGodsPlagueEnemyPickAction(self : Faction, enemy : Faction, r : Region, picked : $[UnitRef])
+    extends ForcedAction with PowerNeutral with Soft
+
+case class TRBGodsPlagueChooseUnitAction(self : Faction, enemy : Faction, u : UnitRef, r : Region, picked : $[UnitRef])
+    extends BaseFactionAction(
+        implicit g => "God's Plague".styled(TRB) + ": " + enemy.name + " chooses a Unit in " + r + " to receive a Pain",
+        implicit g => g.unit(u).full
+    ) with PowerNeutral
+
+case class TRBGodsPlagueChooseDestAction(self : Faction, picked : $[UnitRef])
+    extends ForcedAction with PowerNeutral with Soft
+
+case class TRBGodsPlagueRetreatAction(self : Faction, u : UnitRef, dest : Region, picked : $[UnitRef])
+    extends BaseFactionAction(
+        implicit g => "God's Plague".styled(TRB) + ": retreat " + g.unit(u).full + " to",
+        implicit g => dest.toString
+    ) with PowerNeutral
+
+case class TRBGodsPlagueEliminateAction(self : Faction, u : UnitRef, picked : $[UnitRef])
+    extends BaseFactionAction(
+        implicit g => "God's Plague".styled(TRB) + ": nowhere to retreat",
+        implicit g => "Eliminate " + g.unit(u).full
+    ) with PowerNeutral
+
+
 // ============================================================================
 // TRIBULATION v16 (TRB) EXPANSION — game-loop integration
 // ============================================================================
@@ -240,9 +274,41 @@ object TRBExpansion extends Expansion {
         case other         => other.cost
     }
 
-    // Famine's "counts as a Great Old One for Capture purposes" — see header note.
-    // Scoped helper kept here (not wired into UnitClass.isGOO) pending a concrete consumer.
-    def famineCountsAsGOO(implicit game : Game) : Boolean = TRB.has(TRBBlackRider)
+    // Which side of a two-sided Rider is in effect. front = held, not blocked, not
+    // flipped; back = held, not blocked, flipped. A flipped Rider's front rule stops.
+    def front(sb : Spellbook)(implicit game : Game) : Boolean = game.setup.has(TRB) && TRB.can(sb) && !game.trbFlipped.contains(sb)
+    def back(sb : Spellbook)(implicit game : Game) : Boolean = game.setup.has(TRB) && TRB.can(sb) && game.trbFlipped.contains(sb)
+
+    def pestilenceArea(implicit game : Game) : |[Region] = TRB.units.%(_.uclass == TRBPestilence)./(_.region).%(_.onMap).headOption
+    def deathAreas(implicit game : Game) : $[Region] = TRB.units.%(_.uclass == TRBDeath)./(_.region).%(_.onMap)
+
+    // The Martyr's Altar: TRB's Ritual of Annihilation costs 1 less per Unit in its pool.
+    def ritualCost(base : Int)(implicit game : Game) : Int =
+        if (game.setup.has(TRB) && TRB.can(TRBMartyrsAltar)) max(0, base - TRB.pool.num * TRBValues.MartyrsAltar_discountPerUnit)
+        else base
+
+    // The Martyr's Altar: +1 Elder Sign when TRB rituals with all four Horsemen in play.
+    def martyrsAltarES(f : Faction)(implicit game : Game) : Int =
+        if (f == TRB && TRB.can(TRBMartyrsAltar) &&
+            $(TRBPestilence, TRBWar, TRBFamine, TRBDeath).forall(uc => TRB.units.exists(u => u.uclass == uc && u.region.onMap)))
+            TRBValues.MartyrsAltar_elderSigns
+        else 0
+
+    // God's Scales: an enemy performed the Capture a Cultist Action.
+    def godsScalesOnCapture(capturer : Faction)(implicit game : Game) {
+        if (capturer != TRB && back(TRBBlackRider) && TRB.units.exists(u => u.uclass == TRBFamine && u.region.onMap)) {
+            TRB.power += TRBValues.GodsScales_power
+            TRB.log("God's Scales".styled(TRB) + ":", capturer.name, "captured —", TRB.name, "gains", TRBValues.GodsScales_power.power)
+        }
+    }
+
+    // God's Hand: TRB Units in Death's Area cannot be assigned Kills.
+    def godsHandProtects(u : UnitFigure)(implicit game : Game) : Boolean =
+        u.faction == TRB && back(TRBPaleRider) && deathAreas.has(u.region)
+
+    // Famine's "counts as a Great Old One for Capture purposes" (Black Rider front) — see
+    // header note. Scoped helper, not wired into UnitClass.isGOO, pending a concrete consumer.
+    def famineCountsAsGOO(implicit game : Game) : Boolean = front(TRBBlackRider)
 
     // Helper: flip a two-sided Rider spellbook (same name, different text) and gain 1 Elder Sign.
     def flipRider(sb : Spellbook, triggerName : String)(implicit game : Game) {
@@ -285,8 +351,15 @@ object TRBExpansion extends Expansion {
             game.awakens(f)
             game.independents(f)
 
+            // God's Plague (White Rider back side, Action)
+            if (back(TRBWhiteRider) && f.power >= TRBValues.GodsPlague_cost)
+                pestilenceArea.foreach { r =>
+                    if (f.enemies.exists(_.at(r).any))
+                        + TRBGodsPlagueMainAction(f)
+                }
+
             // Distribute Power (SBR 5 requirement action)
-            if (f.needs(TRBMartyrsCryReq) && f.enemies.any) {
+            if (f.needs(TRBMartyrsAltarReq) && f.enemies.any) {
                 + TRBDistributePowerMainAction(f)
             }
 
@@ -312,7 +385,7 @@ object TRBExpansion extends Expansion {
         case TRBDistributePowerFactionAction(f, remaining, distributed) =>
             implicit val asking = Asking(f)
             if (remaining <= 0) {
-                f.satisfy(TRBMartyrsCryReq, TRBMartyrsCryReq.text)
+                f.satisfy(TRBMartyrsAltarReq, TRBMartyrsAltarReq.text)
                 Force(EndAction(f))
             } else {
                 val enemies = f.enemies
@@ -385,24 +458,60 @@ object TRBExpansion extends Expansion {
             game.trbBlackRiderSacrificedCount += 1
             if (game.trbBlackRiderSacrificedCount >= TRBValues.BlackRider_sacrificeToFlip)
                 TRBExpansion.flipRider(TRBBlackRider, "Sacrifice")
-            // The Martyr's Cry (SB 5): "Gain 1 Power for each Faction that Sacrifice[s] one or
-            // more Cultists" during the Gather Power Phase. This codebase has no universal
-            // cross-faction "sacrificed a Cultist" tracker (every faction's own sacrifice-like
-            // ability — BG's Ghoul feeding, FB's Carnage, DC's Sin economy, etc. — is implemented
-            // independently), and building one safely for every existing faction is out of scope
-            // for this build. Scoped, documented judgment call: only TRB's OWN sacrifices (via
-            // this Black Rider action, which is the one sacrifice TRB's own code can see) are
-            // counted — i.e. "1 Faction" (TRB itself) each time this fires, if Martyr's Cry is
-            // held. Revisit if the designer confirms the broader cross-faction reading.
-            if (self.can(TRBMartyrsCry)) {
-                val powerGained = TRBValues.MartyrsCry_powerPerFaction
-                self.power += powerGained
-                self.log(TRBMartyrsCry.styled(TRB) + ": gained", powerGained.power, "(sacrificed a Cultist)")
-            }
             PowerGatherAction(last)
 
         case TRBBlackRiderSkipAction(self, last) =>
             PowerGatherAction(last)
+
+        // ── GOD'S PLAGUE (White Rider back side) ─────────────────────────────
+        case TRBGodsPlagueMainAction(f) =>
+            pestilenceArea match {
+                case Some(r) if f.enemies.exists(_.at(r).any) =>
+                    f.power -= TRBValues.GodsPlague_cost
+                    f.log("used", "God's Plague".styled(TRB), "in", r, "for", TRBValues.GodsPlague_cost.power)
+                    Force(TRBGodsPlagueEnemyPickAction(f, f.enemies.%(_.at(r).any).first, r, $))
+                case _ =>
+                    Force(MainAction(f))
+            }
+
+        case TRBGodsPlagueEnemyPickAction(f, enemy, r, picked) =>
+            implicit val asking = Asking(enemy)
+            Ask(enemy).each(enemy.at(r))(u => TRBGodsPlagueChooseUnitAction(f, enemy, u.ref, r, picked))
+
+        case TRBGodsPlagueChooseUnitAction(f, enemy, u, r, picked) =>
+            val all = picked :+ u
+            val remaining = f.enemies.%(_.at(r).any).drop(all.num)
+            if (remaining.any)
+                Force(TRBGodsPlagueEnemyPickAction(f, remaining.first, r, all))
+            else
+                Force(TRBGodsPlagueChooseDestAction(f, all))
+
+        case TRBGodsPlagueChooseDestAction(f, picked) =>
+            if (picked.none)
+                Force(EndAction(f))
+            else {
+                implicit val asking = Asking(f)
+                val u = game.unit(picked.first)
+                // Retreat rule, ignoring Battle abilities, with TRB as the opposing Faction.
+                val dests = u.region.connectedForRetreat.%(d => TRB.at(d).none)
+                if (dests.none)
+                    Ask(f).add(TRBGodsPlagueEliminateAction(f, u.ref, picked.drop(1)))
+                else
+                    Ask(f).each(dests)(d => TRBGodsPlagueRetreatAction(f, u.ref, d, picked.drop(1)))
+            }
+
+        case TRBGodsPlagueRetreatAction(f, u, dest, rest) =>
+            val fig = game.unit(u)
+            val from = fig.region
+            fig.region = dest
+            f.log("God's Plague".styled(TRB) + ":", fig.faction.name + "'s", fig.uclass.styled(fig.faction), "retreated from", from, "to", dest)
+            Force(TRBGodsPlagueChooseDestAction(f, rest))
+
+        case TRBGodsPlagueEliminateAction(f, u, rest) =>
+            val fig = game.unit(u)
+            f.log("God's Plague".styled(TRB) + ":", fig.faction.name + "'s", fig.uclass.styled(fig.faction), "had nowhere to retreat and was eliminated")
+            game.eliminate(fig)
+            Force(TRBGodsPlagueChooseDestAction(f, rest))
 
         // ── RITUAL OF ANNIHILATION (Pale Rider SBR 4 trigger) ────────────────
         // "Any player performs a Ritual of Annihilation" is wired via
@@ -414,15 +523,23 @@ object TRBExpansion extends Expansion {
         // Implemented in Game.scala's move-destination calc ("TRB Dominion: areas
         // with TRB units are adjacent for Move actions").
 
-        // ── WHITE RIDER: block enemy Move-out and Retreat from Pestilence's Area ──
+        // ── WHITE RIDER (front): block enemy Move-out and Retreat from Pestilence's Area ──
         // Implemented in Game.scala (move-destination calc, "TRB White Rider") and
-        // Battle.scala (retreat-destination calc, "TRB White Rider").
+        // Battle.scala (retreat-destination calc, "TRB White Rider"). Front side only.
 
-        // ── RED RIDER: War's combat bonus ────────────────────────────────────
+        // ── RED RIDER / GOD'S SWORD: War's combat (6 / 12) ───────────────────
         // Implemented in TRB.strength() above.
 
-        // ── PALE RIDER: +1 Kill when Death is present ────────────────────────
+        // ── BLACK RIDER BACK — GOD'S SCALES: Power on enemy Capture ──────────
+        // Game.scala CaptureAction calls TRBExpansion.godsScalesOnCapture.
+
+        // ── PALE RIDER (front): +1 Kill when Death is present ────────────────
         // Implemented in Battle.scala ("Tribulation v16 (TRB) Pale Rider").
+        // ── PALE RIDER BACK — GOD'S HAND: no Kills on TRB in Death's Area ─────
+        // Battle.scala canAssignKills calls TRBExpansion.godsHandProtects.
+
+        // ── THE MARTYR'S ALTAR: Ritual discount + Elder Sign ─────────────────
+        // Game.scala rituals() / RitualAction call TRBExpansion.ritualCost / martyrsAltarES.
 
         // ── RIDER FLIP TRIGGERS (White/Red/Pale) ─────────────────────────────
         // White Rider (Post-Battle, 2+ Pains on enemy Units with Pestilence present) and

@@ -31,17 +31,23 @@ class GameEvaluationTRB(implicit game : Game) extends GameEvaluation(TRB)(game) 
 
             // Prefer completing an earnable SBR when a Distribute action is on offer.
             case TRBDistributePowerMainAction(_) =>
-                self.needs(TRBMartyrsCryReq) |=> 15 -> "work toward Martyr's Cry"
+                self.needs(TRBMartyrsAltarReq) |=> 15 -> "work toward Martyr's Altar"
             case TRBDistributeDoomMainAction(_) =>
                 self.needs(TRBCosmicChaosReq) |=> 15 -> "work toward Cosmic Chaos"
 
             // When offered a free sacrifice to flip The Black Rider, take it unless it
             // would hand the enemy their own cultist back empty-handed and TRB is low power
-            // (sacrifice is strictly a flip + Elder Sign + possible Martyr's Cry Power gain).
+            // (sacrifice is strictly a flip + Elder Sign).
             case TRBBlackRiderSacrificeAction(_, _, _) =>
                 true |=> 10 -> "flip Black Rider"
             case TRBBlackRiderSkipAction(_, _) =>
                 true |=> -5 -> "skip Black Rider flip"
+
+            // God's Plague (White Rider back side): 1 Power to pain an enemy Unit out of
+            // Pestilence's Area per enemy Faction there - worth it with 2+ enemies present.
+            case TRBGodsPlagueMainAction(_) =>
+                TRBExpansion.pestilenceArea.exists(r => self.enemies.%(_.at(r).any).num >= 2) |=> 20 -> "God's Plague hits 2+ factions"
+                true |=> 5 -> "use God's Plague"
 
             case _ =>
         }

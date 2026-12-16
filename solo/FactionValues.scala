@@ -138,9 +138,13 @@ object FactionValuesMapping {
         "TRB" -> Map(
             "sb.rows text: 'Gain 1 Elder Sign and flip this Spellbook'" -> "RiderFlip_elderSigns",
             "sb.rows.4dhRaF8R.text: '2 or more Pains'" -> "WhiteRider_painsToFlip",
-            "sb.rows.QhdMVZ5h.text: 'Gain 1 Power for each Faction that Sacrifice one or more Cultists'" -> "MartyrsCry_powerPerFaction",
+            "sb.rows.QhdMVZ5h.text: 'Gain 1 Elder Sign' (The Martyr's Altar, all four Horsemen in play)" -> "MartyrsAltar_elderSigns",
+            "sb.rows.QhdMVZ5h.text: 'pay one less Power' per Unit in pool (The Martyr's Altar)" -> "MartyrsAltar_discountPerUnit",
+            "sb.rows.4dhRaF8R.costB" -> "GodsPlague_cost",
+            "sb.rows.cXJItFuk.textB: 'War now has 12 Combat'" -> "War_combatGodsSword",
+            "sb.rows.m8nT9HIA.textB: 'Gain 1 Power when an enemy player performs the Capture a Cultist Action'" -> "GodsScales_power",
             "sb.rows.cXJItFuk.text: '13 or more Combat dice'" -> "RedRider_diceToFlip",
-            "sb.rows.cXJItFuk.text: 'War now has 9 Combat'" -> "War_combatRedRider",
+            "sb.rows.cXJItFuk.text: 'War now has 6 Combat'" -> "War_combatRedRider",
             "sb.rows.m8nT9HIA.text: 'Sacrifice one enemy Cultist'" -> "BlackRider_sacrificeToFlip",
             "sb.rows.tE84TCJo.text: '3-cost or higher enemy Unit'" -> "PaleRider_minCostToFlip",
             "sb.rows.tE84TCJo.text: 'add 1 Kill to your results'" -> "PaleRider_kills",
@@ -372,14 +376,18 @@ object TRBValues {
     def Death_count                = LiveValues.get("TRB", "Death_count", 1)  // Deaths in the faction
     def Death_cost                 = LiveValues.get("TRB", "Death_cost", 3)  // Death summon cost (Power)
     def Death_combat               = LiveValues.get("TRB", "Death_combat", 3)  // Death combat dice
-    def War_combatRedRider         = LiveValues.get("TRB", "War_combatRedRider", 9)  // War combat dice while The Red Rider is held (either side)
+    def War_combatRedRider         = LiveValues.get("TRB", "War_combatRedRider", 6)  // War combat dice while The Red Rider is held face up (side A)
+    def War_combatGodsSword        = LiveValues.get("TRB", "War_combatGodsSword", 12)  // War combat dice once The Red Rider is flipped to God's Sword (side B)
+    def GodsPlague_cost            = LiveValues.get("TRB", "GodsPlague_cost", 1)  // Power cost of the God's Plague Action (White Rider side B)
+    def GodsScales_power           = LiveValues.get("TRB", "GodsScales_power", 1)  // Power TRB gains when an enemy performs Capture with Famine in play (Black Rider side B)
     def WhiteRider_painsToFlip     = LiveValues.get("TRB", "WhiteRider_painsToFlip", 2)  // Pains assigned to enemy Units (post-battle, Pestilence present) needed to flip The White Rider
     def RedRider_diceToFlip        = LiveValues.get("TRB", "RedRider_diceToFlip", 13)  // Combat dice rolled (War present) needed to flip The Red Rider
     def BlackRider_sacrificeToFlip = LiveValues.get("TRB", "BlackRider_sacrificeToFlip", 1)  // Enemy Cultists sacrificed (Gather Power Phase) needed to flip The Black Rider
     def PaleRider_minCostToFlip    = LiveValues.get("TRB", "PaleRider_minCostToFlip", 3)  // Lowest-cost enemy Unit a Kill must be assigned to (Death present) to flip The Pale Rider
     def PaleRider_kills            = LiveValues.get("TRB", "PaleRider_kills", 1)  // Kills added to results when Death is present
     def RiderFlip_elderSigns       = LiveValues.get("TRB", "RiderFlip_elderSigns", 1)  // Elder Signs gained when a Rider (White/Red/Black/Pale) flips
-    def MartyrsCry_powerPerFaction = LiveValues.get("TRB", "MartyrsCry_powerPerFaction", 1)  // Power gained per Faction that sacrifices one or more Cultists (Gather Power Phase)
+    def MartyrsAltar_discountPerUnit = LiveValues.get("TRB", "MartyrsAltar_discountPerUnit", 1)  // Ritual of Annihilation discount (Power) per Unit in TRB's pool
+    def MartyrsAltar_elderSigns    = LiveValues.get("TRB", "MartyrsAltar_elderSigns", 1)  // Elder Signs gained on a Ritual with Pestilence, War, Famine and Death all in play
 }
 
 // Xyrious Storm (XSS) - from faction-values/xss.json

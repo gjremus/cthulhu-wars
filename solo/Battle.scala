@@ -598,6 +598,9 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
         // Tribulation (DGT) God's Hand: DGT units in Death's Area ignore Kills
         else if (game.setup.has(DGT) && unit.faction == DGT && DGT.has(GodsHand) &&
                  DGT.at(unit.region).exists(_.uclass == Death)) 0
+        // Tribulation v16 (TRB) God's Hand (Pale Rider back side): TRB Units in Death's Area
+        // cannot be assigned Kills.
+        else if (game.setup.has(TRB) && TRBExpansion.godsHandProtects(unit)) 0
         // PRM Mother's Aid: Ycgn'àgnnisssz cannot be assigned combat results while controlled by an enemy
         else if (unit.uclass == Ycgnagnnisssz && game.prmYcgnaTemporaryController.isDefined && game.prmYcgnaTemporaryController.get != unit.faction) 0
         else unit.health match {
@@ -1299,7 +1302,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
 
         // Tribulation v16 (TRB) White Rider: same shape of effect as DGT's above, unrelated
         // faction/design — own guard, own unit class (TRBPestilence).
-        val trbRetreatBlocked = if (game.setup.has(TRB) && s != TRB && TRB.has(TRBWhiteRider)) {
+        val trbRetreatBlocked = if (game.setup.has(TRB) && s != TRB && TRBExpansion.front(TRBWhiteRider)) {
             val trbPestilenceArea = TRB.units.%(_.uclass == TRBPestilence)./(_.region).headOption
             trbPestilenceArea.exists(_ == arena)
         } else false
@@ -1959,7 +1962,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
     // Tribulation v16 (TRB) Pale Rider: +1 Kill if Death is present. Same shape as DGT's
     // above, unrelated faction/design — own value key, own unit class (TRBDeath).
     sides.%(f => f == TRB).foreach { trbSide =>
-        if (game.setup.has(TRB) && TRB.has(TRBPaleRider) && trbSide.forces.%(_.uclass == TRBDeath).not(Zeroed).any) {
+        if (game.setup.has(TRB) && TRBExpansion.front(TRBPaleRider) && trbSide.forces.%(_.uclass == TRBDeath).not(Zeroed).any) {
             (1 to TRBValues.PaleRider_kills).foreach { _ => trbSide.rolls :+= Kill }
             log(TRBPaleRider.styled(TRB) + ":", TRB.full, "gains " + TRBValues.PaleRider_kills, "Kill".styled("kill"))
         }

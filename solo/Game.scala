@@ -4238,7 +4238,8 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     }
 
     def rituals(f : Faction)(implicit w : AskWrapper) {
-        val cost = f.can(Herald).?(5).|(ritualCost)
+        // Tribulation v16 (TRB) The Martyr's Altar: 1 less Power per Unit in TRB's pool.
+        val cost = (f == TRB).?(TRBExpansion.ritualCost(f.can(Herald).?(5).|(ritualCost))).|(f.can(Herald).?(5).|(ritualCost))
 
         // The Invasion (TI) — Eternal Servitude (§1.5): "You cannot perform Rituals
         // of Annihilation. This is not optional." This is an unconditional ban, not
@@ -5596,7 +5597,11 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             val doom = (valid.num + tiShadowAdditionalGates(f)) * k
 
             val esGoo = if (f == TB) f.goos.factionGOOs.any.??(1) else f.goos.factionGOOs.num
-            val es = esGoo + (f.can(Consecration) && !options.has(ANAlternateSpellbooks)).??($(0, 1, 1, 1, 2)(cathedrals.num))
+            // Tribulation v16 (TRB) The Martyr's Altar: +1 ES with all four Horsemen in play.
+            val trbAltarES = TRBExpansion.martyrsAltarES(f)
+            if (trbAltarES > 0)
+                f.log("The Martyr's Altar".styled(TRB) + ": Pestilence, War, Famine and Death are in play —", trbAltarES.es)
+            val es = esGoo + trbAltarES + (f.can(Consecration) && !options.has(ANAlternateSpellbooks)).??($(0, 1, 1, 1, 2)(cathedrals.num))
 
             // Sycophancy: when an ENEMY performs a ritual, pause before doom resolves and let
             // every faction that holds Sycophancy (TT natively, SL via Ancient Sorcery) react.
@@ -6613,7 +6618,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             }
 
             // TRB White Rider: enemy Units in Pestilence's Area cannot Move out
-            if (setup.has(TRB) && self != TRB && TRB.has(TRBWhiteRider)) {
+            if (setup.has(TRB) && self != TRB && TRBExpansion.front(TRBWhiteRider)) {
                 val trbPestilenceArea = TRB.units.%(_.uclass == TRBPestilence)./(_.region).headOption
                 trbPestilenceArea.foreach { pestiArea =>
                     if (from == pestiArea) {
@@ -7026,6 +7031,11 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
 
             if (effect.has(FromBelow).not || self.all(Nyogtha)./(_.region).but(r).any)
                 self.payTax(r)
+
+            // Tribulation v16 (TRB) God's Scales (Black Rider back side): TRB gains Power
+            // whenever an enemy performs the Capture a Cultist Action while Famine is in play.
+            if (setup.has(TRB) && !dcTenebrosumGuard)
+                TRBExpansion.godsScalesOnCapture(self)
 
             // MindParasiteCultist: insect owner and original faction can't use normal capture (separate flow for insect owner)
             // Thousand Writhing Maws: Tentacles cannot be Captured — filter out units whose canBeCaptured returns false

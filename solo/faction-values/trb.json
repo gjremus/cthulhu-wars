@@ -19,14 +19,18 @@
     "Death.count":                {"value": 1, "min": 1, "max": 12, "what": "Deaths in the faction", "designer": "units.rows.rdtbo8ps.qty"},
     "Death.cost":                 {"value": 3, "max": 30, "what": "Death summon cost (Power)", "designer": "units.rows.rdtbo8ps.cost"},
     "Death.combat":               {"value": 3, "max": 30, "what": "Death combat dice", "designer": "units.rows.rdtbo8ps.dice"},
-    "War.combatRedRider":         {"value": 9, "max": 30, "what": "War combat dice while The Red Rider is held (either side)", "designer": "sb.rows.cXJItFuk.text: 'War now has 9 Combat'"},
+    "War.combatRedRider":         {"value": 6, "max": 30, "what": "War combat dice while The Red Rider is held face up (side A)", "designer": "sb.rows.cXJItFuk.text: 'War now has 6 Combat'"},
+    "War.combatGodsSword":        {"value": 12, "max": 30, "what": "War combat dice once The Red Rider is flipped to God's Sword (side B)", "designer": "sb.rows.cXJItFuk.textB: 'War now has 12 Combat'"},
+    "GodsPlague.cost":            {"value": 1, "max": 30, "what": "Power cost of the God's Plague Action (White Rider side B)", "designer": "sb.rows.4dhRaF8R.costB"},
+    "GodsScales.power":           {"value": 1, "max": 10, "what": "Power TRB gains when an enemy performs Capture with Famine in play (Black Rider side B)", "designer": "sb.rows.m8nT9HIA.textB: 'Gain 1 Power when an enemy player performs the Capture a Cultist Action'"},
     "WhiteRider.painsToFlip":     {"value": 2, "min": 1, "max": 20, "what": "Pains assigned to enemy Units (post-battle, Pestilence present) needed to flip The White Rider", "designer": "sb.rows.4dhRaF8R.text: '2 or more Pains'"},
     "RedRider.diceToFlip":        {"value": 13, "min": 1, "max": 40, "what": "Combat dice rolled (War present) needed to flip The Red Rider", "designer": "sb.rows.cXJItFuk.text: '13 or more Combat dice'"},
     "BlackRider.sacrificeToFlip": {"value": 1, "min": 1, "max": 10, "what": "Enemy Cultists sacrificed (Gather Power Phase) needed to flip The Black Rider", "designer": "sb.rows.m8nT9HIA.text: 'Sacrifice one enemy Cultist'"},
     "PaleRider.minCostToFlip":    {"value": 3, "min": 0, "max": 20, "what": "Lowest-cost enemy Unit a Kill must be assigned to (Death present) to flip The Pale Rider", "designer": "sb.rows.tE84TCJo.text: '3-cost or higher enemy Unit'"},
     "PaleRider.kills":            {"value": 1, "max": 10, "what": "Kills added to results when Death is present", "designer": "sb.rows.tE84TCJo.text: 'add 1 Kill to your results'"},
     "RiderFlip.elderSigns":       {"value": 1, "max": 5, "what": "Elder Signs gained when a Rider (White/Red/Black/Pale) flips", "designer": "sb.rows text: 'Gain 1 Elder Sign and flip this Spellbook'"},
-    "MartyrsCry.powerPerFaction": {"value": 1, "max": 10, "what": "Power gained per Faction that sacrifices one or more Cultists (Gather Power Phase)", "designer": "sb.rows.QhdMVZ5h.text: 'Gain 1 Power for each Faction that Sacrifice one or more Cultists'"}
+    "MartyrsAltar.discountPerUnit": {"value": 1, "max": 10, "what": "Ritual of Annihilation discount (Power) per Unit in TRB's pool", "designer": "sb.rows.QhdMVZ5h.text: 'pay one less Power' per Unit in pool"},
+    "MartyrsAltar.elderSigns":    {"value": 1, "max": 5, "what": "Elder Signs gained on a Ritual with Pestilence, War, Famine and Death all in play", "designer": "sb.rows.QhdMVZ5h.text: 'Gain 1 Elder Sign'"}
   },
   "images": ["trb-glyph.webp", "trb-background.webp", "trb-acolyte.webp", "trb-conquest.webp", "trb-pestilence.webp", "trb-war.webp", "trb-famine.webp", "trb-death.webp"]
 }
