@@ -1549,6 +1549,10 @@ trait Expansion {
 case object StartAction extends ForcedAction
 case object SetupFactionsAction extends ForcedAction
 case class CheckSpellbooksAction(then : ForcedAction) extends ForcedAction
+// SBR timing v2 marker (see Game.sbrCheckpoint). A recorded no-op: from the journal line
+// that holds it onward, spellbook requirements are polled at the end of every action.
+// Journals without it replay with the old (scattered) timing throughout.
+case class SBRTimingV2Action(then : ForcedAction) extends ForcedAction
 case object AfterPowerGatherAction extends ForcedAction
 case class BeforeFirstPlayerAction(l : $[Faction]) extends ForcedAction
 case object FirstPlayerDeterminationAction extends ForcedAction
@@ -2087,6 +2091,11 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     var anyIceAge : Boolean = false
     var lastDaolothRegion : |[Region] = None
     var nextReplayActionHint : |[String] = None
+    // SBR end-of-action checkpoint (see sbrCheckpoint below).
+    var sbrTimingV2 : Boolean = false       // set only by performing SBRTimingV2Action (journal marker)
+    var sbrLiveTail : Boolean = false       // client: the action being performed is the newest one (live play)
+    var sbrNextIsMarker : Boolean = false   // client: the recorded action after this one is SBRTimingV2Action
+    var sbrTopRecorded : Boolean = false    // the top-level action being performed is a recorded one
     var tulzschaFlameTurn : Int = 1
     var neutralSpellbooks : $[Spellbook] = options.contains(NeutralSpellbooks).$(MaoCeremony, Recriminations, Shriveling, StarsAreRight, UmrAtTawil, Undimensioned)
     // Faceless Blight (FBE) GLOBAL GHAST BAN (§1.6, creator-approved): when FBE is
@@ -3080,6 +3089,74 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
         expansions.foreach(_.triggers())
     }
 
+    // ── SBR END-OF-ACTION CHECKPOINT ──
+    // Owner's rule: a spellbook requirement is met if it is true AT THE END of a player's
+    // action (any Action-phase action incl. unlimited ones, any Doom-phase action, and the
+    // Gather Power and First Player / play-order steps). The checkpoint fires when control
+    // reaches one of these "next top-level decision" points and runs triggers() (state
+    // requirements) followed by the spellbook / Elder Sign hand-out (CheckSpellbooksAction).
+    //   PreMainAction(f)            next Action-phase turn
+    //   MainAction(f)               Action-phase menu (also after unlimited actions that
+    //                               Force(MainAction(..)) directly, bypassing AfterAction)
+    //   DoomAction(f)               every Doom-phase player menu (incl. re-entry after a
+    //                               ritual / reveal / other Doom action, and between turns)
+    //   ActionPhaseAction           after the last Doom-phase turn
+    //   BeforeFirstPlayerAction(_)  end of the Gather Power step (after raise-to-half and
+    //                               Mao Ceremony; not earlier, because a spellbook award
+    //                               clears ignorePerInstant and would re-offer Mao Ceremony)
+    //   HagargSubversionPhaseAction end of the First Player / play-order step
+    // RULE VERSION: the checkpoint is only active once the game has performed the recorded
+    // marker SBRTimingV2Action. Without it the engine behaves exactly as before, so recorded
+    // games replay unchanged. The marker is emitted (as the continuation Then(marker(point)))
+    // the first time a checkpoint is reached in LIVE play, or when replaying the journal
+    // position where it was recorded; performing it switches the mode on and continues to
+    // the checkpoint, now in v2.
+    def sbrCheckpointPoint(action : Action) : Boolean = action match {
+        case PreMainAction(_) | MainAction(_) | DoomAction(_) => true
+        // ActionPhaseAction ends the game when doom >= 30 / the ritual track is exhausted:
+        // that is not a decision point, and a finished game must still show its result
+        // without anyone writing a marker into its journal.
+        case ActionPhaseAction => (factions.%(_.doom >= 30).any || ritualTrack(ritualMarker) == 999).not
+        case HagargSubversionPhaseAction => true
+        case BeforeFirstPlayerAction(_) => true
+        case _ => false
+    }
+
+    // Firstborn Infernal Pact: flips made for a discount are mid-action until the action
+    // that spends them ends (EndAction / EndTurnAction / DoomDoneAction commit or clear
+    // them). Returning to MainAction / DoomAction inside such a session is not the end of
+    // an action, so the checkpoint is skipped (FB's own snapshot/restore stays in charge).
+    def sbrMidAction : Boolean = fbInfernalPactStartPower >= 0 || fbInfernalPactFlipped.any || fbInfernalPactFlippedTomes.any
+
+    def sbrOwed : Boolean = factions.exists(f => f.unfulfilled.num + f.spellbooks.num < f.library.num) || factions.exists(_.es.exists(_.value == 0))
+
+    // Old-timing games: emit the marker only (a) in live play, i.e. performing the newest
+    // recorded action, or (b) when replaying the action the marker was recorded after.
+    // Both flags are set by the client around perform(); every other perform (replay of the
+    // middle of a journal, undo previews, bots exploring menus, the JVM sim) leaves them
+    // false and so behaves exactly as before.
+    def sbrMarkerDue : Boolean =
+        sbrLiveTail ||
+        sbrNextIsMarker ||
+        nextReplayActionHint.exists(_.startsWith("SBRTimingV2Action"))
+
+    def sbrCheckpoint(action : Action) : |[Continue] = action match {
+        case a : ForcedAction if sbrTopRecorded && sbrCheckpointPoint(a) && sbrMidAction.not =>
+            if (sbrTimingV2) {
+                triggers()
+                if (sbrOwed)
+                    |(Force(CheckSpellbooksAction(a)))
+                else
+                    None
+            }
+            else
+            if (sbrMarkerDue)
+                |(Then(SBRTimingV2Action(a)))
+            else
+                None
+        case _ => None
+    }
+
     def dsDeployReason(f : Faction) : |[String] = {
         var bestReason : |[String] = None
         var bestPriority = 99
@@ -3250,6 +3327,10 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     }
 
     def performContinue(action : Action) : Continue = {
+        // SBR checkpoint: only a recorded top-level action (never a Soft menu step or a bot's
+        // exploratory perform) can pass a checkpoint, so every client evaluates it identically.
+        sbrTopRecorded = action.isRecorded
+
         if (action == CancelAction)
             return continue
 
@@ -3425,6 +3506,9 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             case _ : RetreatUnitAction | _ : RetreatAllAction | _ : RetreatSeparatelyAction | _ : BattleProceedAction | _ : RetreatOrderAction => return StartContinue
             case _ =>
         }
+
+        // SBR end-of-action checkpoint (single shared hook for every checkpoint point).
+        sbrCheckpoint(action).foreach(c => return c)
 
         // PRM Speak Reality enforcement: intercept MainAction when a faction is commanded
         if (prmSpeakRealityTarget.any) action match {
@@ -5286,6 +5370,15 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             }
 
             Force(afterDoomStart)
+
+        // SBR timing v2 marker: switch the end-of-action checkpoint on from here onward and
+        // continue to the checkpoint point it was emitted at (now evaluated in v2).
+        case SBRTimingV2Action(next) =>
+            if (sbrTimingV2.not) {
+                sbrTimingV2 = true
+                println("[SBR] end-of-action spellbook requirement checkpoint active from action " + next)
+            }
+            Force(next)
 
         // SPELLBOOK
         case CheckSpellbooksAction(next) =>

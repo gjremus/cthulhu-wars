@@ -4953,9 +4953,14 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                 g.botFactions = botFactions
                 if (hash == "") g.playerNames = setup.playerNames
 
-                actions.reverse.take(n).foreach { a =>
-                    if (a.isVoid.not)
+                val redo = actions.reverse.take(n)
+                redo.zipWithIndex.foreach { case (a, i) =>
+                    if (a.isVoid.not) {
+                        // SBR checkpoint: let the action before a recorded marker emit it, as it did live
+                        g.sbrNextIsMarker = redo.drop(i + 1).%!(_.isVoid).headOption.exists(_.unwrap.isInstanceOf[SBRTimingV2Action])
                         g.perform(a.unwrap)
+                        g.sbrNextIsMarker = false
+                    }
                 }
 
                 overrideGame = |(g)
@@ -4978,9 +4983,13 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                 g.botFactions = botFactions
                 if (hash == "") g.playerNames = setup.playerNames
 
-                actions.reverse.indexed./ { (a, i) =>
+                val redo = actions.reverse
+                redo.indexed./ { (a, i) =>
                     if (a.isVoid.not) {
+                        // SBR checkpoint: let the action before a recorded marker emit it, as it did live
+                        g.sbrNextIsMarker = redo.drop(i + 1).%!(_.isVoid).headOption.exists(_.unwrap.isInstanceOf[SBRTimingV2Action])
                         val (l, c) = g.perform(a.unwrap)
+                        g.sbrNextIsMarker = false
 
                         l.foreach(s => log(s, showUndo(i + 1)))
 
@@ -5188,10 +5197,17 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
 
                                     if (a.isVoid.not) {
                                         game.nextReplayActionHint = if (n + 1 < recorded.num) Some(serializer.write(recorded(n + 1))) else None
+                                        // SBR checkpoint: the newest journal line is live play (see Game.sbrCheckpoint)
+                                        // (void lines such as chat comments are skipped: they are never performed)
+                                        val sbrRest = recorded.drop(n + 1).find(_.isVoid.not)
+                                        game.sbrLiveTail = sbrRest.isEmpty
+                                        game.sbrNextIsMarker = sbrRest.exists(_.unwrap.isInstanceOf[SBRTimingV2Action])
                                         if (n % 50 == 0 || n > recorded.num - 5) println(s"[REPLAY] action ${n}/${recorded.num}: ${serializer.write(a.unwrap).take(60)}")
                                         try {
                                         val (l, c) = game.perform(a.unwrap)
                                         game.nextReplayActionHint = None
+                                        game.sbrLiveTail = false
+                                        game.sbrNextIsMarker = false
 
                                         l.foreach(s => log(s, showUndo(actions.num)))
 
@@ -5205,6 +5221,8 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                                             }
                                         } catch { case e : Throwable =>
                                             game.nextReplayActionHint = None
+                                            game.sbrLiveTail = false
+                                            game.sbrNextIsMarker = false
                                             val msg = "REPLAY CRASH at action " + actions.num + "/" + recorded.num + ": " + e.getMessage + " | Action: " + serializer.write(a.unwrap)
                                             println(msg)
                                             println("TRACE class=" + e.getClass.getName)
@@ -5254,9 +5272,12 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                                 }
 
                                 game.nextReplayActionHint = if (recorded.any && hash == "" && localReplay.not && recorded.num > actions.num) Some(recorded(actions.num).replace("&gt;", ">")) else None
+                                // SBR checkpoint: a recorded action performed here with nothing recorded after it is live play
+                                g.sbrLiveTail = a.isRecorded && game.nextReplayActionHint.isEmpty
                                 try {
                                 val (l, c) = g.perform(a.unwrap)
                                 game.nextReplayActionHint = None
+                                g.sbrLiveTail = false
 
                                 l.foreach { s =>
                                     queue :+= UILog(s)
@@ -5285,6 +5306,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
 
                                 Some((true, t))
                                 } catch { case e : Throwable =>
+                                    g.sbrLiveTail = false
                                     val msg = "CRASH at action " + actions.num + ": " + e.getClass.getName + ": " + e.getMessage + "\nAction: " + serializer.write(a.unwrap)
                                     println(msg)
                                     if (hash != "")
