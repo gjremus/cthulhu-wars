@@ -39,7 +39,7 @@ import html._
 //    code is needed (generate-faction-values.py agreed: it skipped
 //    setup.power/setup.units as "standard setup rule"). Only the multi-area
 //    start-region FILTER is faction-specific — see Map.scala's `case TRB`
-//    lines ("any empty Area without map Glyph" -> NoGlyph areas; falls back
+//    lines ("any empty Area without map Glyph", land or water per design v10 -> NoGlyph + Ocean areas; falls back
 //    to anywhere on boards with none, e.g. the Library maps, so the start
 //    picker is never empty).
 //  - Unlike DGT, TRB's design never says the four Horsemen "start out of
