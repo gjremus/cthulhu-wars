@@ -706,7 +706,17 @@ object FBExpansion extends Expansion {
             // its Controlling Unit still stand, so the controller check is correct (designer
             // ruling r_uVoI4-jn). The later checkCraterDestroysGate(r) call is then a no-op
             // for the Shadow.
+            // Devil's Mark: "Destroy all Gates you Control there & gain an Elder Sign for
+            // each Gate destroyed." A Lord's Shadow that FB Controls (via its Controlled
+            // Gate sharing the Area, see Game.tiShadowController) is an additional Gate FB
+            // Controls, so its destruction also earns FB 1 Elder Sign (designer bug
+            // r_2OLzvy_s). Read the controller BEFORE tiGateDestroyed removes the Shadow.
+            val fbControlledShadow = game.tiShadowController(r) == Some(self)
             game.tiGateDestroyed(r, "Crater".styled(FB), craterRule = true)
+            if (fbControlledShadow) {
+                self.takeES(1)
+                self.log("gained", 1.es, "from", "Devil's Mark".styled(FB), "for the destroyed", "Lord's Shadow".styled(TI))
+            }
 
             // Round 8 Bug 74: clear `onGate` on any units at this region BEFORE
             // removing the gate. When the gate is destroyed by the crater, no
