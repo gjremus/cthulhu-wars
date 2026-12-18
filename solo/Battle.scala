@@ -3373,6 +3373,9 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                         // continuation (re-checks remaining Factions present, or the next Attack).
                         val then = game.watcherForcedBattleThen.get
                         game.watcherForcedBattleThen = None
+                        // No AfterAction here, so settle YS Passion now (a Cultist Killed by
+                        // The Watcher must give 1 Power at once, not after the next Action).
+                        YSExpansion.awardPassion()(game)
                         then
                     }
                     else if (game.queue.starting.?(_.effect.has(FromBelow)))

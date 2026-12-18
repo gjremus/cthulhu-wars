@@ -113,7 +113,17 @@ object YSExpansion extends Expansion {
     }
 
     override def afterAction()(implicit game : Game) {
+        awardPassion()
+    }
+
+    // Pays out any pending Passion flags. Normally runs at the AfterAction boundary, but
+    // Yuggoth's Watcher forced Attacks (start of Action Phase) never pass through
+    // AfterAction — Battle.scala calls this directly when a Watcher battle ends so a
+    // Cultist Killed by The Watcher gives YS its 1 Power immediately, not one Action late.
+    // The flag is cleared on payout so the following AfterAction does not pay it again.
+    def awardPassion()(implicit game : Game) {
         factions.%(_.has(Passion)).%(_.oncePerAction.has(Passion)).foreach { f =>
+            f.oncePerAction :-= Passion
             f.power += 1
 
             f.log("got", 1.power, "from", Passion)
