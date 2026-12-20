@@ -1026,6 +1026,14 @@ case class SurgeryDoneAction(self : Faction, selected : $[UnitRef]) extends Base
 case class SurgeryCancelAction(self : Faction) extends BaseFactionAction(implicit g => "Surgery — select Cultists to convert", "Cancel") with Soft
 case class SurgeryPerformAction(self : Faction, cultists : $[UnitRef]) extends ForcedAction
 
+// Brain Cylinder carry ("bring along"): when a Faction Moves one of its other Units out of an Area
+// holding its own Brain Cylinders, offer to bring any number of them along to the destination for
+// no additional Cost. Hooked from Game.scala's generic MoveAction (Yuggoth maps only); the offer is
+// deterministic (not recorded); each Carry choice is recorded; "Skip"/"Done" resumes via MovedAction
+// so every other faction's MovedAction hook still fires afterwards.
+case class BrainCylinderCarryOfferAction(self : Faction, u : UnitRef, o : Region, r : Region) extends ForcedAction
+case class BrainCylinderCarryAction(self : Faction, u : UnitRef, bc : UnitRef, o : Region, r : Region) extends ForcedAction
+
 object YuggothExpansion extends Expansion {
 
     // Green Pyramid Areas (incl. The Watcher's Postern) on the current board that
@@ -1069,7 +1077,31 @@ object YuggothExpansion extends Expansion {
         u.targetableAsCultistByEnemy &&
         u.region.inPlay
 
+    // Brain Cylinders of `self` at `o` that may be carried along when `u` moves o -> r.
+    def carriableCylinders(self : Faction, u : UnitFigure, o : Region, r : Region)(implicit game : Game) : $[UnitFigure] =
+        if (!game.board.isYuggothMap || o == r || u.uclass == BrainCylinderCultist || !r.glyph.onMap) $()
+        else self.at(o).%(_.uclass == BrainCylinderCultist).not(Moved).%(c => c.uclass.canBeMoved(c))
+
     def perform(action : Action, soft : VoidGuard)(implicit game : Game) : Continue = action @@ {
+
+        // ── BRAIN CYLINDER CARRY ("bring along") ──
+        case BrainCylinderCarryOfferAction(self, u, o, r) =>
+            val bcs = carriableCylinders(self, u, o, r)
+            if (bcs.any)
+                Ask(self)
+                    .each(bcs)(c => BrainCylinderCarryAction(self, u, c, o, r).as(c.full, "from", o)("Bring along", BrainCylinderCultist.styled(self), "with", u.full, "to", r, "(free)"))
+                    .add(MovedAction(self, u, o, r).as("Done"))
+            else
+                MovedAction(self, u, o, r)
+
+        case BrainCylinderCarryAction(self, u, c, o, r) =>
+            c.region = r
+            c.onGate = false
+            c.add(Moved)
+            c.add(MovedForFree)
+            self.log("brought along", c, "from", o, "to", r, "with", u)
+            BrainCylinderCarryOfferAction(self, u, o, r)
+
 
         // ── DOOM PHASE: AWAKEN CHECK (only while Asleep; no more per-Doom-Phase
         // decay roll exists — I1 replaced that old mechanic with pure Kill-driven

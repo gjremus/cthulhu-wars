@@ -6924,7 +6924,12 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             // a write that every client races to post, stalling the chain before
             // the "Move another unit / Done" prompt (game "Dread as Space"). Old
             // journals also never contain them, so Then broke their replays.
-            MovedAction(self, u, o, r)
+            // Yuggoth: offer to bring along this Faction's Brain Cylinders from the origin
+            // (they cannot Move on their own); the offer resumes with MovedAction.
+            if (YuggothExpansion.carriableCylinders(self, u, o, r).any)
+                BrainCylinderCarryOfferAction(self, u, o, r)
+            else
+                MovedAction(self, u, o, r)
 
         case MovedAction(self, u, o, r) =>
             MoveContinueAction(self, true)
