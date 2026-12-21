@@ -3326,6 +3326,19 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
         (l, c)
     }
 
+    // Follow a chain of Force continues to the next real decision (or a roll/draw).
+    def resolveForces(action : Action, first : Continue) : Continue = {
+        var result = first
+        var depth = 0
+        while (result.isInstanceOf[Force] && depth < 100) {
+            result = internalPerform(result.asInstanceOf[Force].action, NoVoid)
+            depth += 1
+        }
+        if (result.isInstanceOf[Force])
+            println(s"[FORCE-LOOP] Force chain exceeded 100 depth on ${action.getClass.getSimpleName}")
+        result
+    }
+
     def performContinue(action : Action) : Continue = {
         // SBR checkpoint: only a recorded top-level action (never a Soft menu step or a bot's
         // exploratory perform) can pass a checkpoint, so every client evaluates it identically.
@@ -3334,12 +3347,16 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
         if (action == CancelAction)
             return continue
 
+        // The refreshed menu action can open with a Force (e.g. the SBR checkpoint's
+        // Force(CheckSpellbooksAction(DoomAction(f))) when an Elder Sign draw is owed), so it
+        // goes through the same Force loop as every other action. Returning the raw Force
+        // crashed the client ("force escaped ...", game 1055 Shift through Lunacy).
         if (action == OutOfTurnDone)
-            return continue match {
+            return resolveForces(action, continue match {
                 case MultiAsk(aa) if aa.exists(_.actions.of[OutOfTurnRefresh].any) => internalPerform(aa./~(_.actions.of[OutOfTurnRefresh]).distinct.only.action, NoVoid)
                 case Ask(f, l) if l.of[OutOfTurnRefresh].any => internalPerform(l.of[OutOfTurnRefresh].only.action, NoVoid)
                 case c => c
-            }
+            })
 
         // Entering a recorded out-of-turn action: remember the menu we must come back to.
         // `continue` is the last non-out-of-turn action's menu and is what the player was
@@ -3364,14 +3381,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             println("[OOT-SAVE] action=" + action.getClass.getSimpleName + " savedAsk=" + currentAsk.|(continue).getClass.getSimpleName + " gp=" + gatherPowerPhase + " dp=" + doomPhase)
         }
 
-        var result = internalPerform(action, NoVoid)
-        var depth = 0
-        while (result.isInstanceOf[Force] && depth < 100) {
-            result = internalPerform(result.asInstanceOf[Force].action, NoVoid)
-            depth += 1
-        }
-        if (result.isInstanceOf[Force])
-            println(s"[FORCE-LOOP] Force chain exceeded 100 depth on ${action.getClass.getSimpleName}")
+        val result = resolveForces(action, internalPerform(action, NoVoid))
 
         if (action.isRecorded && action.is[OutOfTurn].not)
             continue = result
