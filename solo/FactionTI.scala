@@ -1027,12 +1027,21 @@ object TIExpansion extends Expansion {
         // Entropy Siphon Part 2 (§1.10/§3.10.6): the end-of-Doom-Phase enemy Power-loss
         // penalty. See the action-class declarations above for the full design rationale.
         case TIEntropySiphonStartAction(then) =>
-            // Fiend-Controlled Gates: TI.gates Areas that are NOT Lord's Shadow Areas
-            // (those are Shadow-controlled) and hold a live TI Fiend. Guarded so this
-            // only ever fires in a TI game that actually holds Entropy Siphon.
+            // Fiend-Controlled Gates: TI-controlled REAL (built) Gates — game.gates —
+            // that hold a live TI Fiend. Guarded so this only ever fires in a TI game
+            // that actually holds Entropy Siphon.
+            // [2026-12-21, r_DYe4LI8f] This used to subtract every Lord's Shadow Area
+            // outright (TI.gates.diff(tiLordsShadowRegions)). But a real Gate may be
+            // built in a Shadow's Area (§1.2 rule 2), and when TI's Fiend Controls that
+            // Gate it IS a Fiend-Controlled Gate — the Area then shows up in TI.gates
+            // only once (the Shadow rides along as TI's default control), so the diff
+            // threw the Fiend's Gate away. "Power and Colour": TI's Fiend took the gate
+            // in the East Africa Shadow Area and Entropy Siphon silently never fired.
+            // A bare Shadow (no built Gate) is still excluded: it is controlled by
+            // default, never by a unit.
             val fiendGates : $[Region] =
                 if (game.factions.has(TI).not || TI.has(EntropySiphon).not) $
-                else TI.gates.diff(game.tiLordsShadowRegions).%(r => TI.at(r, Fiend).not(Zeroed).any)
+                else TI.gates.distinct.%(r => game.gates.has(r)).%(r => TI.at(r, Fiend).not(Zeroed).any)
             val total = fiendGates.num * 4
             if (total <= 0)
                 Force(then)
