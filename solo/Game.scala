@@ -3686,6 +3686,9 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     }
 
     def builds(f : Faction)(implicit w : AskWrapper) {
+        // The Invasion can never Build Gates (designer bug r_NFqmcqWz) — covers the
+        // normal TI menu and forced paths such as PRM Speak Reality "Build Gate".
+        if (factions.has(TI) && f == TI) return
         areas.nex.%(f.affords(3 - f.has(UmrAtTawil).??(1))).%!(gates.has).%(r => f.at(r).%(_.canControlGate).any).some.foreach { r =>
             + BuildGateMainAction(f, r)
         }

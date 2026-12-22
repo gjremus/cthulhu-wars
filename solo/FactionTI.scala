@@ -555,7 +555,10 @@ object TIExpansion extends Expansion {
             game.recruits(f)
             game.battles(f)
             game.controls(f)
-            game.builds(f)
+            // No game.builds(f): The Invasion can never Build Gates (designer bug r_NFqmcqWz).
+            // Fiends may Control Gates under Entropy Siphon, which previously made the
+            // generic Build Gate option appear; TI only gains gates via Portend/Lord's Shadow
+            // or by Controlling existing gates.
             game.summons(f)
             game.awakens(f)
             game.independents(f)
