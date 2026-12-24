@@ -175,13 +175,13 @@ case class CloudOfAshesDeclineAction(self : Faction, u : UnitRef)
     extends OptionFactionAction(implicit g => CloudOfAshes.styled(XSS) + ": return " + g.unit(u).uclass.styled(XSS) + " to Pool") { override def question(implicit game : Game) = CloudOfAshes.styled(XSS) }
 // Doom Phase return
 case class CloudOfAshesDoomReturnMainAction(self : Faction)
-    extends OptionFactionAction(CloudOfAshes.styled(XSS) + ": return a Monster") with DoomQuestion with Soft
+    extends OptionFactionAction(CloudOfAshes.styled(XSS) + ": return a Monster") with DoomQuestion
 case class CloudOfAshesDoomReturnPickAction(self : Faction, held : $[UnitRef])
-    extends ForcedAction with PowerNeutral with Soft {
+    extends ForcedAction with PowerNeutral {
     override def question(implicit game : Game) = CloudOfAshes.styled(XSS) + ": choose Monster to return"
 }
 case class CloudOfAshesDoomReturnAreaAction(self : Faction, monster : UnitRef)
-    extends ForcedAction with PowerNeutral with Soft {
+    extends ForcedAction with PowerNeutral {
     override def question(implicit game : Game) = CloudOfAshes.styled(XSS) + ": choose Area with Controlled Gate"
 }
 case class CloudOfAshesDoomReturnAction(self : Faction, monster : UnitRef, dest : Region)
@@ -480,6 +480,7 @@ object XSSExpansion extends Expansion {
             remaining.foreach { ur => game.unit(ur).region = self.reserve }
             if (remaining.any)
                 self.log(CloudOfAshes.styled(XSS) + ": remaining Monsters returned to Pool")
+            Force(DoomAction(self))
             Force(DoomAction(self))
 
         // -- CONDENSATION (§1.5, Doom Phase) ----------------------------------
