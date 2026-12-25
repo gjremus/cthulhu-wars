@@ -553,7 +553,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
         exempt(u)
         eliminated :+= u
         game.eliminate(u)
-        u.faction.satisfy(LoseUnitInBattle, "Lose " + u.short + " in battle")
+        game.sbrKillSatisfy(u.faction, LoseUnitInBattle, "Lose " + u.short + " in battle", u)
     }
 
     def retreat(u : UnitFigure, r : Region) = {
@@ -2744,6 +2744,10 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                     }
                 }
 
+                // SBR v2: the Kidnap step is over; grant held kill requirements unless kidnapped
+                if (game.sbrTimingV2)
+                    game.sbrFlushKillPending()
+
                 // Proceed to retreat phase
                 if (retreater(attacker) == retreater(defender) && sides.forall(_.units.exists(_.health == Pained))) {
                     val f = retreater(attacker)
@@ -3168,6 +3172,12 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                     val enemyHere = attacker.at(arena).not(Zeroed).%(u => u.uclass.utype != Building).any
                     if ((revsHere + ghatosHere) > 0 && enemyHere) {
                         fbCyclopeanGazeFiredThisBattle = true
+                        // SBR v2 (owner ruling 2026-12-25): Cyclopean Gaze happens after the
+                        // action has ended, so requirements are checked before it.
+                        if (game.sbrTimingV2) {
+                            game.sbrFlushKillPending()
+                            game.triggers()
+                        }
                         // One source per Revenant + one per Ghatanothoa, all in the arena
                         val sources : $[FBCyclopeanGazeSource] =
                             revsHere.times(FBCyclopeanGazeSource(arena, RevenantOfKnaa)) ++

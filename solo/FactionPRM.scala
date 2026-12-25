@@ -283,6 +283,14 @@ object PRMExpansion extends Expansion {
     def name = "Permeation"
     def factions = $(PRM)
 
+    // SBR v2: Control N Gates in Land Areas is a state, checked at the end of every action
+    // (old timing grants it the moment PRM gains a gate, in Game.checkGatesGained).
+    override def triggers()(implicit game : Game) {
+        if (!game.setup.has(PRM) || game.sbrTimingV2.not) return
+        if (PRM.gates.%(r => !r.glyph.is[Ocean.type]).num >= PRMValues.Control2LandGatesReq_gates)
+            PRM.satisfy(Control2LandGatesReq, Control2LandGatesReq.text)
+    }
+
     override def afterAction()(implicit game : Game) : Unit = {
         if (!game.setup.has(PRM)) return
 

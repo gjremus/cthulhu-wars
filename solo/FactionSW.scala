@@ -595,6 +595,7 @@ object SWExpansion extends Expansion {
             UnknownContinue
 
         case SWKidnapAction(self, enemy, victim) =>
+            game.sbrKidnappedRefs :+= victim
             val u = game.unit(victim)
             val wasKilled = u.health != Pained && !u.region.onMap
             if (u.health == Pained)

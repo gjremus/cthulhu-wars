@@ -1055,7 +1055,10 @@ class Player(private val f : Faction)(implicit game : Game) {
     // controlled Gate "for all purposes" (Moon Tile rule) and lives in BB.gates, so
     // .onMapOrMoon includes it by default — no per-faction special-casing needed.
     def neutralPlacementGates(implicit game : Game) : $[Region] = allGates.onMapOrMoon.distinct
-    def needs(rq : Requirement) = unfulfilled.contains(rq)
+    // SBR stage 2: while game.sbrHold is set (a mid-action triggers() poll under the v2
+    // timing), no requirement counts as needed, so nothing is ticked off and no
+    // requirement-guarded side effect (e.g. BB's Cat-in-every-start Power bonus) runs.
+    def needs(rq : Requirement) = unfulfilled.contains(rq) && game.sbrHold.not
     // 2026-06-06 Fix 75 (Fix 2): slPermanentBorrowed lets SL retain DC unique
     // abilities (Tenebrosum + Depravity) PERMANENTLY when they were copied via
     // the Ancient Sorcery DC-bundle. Skips the normal "borrowed cleared at
@@ -2096,6 +2099,12 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     var sbrLiveTail : Boolean = false       // client: the action being performed is the newest one (live play)
     var sbrNextIsMarker : Boolean = false   // client: the recorded action after this one is SBRTimingV2Action
     var sbrTopRecorded : Boolean = false    // the top-level action being performed is a recorded one
+    // SBR stage 2 (v2 timing only):
+    var sbrHold : Boolean = false           // mid-action triggers() poll: requirements are not ticked
+    // "unit was killed/lost" requirements earned in a battle where SW may still Kidnap the unit:
+    // held until the Kidnap step is over, then granted unless that unit was kidnapped.
+    var sbrKillPending : $[(Faction, Requirement, String, UnitRef)] = $
+    var sbrKidnappedRefs : $[UnitRef] = $   // units kidnapped (kill/pain cancelled) in this battle
     var tulzschaFlameTurn : Int = 1
     var neutralSpellbooks : $[Spellbook] = options.contains(NeutralSpellbooks).$(MaoCeremony, Recriminations, Shriveling, StarsAreRight, UmrAtTawil, Undimensioned)
     // Faceless Blight (FBE) GLOBAL GHAST BAN (§1.6, creator-approved): when FBE is
@@ -3140,9 +3149,48 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
         sbrNextIsMarker ||
         nextReplayActionHint.exists(_.startsWith("SBRTimingV2Action"))
 
+    // A mid-action triggers() poll. Under the v2 timing the requirements it would tick are
+    // left for the end-of-action check; other effects of triggers() still run.
+    def sbrMidActionTriggers() {
+        if (sbrTimingV2) {
+            sbrHold = true
+            try triggers() finally sbrHold = false
+        }
+        else
+            triggers()
+    }
+
+    // "Unit killed/lost" requirements (OW Lose unit in battle, TS Tomb-Herd killed, BB Cat
+    // lost). Owner ruling 2026-12-18: if SW's Kidnap saves the unit, the kill is cancelled
+    // and the requirement is not met. Under v2, in a battle with SW in the game, hold the
+    // grant until the Kidnap step has run.
+    def sbrKillSatisfy(f : Faction, rq : Requirement, text : String, u : UnitFigure) {
+        if (sbrTimingV2 && battle.any && factions.has(SW)) {
+            if (f.needs(rq))
+                sbrKillPending :+= ((f, rq, text, u.ref))
+        }
+        else
+            f.satisfy(rq, text)
+    }
+
+    def sbrFlushKillPending() {
+        if (sbrKillPending.any) {
+            val pending = sbrKillPending
+            sbrKillPending = $
+            val kept = pending.%(p => sbrKidnappedRefs.has(p._4).not)
+            kept.foreach { case (f, rq, text, _) => f.satisfy(rq, text) }
+            pending.%(p => sbrKidnappedRefs.has(p._4)).foreach { case (f, rq, text, _) =>
+                if (f.needs(rq))
+                    f.log("did not achieve", text.styled(f), "(the kill was cancelled by Kidnap)")
+            }
+        }
+        sbrKidnappedRefs = $
+    }
+
     def sbrCheckpoint(action : Action) : |[Continue] = action match {
         case a : ForcedAction if sbrTopRecorded && sbrCheckpointPoint(a) && sbrMidAction.not =>
             if (sbrTimingV2) {
+                sbrFlushKillPending()
                 triggers()
                 if (sbrOwed)
                     |(Force(CheckSpellbooksAction(a)))
@@ -3210,7 +3258,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     def checkGatesGained(self : Faction, suppressGainAt : $[Region] = $()) {
         checkGatesLost()
 
-        triggers()
+        sbrMidActionTriggers()
 
         gates.nex.foreach { r =>
             if (r.toString.contains("Mantle")) {
@@ -3268,10 +3316,10 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             }
         }
 
-        triggers()
+        sbrMidActionTriggers()
 
-        // PRM: Control 2 Gates in Land Areas
-        if (factions.has(PRM) && self == PRM) {
+        // PRM: Control 2 Gates in Land Areas (v2: polled in PRMExpansion.triggers instead)
+        if (factions.has(PRM) && self == PRM && sbrTimingV2.not) {
             val landGates = PRM.gates.%(r => !r.glyph.is[Ocean.type])
             if (landGates.num >= PRMValues.Control2LandGatesReq_gates)
                 PRM.satisfy(Control2LandGatesReq, Control2LandGatesReq.text)
@@ -6347,6 +6395,9 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             if (options.contains(UseLaviniaWhateley))
                 laviniaBrideActive = factions./~(_.units).%(u => u.uclass == LaviniaWhateley && u.region.inPlay)
                     .exists(u => factions.exists(_.at(u.region).goos.any))
+
+            if (sbrTimingV2)
+                sbrFlushKillPending()
 
             triggers()
 

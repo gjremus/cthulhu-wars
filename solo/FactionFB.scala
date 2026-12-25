@@ -506,6 +506,11 @@ object FBExpansion extends Expansion {
 
     override def triggers()(implicit game : Game) {
         if (game.factions.has(FB)) {
+            // SBR v2: a state requirement, checked at the end of every action. Not while an
+            // Infernal Pact session is open (its flips can still be undone).
+            if (game.sbrTimingV2 && game.sbrMidAction.not)
+                FB.satisfyIf(FBTwoFacedownSpellbooks, "2 Facedown Spellbooks", faceDownCount >= 2)
+
             // Check: No Acolytes in Start Area
             // Follows the OW SBR pattern (e.g., EightGates) — checked in triggers() so it
             // fires on any action by any faction, not just FB's turn.

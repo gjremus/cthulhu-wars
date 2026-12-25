@@ -317,9 +317,9 @@ object BBExpansion extends Expansion {
         if (!game.setup.has(BB)) return
         if (u.faction == BB) {
             if (u.uclass == CatFromMars || u.uclass == CatFromSaturn)
-                BB.satisfyIf(MarsOrSaturnLost, "A Cat from Mars or Saturn was killed or eliminated", true)
+                game.sbrKillSatisfy(BB, MarsOrSaturnLost, "A Cat from Mars or Saturn was killed or eliminated", u)
             if (u.uclass == CatFromUranus)
-                BB.satisfyIf(UranusLost, "A Cat from Uranus was killed or eliminated", true)
+                game.sbrKillSatisfy(BB, UranusLost, "A Cat from Uranus was killed or eliminated", u)
         }
     }
 

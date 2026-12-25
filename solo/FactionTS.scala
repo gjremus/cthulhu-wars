@@ -200,7 +200,7 @@ object TSExpansion extends Expansion {
 
         // TSTombHerdKilled requirement
         if (u.uclass == TombHerd && game.battle.any && game.factions.has(TS))
-            TS.satisfy(TSTombHerdKilled, "Tomb-Herd killed in battle")
+            game.sbrKillSatisfy(TS, TSTombHerdKilled, "Tomb-Herd killed in battle", u)
     }
 
     override def triggers()(implicit game : Game) {
