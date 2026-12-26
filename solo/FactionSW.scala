@@ -651,7 +651,7 @@ object SWExpansion extends Expansion {
             implicit val battle = game.battle.get
             val u = game.unit(mummy)
             self.log("Mummies Curse".styled(SW) + ": eliminated", HybridMummy.styled(SW), "for", SWValues.MummiesCurse_pains.toString.styled("pain") + " Pains")
-            battle.eliminate(u)
+            battle.eliminateBy(u, self)
             self.rolls ++= SWValues.MummiesCurse_pains.times(Pain)
             UnknownContinue
 
