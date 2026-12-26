@@ -2086,6 +2086,8 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
         // UnitClass.canBeSummoned in FactionDGT.scala.
         if (setup.has(DGT) && DGT.needs(PaleRiderReq))
             DGT.satisfyIf(PaleRiderReq, "A player performed a Ritual of Annihilation", true)
+        if (setup.has(TRB))
+            TRB.satisfyIf(TRBPaleRiderReq, "A player performed a Ritual of Annihilation", true)
     }
     var battle : |[Battle] = None
     var nexed : $[Region] = $

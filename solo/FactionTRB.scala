@@ -567,5 +567,13 @@ object TRBExpansion extends Expansion {
         // SBR 3 — Black Rider: Control a Gate in Chevron Glyph (GlyphAA) area
         f.satisfyIf(TRBBlackRiderReq, TRBBlackRiderReq.text,
             game.board.regions.exists(r => r.glyph == GlyphAA && f.gates.contains(r)))
+
+        // SBR 4 — Pale Rider: Any player performs a Ritual of Annihilation. Was never
+        // granted (2026-12-25 fix). Every ritual that records into ritualHistory (standard
+        // RitualAction, Bubastis Requires Attention, IGOO rituals) is caught here; TS's
+        // pure-Death's-Head Hecatomb, which skips ritualHistory, goes through
+        // Game.notifyRoAReactors.
+        f.satisfyIf(TRBPaleRiderReq, "A player performed a Ritual of Annihilation",
+            game.ritualHistory.any)
     }
 }
