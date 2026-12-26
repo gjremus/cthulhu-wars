@@ -4376,6 +4376,9 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
         case TerrifyingShriekPreBattleAction(self) =>
             val e = self.opponent
             val retreatableUnits = e.forces.%(_.canBeMoved)
+            // Log on ACTIVATION (not only after the retreat resolves) so the affected
+            // player sees why they are being asked to retreat a unit (bug r_YH9zNpDf).
+            log(self, "used", TerrifyingShriek.styled(FM) + " (Bone Sculptor present):", e, "must retreat a unit")
             Ask(e.real.?(e).|(self)).each(retreatableUnits)(u => TerrifyingShriekUnitAction(e, u).as(u)("Retreat unit from", TerrifyingShriek))
 
         case TerrifyingShriekUnitAction(self, u) =>
@@ -4400,7 +4403,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             game.fbSuppressCGForPlacement = false
             u.onGate = false
             log(self, TerrifyingShriek.styled(FM) + ":", u, "was terrified and retreated to", r)
-            self.oncePerAction :+= TerrifyingShriek
+            FM.oncePerAction :+= TerrifyingShriek
             proceed()
 
         // HARBINGER
