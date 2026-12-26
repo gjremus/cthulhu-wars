@@ -359,7 +359,24 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
     // Dhole: track sides that already triggered Planetary Destruction (prevents re-trigger on proceed / eliminated-path re-entry)
     var dholePlanetaryProcessed : $[Faction] = $
 
+    // Who caused each elimination in this Battle, for "Killed or Eliminated by You" effects
+    // (BB Carnivore). eliminate(u) credits the unit's Battle opponent (dice Kills, Devour,
+    // Berserkergang, Abduct's victim, nowhere to retreat, ...). A unit its own faction
+    // removes (Abduct's Nightgaunt, Absorb, Needs Affection, Mummies Curse) goes through
+    // eliminateBy(u, u.faction) so no enemy is credited for it.
+    var eliminationCause : Map[UnitRef, Faction] = Map()
+    def eliminatedBy(f : Faction) : $[UnitFigure] = eliminated.%(u => eliminationCause.get(u.ref) == Some(f))
+
+    def eliminateBy(u : UnitFigure, by : Faction) {
+        val ref = u.ref
+        eliminate(u)
+        eliminationCause += ref -> by
+    }
+
     def eliminate(u : UnitFigure) {
+        if (u.faction == attacker) eliminationCause += u.ref -> defender
+        else if (u.faction == defender) eliminationCause += u.ref -> attacker
+        else eliminationCause -= u.ref
         exempt(u)
         eliminated :+= u
         game.eliminate(u)
@@ -1844,7 +1861,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 // expected order relative to the doom delta in the UI.
                 if (factions.has(BB) && BB.can(Carnivore) && sides.has(BB) && !BB.oncePerAction.has(Carnivore)) {
                     val enemy = if (attacker == BB) defender else attacker
-                    val monstersKilled = eliminated.%(u => u.faction == enemy && u.uclass.utype == Monster).num
+                    val monstersKilled = eliminatedBy(BB).%(u => u.faction == enemy && u.uclass.utype == Monster).num
                     if (monstersKilled > 0) {
                         BB.oncePerAction :+= Carnivore
                         log(Carnivore.styled(BB) + ": gained", monstersKilled.doom, "for", monstersKilled, "enemy Monster".s(monstersKilled), "killed")
@@ -2447,7 +2464,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
 
         case AbsorbeeAction(self, u, t) =>
             0.to(t.count(Absorbed)).foreach(_ => u.add(Absorbed))
-            eliminate(t)
+            eliminateBy(t, t.faction)
             log(u, "absorbed", t, "and increased its strength by", (3 + t.count(Absorbed) * 3).str)
             proceed()
 
@@ -2457,7 +2474,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             Ask(self.opponent).each(self.opponent.forces.vulnerable)(t => AbductAction(self.opponent, u, t))
 
         case AbductAction(self, u, t) =>
-            eliminate(u)
+            eliminateBy(u, u.faction)
             eliminate(t)
             log(t, "was abducted by", u)
             proceed()
