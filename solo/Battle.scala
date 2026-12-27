@@ -4461,8 +4461,12 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
         case BerserkergangAction(self, n, u) =>
             eliminate(u)
             log(u, "was eliminated with", Berserkergang)
-            if (n > 1)
-                Ask(self).each(self.forces.vulnerable)(t => BerserkergangAction(self, n - 1, t))
+            // Follow-up picks when more than one Gnoph-Keh was killed: label each option
+            // the same way as the first pick (unlabelled options rendered as "N/A"), and
+            // proceed if no Monster or Cultist is left to eliminate (an empty Ask would hang).
+            val more = self.forces.vulnerable
+            if (n > 1 && more.any)
+                Ask(self).each(more)(t => BerserkergangAction(self, n - 1, t).as(t.ref.full)(Berserkergang, "eliminates", (n - 1 > 1).?("" + (n - 1) + " more units").|("1 more unit")))
             else
                 proceed()
 
