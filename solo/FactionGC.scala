@@ -187,7 +187,7 @@ object GCExpansion extends Expansion {
             Force(DevolveMainAction(f, then))
 
         case DevolveMainAction(f, then) =>
-            Ask(f).some(areas ++ $(BB.moon))(r => f.at(r, Acolyte)./(c => DevolveAction(f, c.region, then)) ++ MindParasite.heldFrom(f).%(_.region == r)./(c => DevolveParasitizedAction(f, r, c.ref, then))).cancel
+            Ask(f).some(areasWithMoon)(r => f.at(r, Acolyte)./(c => DevolveAction(f, c.region, then)) ++ MindParasite.heldFrom(f).%(_.region == r)./(c => DevolveParasitizedAction(f, r, c.ref, then))).cancel
 
         case DevolveParasitizedAction(f, r, ur, then) =>
             MindParasite.reclaim(game.unit(ur))
