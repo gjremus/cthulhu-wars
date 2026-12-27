@@ -28,7 +28,10 @@ trait GameImplicits {
     // plus the Moon itself. Powers that the doc marks as allowed on the Moon should scope their
     // area checks off this instead of `areas` alone, so the Moon isn't silently excluded — the
     // same root cause that previously broke Lethargy, Capture Monster, and Bastet's own powers.
-    def areasWithMoon(implicit game : Game) : $[Region] = areas :+ BB.moon
+    // BB's Moon exists only when Bubastis is in the game: every place that offers the
+    // Moon as a target/destination must go through moonAreas / areasWithMoon.
+    def moonAreas(implicit game : Game) : $[Region] = if (game.factions.has(BB)) $(BB.moon) else $
+    def areasWithMoon(implicit game : Game) : $[Region] = areas ++ moonAreas
 
 
     def log(m : Any*)(implicit game : Game) = game.appendLog(m.$)

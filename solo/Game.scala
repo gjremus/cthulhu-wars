@@ -2457,7 +2457,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
         // block all non-terror monster summons (not ServitorUnit itself)
         val servitorBlocking = f.loyaltyCards.has(ServitorCard) && f.pool(ServitorUnit).any
 
-        val summonAreas = areas ++ ((f == BB || (f == OW && f.can(TheyBreakThrough))).??($(BB.moon)))
+        val summonAreas = areas ++ (f == BB || (f == OW && f.can(TheyBreakThrough))).??(moonAreas)
 
         f.pool.monsterly.sortP./(_.uclass).distinct.%(_.canBeSummoned(f)).%(uc => f.all(uc).num < f.units./(_.uclass).count(uc)).foreach { uc =>
             // Skip non-Servitor monsters when Servitor blocking is active

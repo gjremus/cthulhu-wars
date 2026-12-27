@@ -160,7 +160,7 @@ object GCExpansion extends Expansion {
                 // depth — UnsubmergeAction assigns u.region = r directly,
                 // bypassing place(), but the flag covers any future place()
                 // route through Unsubmerge).
-                (areas.%(f.affords(0)) ++ f.affords(0)(BB.moon).??($(BB.moon))).some.foreach { l =>
+                (areas.%(f.affords(0)) ++ moonAreas.%(f.affords(0))).some.foreach { l =>
                     + UnsubmergeMainAction(f, l)
                 }
 

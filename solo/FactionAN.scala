@@ -337,7 +337,7 @@ object ANExpansion extends Expansion {
             // Fix 55 (v2.4.21): destinations from Moon = all map areas.
             // BB Fix (v2.4.29): destinations from any on-map area also include
             // the Moon (Moon is adjacent to all regions for arrival).
-            val destinations = areas.but(o) ++ (o != BB.moon).??($(BB.moon))
+            val destinations = areas.but(o) ++ moonAreas.but(o)
             Ask(self).each(destinations)(r => DematerializationToRegionAction(self, o, r)).cancel
 
         case DematerializationToRegionAction(self, o, d) =>

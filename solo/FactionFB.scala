@@ -1363,7 +1363,7 @@ object FBExpansion extends Expansion {
             // See note on FBWritheMoveAllAction. moonDest is added to the area
             // pool so it surfaces both as a "join" target (when FB has a unit
             // already on the Moon) and as a regular Writhe destination.
-            val moonDest = (self == FB).??($(BB.moon))
+            val moonDest = (self == FB).??(moonAreas)
             val allDests = areas ++ moonDest
             val fbRegionRefs = allDests.%(r => self.at(r).any).sortBy(_.toString)
             fbRegionRefs.foreach { r =>
