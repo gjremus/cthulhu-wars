@@ -12,7 +12,7 @@ import hrf.colmat._
 // Primeval, the left board on Yuggoth, the lower floor in the Library.
 // Windwalker is in neither: one choice on each half, or the two poles on Earth.
 case class MapFamily(name : String, flat : Boolean, first : $[Faction], second : $[Faction], configs : $[(MapOption, String)]) {
-    def options : $[MapOption] = configs./(_._1)
+    def options : $[MapOption] = configs.map(_._1)
 }
 
 object MapChoice {
