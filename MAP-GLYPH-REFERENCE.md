@@ -201,6 +201,98 @@
 | The Watcher's Postern | CHEVRON |
 | *(Sea Areas)* | Ocean |
 
+## Primeval Map Glyphs
+
+"Glacier" marks an Area printed with a Glacier glyph.
+
+### Primeval 3 Players (prim33)
+| Region | Glyph | Glacier |
+|--------|-------|---------|
+| Poseidonis | THORN | yes |
+| Atlantis | THORN |  |
+| Terra Australis | THORN | yes |
+| Upper Mu | DRAGON | yes |
+| Lower Mu | DRAGON | yes |
+| Hyperborea | CHEVRON | yes |
+| Lemuria | CHEVRON |  |
+| Antarctica | none | yes |
+| Mezcalera Ocean | Ocean |  |
+| Paratethis Ocean | Ocean | yes |
+| Iapetus Ocean | Ocean | yes |
+| Tethys Ocean | Ocean |  |
+| Mirovia Ocean | Ocean | yes |
+| Rheic Ocean | Ocean |  |
+
+### Primeval 4 Players (prim35, 3 West + 5 East)
+| Region | Glyph | Glacier |
+|--------|-------|---------|
+| Atlantis | THORN |  |
+| Rutas | THORN |  |
+| Poseidonis | THORN | yes |
+| Terra Australis | THORN | yes |
+| Upper Mu | DRAGON | yes |
+| Central Mu | DRAGON |  |
+| Lower Mu | DRAGON | yes |
+| Hyperborea | CHEVRON | yes |
+| Lemuria | CHEVRON |  |
+| Lomar | none | yes |
+| Antarctica | none | yes |
+| Mezcalera Ocean | Ocean |  |
+| Paratethis Ocean | Ocean | yes |
+| Iapetus Ocean | Ocean | yes |
+| Tethys Ocean | Ocean |  |
+| Ocean Trench | Ocean |  |
+| Mirovia Ocean | Ocean | yes |
+| Rheic Ocean | Ocean | yes |
+
+### Primeval 4 Players (prim53, 5 West + 3 East)
+| Region | Glyph | Glacier |
+|--------|-------|---------|
+| Poseidonis | THORN | yes |
+| West Atlantis | THORN |  |
+| Terra Australis | THORN | yes |
+| Upper Mu | DRAGON | yes |
+| Lower Mu | DRAGON | yes |
+| Hyperborea | CHEVRON | yes |
+| Thule | CHEVRON |  |
+| Shasta | CHEVRON |  |
+| East Lemuria | CHEVRON |  |
+| South Lemuria | CHEVRON | yes |
+| Atlantis | none |  |
+| Antarctica | none | yes |
+| Mezcalera Ocean | Ocean |  |
+| Paratethis Ocean | Ocean | yes |
+| Iapetus Ocean | Ocean | yes |
+| Tethys Ocean | Ocean |  |
+| Mirovia Ocean | Ocean | yes |
+| Rheic Ocean | Ocean |  |
+
+### Primeval 5 Players (prim55)
+| Region | Glyph | Glacier |
+|--------|-------|---------|
+| West Atlantis | THORN |  |
+| Atlantis | THORN |  |
+| Rutas | THORN |  |
+| Poseidonis | THORN | yes |
+| Terra Australis | THORN | yes |
+| Upper Mu | DRAGON | yes |
+| Central Mu | DRAGON |  |
+| Lower Mu | DRAGON | yes |
+| Hyperborea | CHEVRON | yes |
+| Thule | CHEVRON |  |
+| Shasta | CHEVRON |  |
+| East Lemuria | CHEVRON |  |
+| South Lemuria | CHEVRON | yes |
+| Lomar | none | yes |
+| Antarctica | none | yes |
+| Mezcalera Ocean | Ocean |  |
+| Paratethis Ocean | Ocean | yes |
+| Iapetus Ocean | Ocean | yes |
+| Tethys Ocean | Ocean |  |
+| Ocean Trench | Ocean |  |
+| Mirovia Ocean | Ocean | yes |
+| Rheic Ocean | Ocean | yes |
+
 ## Faction-Specific Glyph Requirements
 
 ### Yellow Sign (YS) - Desecration Spellbooks
