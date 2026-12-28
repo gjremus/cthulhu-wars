@@ -307,15 +307,22 @@ object PRMExpansion extends Expansion {
         a match {
             // ── SETUP ────────────────────────────────────────────────
             case SetupFactionsAction if !game.starting.contains(PRM) =>
-                val otherStarts = game.factions.but(PRM)./~(fx => game.starting.get(fx).toList)
+                // Primeval / Yuggoth: game.factions is still empty during setup, so look at game.setup
+                // (DS holds a placeholder until it decides)
+                val newMap = game.board.isPrimevalMap || game.board.isYuggothMap
+                val others = if (newMap) game.setup.%(fx => fx != DS || game.dsStartingDecided) else game.factions
+                val otherStarts = others.but(PRM)./~(fx => game.starting.get(fx).toList)
                 val seaAreas = game.board.regions.%(_.glyph == Ocean)
-                val emptySeaAreas = seaAreas.%(r => !otherStarts.contains(r) && game.board.connected(r).%(otherStarts.contains).none)
+                // Primeval / Yuggoth: PRM picks before the fixed Start Areas are filled, and some of
+                // them are Ocean, so keep those off the menu (two Factions would share one Area)
+                val fixedStarts : $[Region] = if (game.board.isPrimevalMap || game.board.isYuggothMap) game.setup.but(PRM)./~{ fx => val l = game.board.starting(fx); (l.num == 1).??(l) } else $
+                val emptySeaAreas = seaAreas.diff(fixedStarts).%(r => !otherStarts.contains(r) && game.board.connected(r).%(otherStarts.contains).none)
 
                 implicit val asking = Asking(PRM)
                 if (emptySeaAreas.any)
                     Ask(PRM, emptySeaAreas./(r => StartingRegionAction(PRM, r).as(r)(PRM, "starts in")))
                 else
-                    Ask(PRM, seaAreas.%(r => !otherStarts.contains(r))./(r => StartingRegionAction(PRM, r).as(r)(PRM, "starts in")))
+                    Ask(PRM, seaAreas.diff(fixedStarts).%(r => !otherStarts.contains(r))./(r => StartingRegionAction(PRM, r).as(r)(PRM, "starts in")))
 
             // ── YCGN'ÀGNNISSSZ AWAKEN ──────────────────────────────────
             case YcgnaAwakenMainAction(f) =>

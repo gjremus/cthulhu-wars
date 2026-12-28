@@ -615,6 +615,7 @@ object SLExpansion extends Expansion {
                 self.at(SL.slumber).one(Cultist).region = r
 
             self.log("moved gate from", CursedSlumber, "to", r)
+            game.coverGate(r)
 
             EndAction(self)
 

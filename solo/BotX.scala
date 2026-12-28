@@ -174,7 +174,9 @@ class BotX[F <: Faction](ge : Game => GameEvaluation[F]) {
     def ask(actions : $[Action], error : Double)(game : Game) : Action =
         askE(Explode.explode(game, actions), error)(game)
 
-    def askE(actions : $[Action], error : Double)(game : Game) : Action = {
+    def askE(all : $[Action], error : Double)(game : Game) : Action = {
+        val actions = PrimevalBots.adjust(all)(game)
+
         if (actions.num == 1)
             return actions.head
 
@@ -498,7 +500,7 @@ abstract class GameEvaluation[F <: Faction](val self : F)(implicit game : Game) 
         def ownGate = _factionGatesSet.getOrElse(self, Set.empty).contains(r)
         def enemyGate = others.exists(f => _factionGatesSet.getOrElse(f, Set.empty).contains(r))
         def chaosGate = game.chaosGateRegions.has(r)
-        def freeGate = gate && !ownGate && !enemyGate && !chaosGate
+        def freeGate = gate && !ownGate && !enemyGate && !chaosGate && !game.glaciated(r)
         def controllers = (ownGate || enemyGate).??(owner.at(r).%(_.canControlGate))
         def gateOf(f : Faction) = _factionGatesSet.getOrElse(f, Set.empty).contains(r)
         def owner = game.factions.%(_.gates.contains(r)).single.get

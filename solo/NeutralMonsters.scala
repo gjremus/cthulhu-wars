@@ -574,6 +574,7 @@ object NeutralMonstersExpansion extends Expansion {
             game.wilburStoredGates -= 1
             game.gates :+= r
             self.log("used", "Open the Way".styled("nt") + ": placed a Gate in", r, "(" + game.wilburStoredGates.toString + " stored)")
+            game.coverGate(r)
             EndAction(self)
 
         // Dunwich: Junior "Transmogrification" — roll immediately through the recorded RollD6.

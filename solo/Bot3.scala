@@ -52,7 +52,9 @@ case class Bot3(faction : Faction) {
     def ask(actions : $[Action], error : Double)(implicit game : Game) : Action =
         askE(Explode.explode(game, actions), error)
 
-    def askE(actions : $[Action], error : Double)(implicit game : Game) : Action = {
+    def askE(all : $[Action], error : Double)(implicit game : Game) : Action = {
+        val actions = PrimevalBots.adjust(all)
+
         if (actions.num == 1)
             return actions.head
 
@@ -104,7 +106,7 @@ case class Bot3(faction : Faction) {
             def ownGate = _factionGatesSet.getOrElse(self, Set.empty).contains(r)
             def enemyGate = others.exists(f => _factionGatesSet.getOrElse(f, Set.empty).contains(r))
             def chaosGate = game.chaosGateRegions.has(r)
-            def freeGate = gate && !ownGate && !enemyGate
+            def freeGate = gate && !ownGate && !enemyGate && !game.glaciated(r)
             def controllers : $[UnitFigure] = (ownGate || enemyGate).??(owner.at(r).%(_.canControlGate))
             def owner = game.factions.%(_.gates.has(r)).single.get
             def capturers = allies.goos.none.??(others.%(f => _at(f, r).goos.any || (allies.monsterly.none && _at(f, r).monsterly.%(_.canCapture).any)))

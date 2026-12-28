@@ -756,7 +756,7 @@ object EarthRegionPalette {
         )
     }
     def get(boardId : String, r : Region) : Option[Int] =
-        byBoard.get(boardId).flatMap(_.get(r)).orElse(YuggothRegionPalette.get(boardId, r))
+        byBoard.get(boardId).flatMap(_.get(r)).orElse(YuggothRegionPalette.get(boardId, r)).orElse(PrimevalRegionPalette.get(boardId, r))
 }
 
 
@@ -1722,6 +1722,563 @@ object Yuggoth5 extends Board {
     override val watcherAwakenNumbers : Map[Region, Set[Int]] = Map(TheWatchersPostern -> Set(1), PyramidEmeraldSlope -> Set(2), PyramidMalachiteSlope -> Set(3), PyramidPainiteSlope -> Set(4))
     override val watcherPostern : |[Region] = |(TheWatchersPostern)
     val openerRestrictedRegions = $(SlimeSeaOverlook, Laboratory, PyramidEmeraldSlope, PyramidMalachiteSlope, PyramidPainiteSlope, TheWatchersPostern)
+}
+
+object PrimEarth33 extends Board {
+    val id = "prim33"
+    val name = "Primeval Map (3 players)"
+    override val isPrimevalMap = true
+
+    val MezcaleraOcean = Area("Mezcalera Ocean", Ocean)
+    val Hyperborea = Area("Hyperborea", GlyphAA)
+    val ParatethisOcean = Area("Paratethis Ocean", Ocean)
+    val Poseidonis = Area("Poseidonis", GlyphWW)
+    val Atlantis = Area("Atlantis", GlyphWW)
+    val TerraAustralis = Area("Terra Australis", GlyphWW)
+    val Lemuria = Area("Lemuria", GlyphAA)
+    val IapetusOcean = Area("Iapetus Ocean", Ocean)
+    val TethysOcean = Area("Tethys Ocean", Ocean)
+    val Antarctica = Area("Antarctica", NoGlyph)
+    val MiroviaOcean = Area("Mirovia Ocean", Ocean)
+    val UpperMu = Area("Upper Mu", GlyphOO)
+    val LowerMu = Area("Lower Mu", GlyphOO)
+    val RheicOcean = Area("Rheic Ocean", Ocean)
+
+    val regions = $(MezcaleraOcean, Hyperborea, ParatethisOcean, Poseidonis, Atlantis, TerraAustralis, Lemuria, IapetusOcean, TethysOcean, Antarctica, MiroviaOcean, UpperMu, LowerMu, RheicOcean)
+    val nonFactionRegions = $(MezcaleraOcean, ParatethisOcean, Atlantis, Lemuria, TethysOcean, MiroviaOcean, RheicOcean)
+    val west = $(MezcaleraOcean, Hyperborea, ParatethisOcean, Atlantis, Lemuria, IapetusOcean, TethysOcean, Antarctica)
+    val east = $(Poseidonis, TerraAustralis, MiroviaOcean, UpperMu, LowerMu, RheicOcean)
+    // Areas printed with a Glacier glyph
+    override def glacierAreas : $[Region] = $(Hyperborea, ParatethisOcean, Poseidonis, IapetusOcean, Antarctica, MiroviaOcean, UpperMu, LowerMu, TerraAustralis)
+
+    def connected(region : Region) = region match {
+        case MezcaleraOcean => $(Hyperborea, ParatethisOcean, Atlantis, Lemuria, IapetusOcean, TethysOcean, MiroviaOcean)
+        case Hyperborea => $(MezcaleraOcean, ParatethisOcean)
+        case ParatethisOcean => $(MezcaleraOcean, Hyperborea, Poseidonis, Atlantis)
+        case Poseidonis => $(ParatethisOcean, Atlantis, MiroviaOcean)
+        case Atlantis => $(MezcaleraOcean, ParatethisOcean, Poseidonis, TerraAustralis, TethysOcean, MiroviaOcean)
+        case TerraAustralis => $(Atlantis, TethysOcean, Antarctica, MiroviaOcean, RheicOcean)
+        case Lemuria => $(MezcaleraOcean, IapetusOcean, TethysOcean)
+        case IapetusOcean => $(MezcaleraOcean, Lemuria, TethysOcean, Antarctica, MiroviaOcean, RheicOcean)
+        case TethysOcean => $(MezcaleraOcean, Atlantis, TerraAustralis, Lemuria, IapetusOcean, Antarctica)
+        case Antarctica => $(TerraAustralis, IapetusOcean, TethysOcean, RheicOcean)
+        case MiroviaOcean => $(MezcaleraOcean, Poseidonis, Atlantis, TerraAustralis, IapetusOcean, UpperMu, LowerMu, RheicOcean)
+        case UpperMu => $(MiroviaOcean, LowerMu, RheicOcean)
+        case LowerMu => $(MiroviaOcean, UpperMu, RheicOcean)
+        case RheicOcean => $(TerraAustralis, IapetusOcean, Antarctica, MiroviaOcean, UpperMu, LowerMu)
+        case _ : MoonHold => $()
+        case _ : MantleHold => $()
+        case _ : FactionRegion => $()
+    }
+
+    def distance(a : Region, b : Region) =
+        if (a == b) 0
+        else if (connected(a).contains(b)) 1
+        else if (connected(a)./~(connected).contains(b)) 2
+        else if (connected(a)./~(connected)./~(connected).contains(b)) 3
+        else 4
+
+    def starting(faction : Faction) = faction match {
+        case GC => $(IapetusOcean)
+        case CC => $(UpperMu)
+        case BG => $(Hyperborea)
+        case YS => $(TerraAustralis)
+        case SL => $(LowerMu)
+        case WW => $(Poseidonis, Antarctica)
+        case OW => regions
+        // Ancients may not set up on a Glacier glyph
+        case AN => nonFactionRegions.diff(glacierAreas)
+        case CS => regions
+        case PRM => regions.%(_.glyph == Ocean)
+        case TS => nonFactionRegions.%(_.glyph == Ocean)
+        case FB => regions
+        case DS => $()
+        case BB => $()
+        case TT => starting(GC) ++ starting(CC) ++ starting(BG) ++ starting(YS) ++ starting(SL) ++ starting(WW)
+        case DC => $()
+        case FBE => regions
+        case FM => regions.%(r => r.glyph == GlyphWW || r.glyph == GlyphOO)
+        case SW => regions.%(_.glyph != Ocean)
+        case XSS => $()
+        case DGT => regions
+        case TRB => { val ng = regions.%(r => r.glyph == NoGlyph || r.glyph == Ocean); if (ng.any) ng else regions }
+        case TB => $()
+        case TI => $()
+    }
+
+    def gateXYO(r : Region) : (Int, Int) = r match {
+        case MezcaleraOcean => (551, 359)
+        case Hyperborea => (365, 137)
+        case ParatethisOcean => (677, 164)
+        case Poseidonis => (1094, 92)
+        case Atlantis => (854, 440)
+        case TerraAustralis => (986, 698)
+        case Lemuria => (416, 626)
+        case IapetusOcean => (56, 509)
+        case TethysOcean => (707, 674)
+        case Antarctica => (863, 839)
+        case MiroviaOcean => (1460, 116)
+        case UpperMu => (1553, 353)
+        case LowerMu => (1373, 512)
+        case RheicOcean => (1568, 782)
+        case _ => throw new Error("Unknown region " + r)
+    }
+}
+
+object PrimEarth35 extends Board {
+    val id = "prim35"
+    val name = "Primeval Map (4 players, 3 West + 5 East)"
+    override val isPrimevalMap = true
+
+    val MezcaleraOcean = Area("Mezcalera Ocean", Ocean)
+    val Hyperborea = Area("Hyperborea", GlyphAA)
+    val ParatethisOcean = Area("Paratethis Ocean", Ocean)
+    val Lomar = Area("Lomar", NoGlyph)
+    val Atlantis = Area("Atlantis", GlyphWW)
+    val Rutas = Area("Rutas", GlyphWW)
+    val Lemuria = Area("Lemuria", GlyphAA)
+    val IapetusOcean = Area("Iapetus Ocean", Ocean)
+    val TethysOcean = Area("Tethys Ocean", Ocean)
+    val Antarctica = Area("Antarctica", NoGlyph)
+    val Poseidonis = Area("Poseidonis", GlyphWW)
+    val OceanTrench = Area("Ocean Trench", Ocean)
+    val MiroviaOcean = Area("Mirovia Ocean", Ocean)
+    val UpperMu = Area("Upper Mu", GlyphOO)
+    val CentralMu = Area("Central Mu", GlyphOO)
+    val LowerMu = Area("Lower Mu", GlyphOO)
+    val RheicOcean = Area("Rheic Ocean", Ocean)
+    val TerraAustralis = Area("Terra Australis", GlyphWW)
+
+    val regions = $(MezcaleraOcean, Hyperborea, ParatethisOcean, Lomar, Atlantis, Rutas, Lemuria, IapetusOcean, TethysOcean, Antarctica, Poseidonis, OceanTrench, MiroviaOcean, UpperMu, CentralMu, LowerMu, RheicOcean, TerraAustralis)
+    val nonFactionRegions = $(MezcaleraOcean, ParatethisOcean, Lomar, Atlantis, Rutas, Lemuria, TethysOcean, OceanTrench, MiroviaOcean, CentralMu, RheicOcean)
+    val west = $(MezcaleraOcean, Hyperborea, ParatethisOcean, Atlantis, Lemuria, IapetusOcean, TethysOcean, Antarctica)
+    val east = $(Lomar, Rutas, Poseidonis, OceanTrench, MiroviaOcean, UpperMu, CentralMu, LowerMu, RheicOcean, TerraAustralis)
+    // Areas printed with a Glacier glyph
+    override def glacierAreas : $[Region] = $(Hyperborea, ParatethisOcean, Lomar, IapetusOcean, Antarctica, Poseidonis, MiroviaOcean, UpperMu, LowerMu, RheicOcean, TerraAustralis)
+
+    def connected(region : Region) = region match {
+        case MezcaleraOcean => $(Hyperborea, ParatethisOcean, Atlantis, Lemuria, IapetusOcean, TethysOcean, MiroviaOcean)
+        case Hyperborea => $(MezcaleraOcean, ParatethisOcean)
+        case ParatethisOcean => $(MezcaleraOcean, Hyperborea, Lomar, Atlantis, Poseidonis)
+        case Lomar => $(ParatethisOcean, Poseidonis)
+        case Atlantis => $(MezcaleraOcean, ParatethisOcean, Rutas, TethysOcean, Poseidonis, OceanTrench)
+        case Rutas => $(Atlantis, TethysOcean, Antarctica, OceanTrench, TerraAustralis)
+        case Lemuria => $(MezcaleraOcean, IapetusOcean, TethysOcean)
+        case IapetusOcean => $(MezcaleraOcean, Lemuria, TethysOcean, Antarctica, MiroviaOcean, RheicOcean)
+        case TethysOcean => $(MezcaleraOcean, Atlantis, Rutas, Lemuria, IapetusOcean, Antarctica)
+        case Antarctica => $(Rutas, IapetusOcean, TethysOcean, RheicOcean, TerraAustralis)
+        case Poseidonis => $(ParatethisOcean, Lomar, Atlantis, OceanTrench, MiroviaOcean)
+        case OceanTrench => $(Atlantis, Rutas, Poseidonis, MiroviaOcean, CentralMu, RheicOcean, TerraAustralis)
+        case MiroviaOcean => $(MezcaleraOcean, IapetusOcean, Poseidonis, OceanTrench, UpperMu, CentralMu, RheicOcean)
+        case UpperMu => $(MiroviaOcean, CentralMu, RheicOcean)
+        case CentralMu => $(OceanTrench, MiroviaOcean, UpperMu, LowerMu, RheicOcean)
+        case LowerMu => $(CentralMu, RheicOcean)
+        case RheicOcean => $(IapetusOcean, Antarctica, OceanTrench, MiroviaOcean, UpperMu, CentralMu, LowerMu, TerraAustralis)
+        case TerraAustralis => $(Rutas, Antarctica, OceanTrench, RheicOcean)
+        case _ : MoonHold => $()
+        case _ : MantleHold => $()
+        case _ : FactionRegion => $()
+    }
+
+    def distance(a : Region, b : Region) =
+        if (a == b) 0
+        else if (connected(a).contains(b)) 1
+        else if (connected(a)./~(connected).contains(b)) 2
+        else if (connected(a)./~(connected)./~(connected).contains(b)) 3
+        else 4
+
+    def starting(faction : Faction) = faction match {
+        case GC => $(IapetusOcean)
+        case CC => $(UpperMu)
+        case BG => $(Hyperborea)
+        case YS => $(TerraAustralis)
+        case SL => $(LowerMu)
+        case WW => $(Antarctica, Poseidonis)
+        case OW => regions
+        // Ancients may not set up on a Glacier glyph
+        case AN => nonFactionRegions.diff(glacierAreas)
+        case CS => regions
+        case PRM => regions.%(_.glyph == Ocean)
+        case TS => nonFactionRegions.%(_.glyph == Ocean)
+        case FB => regions
+        case DS => $()
+        case BB => $()
+        case TT => starting(GC) ++ starting(CC) ++ starting(BG) ++ starting(YS) ++ starting(SL) ++ starting(WW)
+        case DC => $()
+        case FBE => regions
+        case FM => regions.%(r => r.glyph == GlyphWW || r.glyph == GlyphOO)
+        case SW => regions.%(_.glyph != Ocean)
+        case XSS => $()
+        case DGT => regions
+        case TRB => { val ng = regions.%(r => r.glyph == NoGlyph || r.glyph == Ocean); if (ng.any) ng else regions }
+        case TB => $()
+        case TI => $()
+    }
+
+    def gateXYO(r : Region) : (Int, Int) = r match {
+        case MezcaleraOcean => (551, 359)
+        case Hyperborea => (365, 137)
+        case ParatethisOcean => (677, 164)
+        case Lomar => (935, 104)
+        case Atlantis => (839, 446)
+        case Rutas => (995, 689)
+        case Lemuria => (416, 626)
+        case IapetusOcean => (56, 509)
+        case TethysOcean => (731, 668)
+        case Antarctica => (857, 830)
+        case Poseidonis => (1154, 131)
+        case OceanTrench => (1181, 374)
+        case MiroviaOcean => (1469, 116)
+        case UpperMu => (1577, 341)
+        case CentralMu => (1388, 506)
+        case LowerMu => (1475, 593)
+        case RheicOcean => (1574, 782)
+        case TerraAustralis => (1160, 794)
+        case _ => throw new Error("Unknown region " + r)
+    }
+}
+
+object PrimEarth53 extends Board {
+    val id = "prim53"
+    val name = "Primeval Map (4 players, 5 West + 3 East)"
+    override val isPrimevalMap = true
+
+    val MezcaleraOcean = Area("Mezcalera Ocean", Ocean)
+    val Hyperborea = Area("Hyperborea", GlyphAA)
+    val Thule = Area("Thule", GlyphAA)
+    val ParatethisOcean = Area("Paratethis Ocean", Ocean)
+    val Poseidonis = Area("Poseidonis", GlyphWW)
+    val WestAtlantis = Area("West Atlantis", GlyphWW)
+    val Atlantis = Area("Atlantis", NoGlyph)
+    val TerraAustralis = Area("Terra Australis", GlyphWW)
+    val Shasta = Area("Shasta", GlyphAA)
+    val EastLemuria = Area("East Lemuria", GlyphAA)
+    val SouthLemuria = Area("South Lemuria", GlyphAA)
+    val IapetusOcean = Area("Iapetus Ocean", Ocean)
+    val TethysOcean = Area("Tethys Ocean", Ocean)
+    val Antarctica = Area("Antarctica", NoGlyph)
+    val MiroviaOcean = Area("Mirovia Ocean", Ocean)
+    val UpperMu = Area("Upper Mu", GlyphOO)
+    val LowerMu = Area("Lower Mu", GlyphOO)
+    val RheicOcean = Area("Rheic Ocean", Ocean)
+
+    val regions = $(MezcaleraOcean, Hyperborea, Thule, ParatethisOcean, Poseidonis, WestAtlantis, Atlantis, TerraAustralis, Shasta, EastLemuria, SouthLemuria, IapetusOcean, TethysOcean, Antarctica, MiroviaOcean, UpperMu, LowerMu, RheicOcean)
+    val nonFactionRegions = $(MezcaleraOcean, Thule, ParatethisOcean, WestAtlantis, Atlantis, Shasta, EastLemuria, SouthLemuria, TethysOcean, MiroviaOcean, RheicOcean)
+    val west = $(MezcaleraOcean, Hyperborea, Thule, ParatethisOcean, WestAtlantis, Shasta, EastLemuria, SouthLemuria, IapetusOcean, TethysOcean, Antarctica)
+    val east = $(Poseidonis, Atlantis, TerraAustralis, MiroviaOcean, UpperMu, LowerMu, RheicOcean)
+    // Areas printed with a Glacier glyph
+    override def glacierAreas : $[Region] = $(Hyperborea, ParatethisOcean, Poseidonis, SouthLemuria, IapetusOcean, Antarctica, MiroviaOcean, UpperMu, LowerMu, TerraAustralis)
+
+    def connected(region : Region) = region match {
+        case MezcaleraOcean => $(Hyperborea, Thule, ParatethisOcean, WestAtlantis, Shasta, EastLemuria, IapetusOcean, TethysOcean, MiroviaOcean)
+        case Hyperborea => $(MezcaleraOcean, Thule, ParatethisOcean)
+        case Thule => $(MezcaleraOcean, Hyperborea, ParatethisOcean)
+        case ParatethisOcean => $(MezcaleraOcean, Hyperborea, Thule, Poseidonis, WestAtlantis, Atlantis)
+        case Poseidonis => $(ParatethisOcean, Atlantis, MiroviaOcean)
+        case WestAtlantis => $(MezcaleraOcean, ParatethisOcean, Atlantis, TethysOcean)
+        case Atlantis => $(ParatethisOcean, Poseidonis, WestAtlantis, TerraAustralis, TethysOcean, MiroviaOcean)
+        case TerraAustralis => $(Atlantis, TethysOcean, Antarctica, MiroviaOcean, RheicOcean)
+        case Shasta => $(MezcaleraOcean, EastLemuria, SouthLemuria, IapetusOcean)
+        case EastLemuria => $(MezcaleraOcean, Shasta, SouthLemuria, IapetusOcean, TethysOcean)
+        case SouthLemuria => $(Shasta, EastLemuria, IapetusOcean)
+        case IapetusOcean => $(MezcaleraOcean, Shasta, EastLemuria, SouthLemuria, TethysOcean, Antarctica, MiroviaOcean, RheicOcean)
+        case TethysOcean => $(MezcaleraOcean, WestAtlantis, Atlantis, TerraAustralis, EastLemuria, IapetusOcean, Antarctica)
+        case Antarctica => $(TerraAustralis, IapetusOcean, TethysOcean, RheicOcean)
+        case MiroviaOcean => $(MezcaleraOcean, Poseidonis, Atlantis, TerraAustralis, IapetusOcean, UpperMu, LowerMu, RheicOcean)
+        case UpperMu => $(MiroviaOcean, LowerMu, RheicOcean)
+        case LowerMu => $(MiroviaOcean, UpperMu, RheicOcean)
+        case RheicOcean => $(TerraAustralis, IapetusOcean, Antarctica, MiroviaOcean, UpperMu, LowerMu)
+        case _ : MoonHold => $()
+        case _ : MantleHold => $()
+        case _ : FactionRegion => $()
+    }
+
+    def distance(a : Region, b : Region) =
+        if (a == b) 0
+        else if (connected(a).contains(b)) 1
+        else if (connected(a)./~(connected).contains(b)) 2
+        else if (connected(a)./~(connected)./~(connected).contains(b)) 3
+        else 4
+
+    def starting(faction : Faction) = faction match {
+        case GC => $(IapetusOcean)
+        case CC => $(UpperMu)
+        case BG => $(Hyperborea)
+        case YS => $(TerraAustralis)
+        case SL => $(LowerMu)
+        case WW => $(Poseidonis, Antarctica)
+        case OW => regions
+        // Ancients may not set up on a Glacier glyph
+        case AN => nonFactionRegions.diff(glacierAreas)
+        case CS => regions
+        case PRM => regions.%(_.glyph == Ocean)
+        case TS => nonFactionRegions.%(_.glyph == Ocean)
+        case FB => regions
+        case DS => $()
+        case BB => $()
+        case TT => starting(GC) ++ starting(CC) ++ starting(BG) ++ starting(YS) ++ starting(SL) ++ starting(WW)
+        case DC => $()
+        case FBE => regions
+        case FM => regions.%(r => r.glyph == GlyphWW || r.glyph == GlyphOO)
+        case SW => regions.%(_.glyph != Ocean)
+        case XSS => $()
+        case DGT => regions
+        case TRB => { val ng = regions.%(r => r.glyph == NoGlyph || r.glyph == Ocean); if (ng.any) ng else regions }
+        case TB => $()
+        case TI => $()
+    }
+
+    def gateXYO(r : Region) : (Int, Int) = r match {
+        case MezcaleraOcean => (545, 365)
+        case Hyperborea => (326, 131)
+        case Thule => (359, 260)
+        case ParatethisOcean => (647, 170)
+        case Poseidonis => (1094, 92)
+        case WestAtlantis => (800, 431)
+        case Atlantis => (980, 371)
+        case TerraAustralis => (986, 698)
+        case Shasta => (269, 605)
+        case EastLemuria => (434, 557)
+        case SouthLemuria => (302, 707)
+        case IapetusOcean => (500, 851)
+        case TethysOcean => (689, 689)
+        case Antarctica => (851, 839)
+        case MiroviaOcean => (1460, 116)
+        case UpperMu => (1553, 353)
+        case LowerMu => (1373, 512)
+        case RheicOcean => (1568, 782)
+        case _ => throw new Error("Unknown region " + r)
+    }
+}
+
+object PrimEarth55 extends Board {
+    val id = "prim55"
+    val name = "Primeval Map (5 players)"
+    override val isPrimevalMap = true
+
+    val MezcaleraOcean = Area("Mezcalera Ocean", Ocean)
+    val Hyperborea = Area("Hyperborea", GlyphAA)
+    val Thule = Area("Thule", GlyphAA)
+    val ParatethisOcean = Area("Paratethis Ocean", Ocean)
+    val Lomar = Area("Lomar", NoGlyph)
+    val WestAtlantis = Area("West Atlantis", GlyphWW)
+    val Atlantis = Area("Atlantis", GlyphWW)
+    val Rutas = Area("Rutas", GlyphWW)
+    val Shasta = Area("Shasta", GlyphAA)
+    val EastLemuria = Area("East Lemuria", GlyphAA)
+    val SouthLemuria = Area("South Lemuria", GlyphAA)
+    val IapetusOcean = Area("Iapetus Ocean", Ocean)
+    val TethysOcean = Area("Tethys Ocean", Ocean)
+    val Antarctica = Area("Antarctica", NoGlyph)
+    val Poseidonis = Area("Poseidonis", GlyphWW)
+    val OceanTrench = Area("Ocean Trench", Ocean)
+    val MiroviaOcean = Area("Mirovia Ocean", Ocean)
+    val UpperMu = Area("Upper Mu", GlyphOO)
+    val CentralMu = Area("Central Mu", GlyphOO)
+    val LowerMu = Area("Lower Mu", GlyphOO)
+    val RheicOcean = Area("Rheic Ocean", Ocean)
+    val TerraAustralis = Area("Terra Australis", GlyphWW)
+
+    val regions = $(MezcaleraOcean, Hyperborea, Thule, ParatethisOcean, Lomar, WestAtlantis, Atlantis, Rutas, Shasta, EastLemuria, SouthLemuria, IapetusOcean, TethysOcean, Antarctica, Poseidonis, OceanTrench, MiroviaOcean, UpperMu, CentralMu, LowerMu, RheicOcean, TerraAustralis)
+    val nonFactionRegions = $(MezcaleraOcean, Thule, ParatethisOcean, Lomar, WestAtlantis, Atlantis, Rutas, Shasta, EastLemuria, SouthLemuria, TethysOcean, OceanTrench, MiroviaOcean, CentralMu, RheicOcean)
+    val west = $(MezcaleraOcean, Hyperborea, Thule, ParatethisOcean, WestAtlantis, Shasta, EastLemuria, SouthLemuria, IapetusOcean, TethysOcean, Antarctica)
+    val east = $(Lomar, Atlantis, Rutas, Poseidonis, OceanTrench, MiroviaOcean, UpperMu, CentralMu, LowerMu, RheicOcean, TerraAustralis)
+    // Areas printed with a Glacier glyph
+    override def glacierAreas : $[Region] = $(Hyperborea, ParatethisOcean, Lomar, SouthLemuria, IapetusOcean, Antarctica, Poseidonis, MiroviaOcean, UpperMu, LowerMu, RheicOcean, TerraAustralis)
+
+    def connected(region : Region) = region match {
+        case MezcaleraOcean => $(Hyperborea, Thule, ParatethisOcean, WestAtlantis, Shasta, EastLemuria, IapetusOcean, TethysOcean, MiroviaOcean)
+        case Hyperborea => $(MezcaleraOcean, Thule, ParatethisOcean)
+        case Thule => $(MezcaleraOcean, Hyperborea, ParatethisOcean)
+        case ParatethisOcean => $(MezcaleraOcean, Hyperborea, Thule, Lomar, WestAtlantis, Atlantis, Poseidonis)
+        case Lomar => $(ParatethisOcean, Poseidonis)
+        case WestAtlantis => $(MezcaleraOcean, ParatethisOcean, Atlantis, TethysOcean)
+        case Atlantis => $(ParatethisOcean, WestAtlantis, Rutas, TethysOcean, Poseidonis, OceanTrench)
+        case Rutas => $(Atlantis, TethysOcean, Antarctica, OceanTrench, TerraAustralis)
+        case Shasta => $(MezcaleraOcean, EastLemuria, SouthLemuria, IapetusOcean)
+        case EastLemuria => $(MezcaleraOcean, Shasta, SouthLemuria, IapetusOcean, TethysOcean)
+        case SouthLemuria => $(Shasta, EastLemuria, IapetusOcean)
+        case IapetusOcean => $(MezcaleraOcean, Shasta, EastLemuria, SouthLemuria, TethysOcean, Antarctica, MiroviaOcean, RheicOcean)
+        case TethysOcean => $(MezcaleraOcean, WestAtlantis, Atlantis, Rutas, EastLemuria, IapetusOcean, Antarctica)
+        case Antarctica => $(Rutas, IapetusOcean, TethysOcean, RheicOcean, TerraAustralis)
+        case Poseidonis => $(ParatethisOcean, Lomar, Atlantis, OceanTrench, MiroviaOcean)
+        case OceanTrench => $(Atlantis, Rutas, Poseidonis, MiroviaOcean, CentralMu, RheicOcean, TerraAustralis)
+        case MiroviaOcean => $(MezcaleraOcean, IapetusOcean, Poseidonis, OceanTrench, UpperMu, CentralMu, RheicOcean)
+        case UpperMu => $(MiroviaOcean, CentralMu, RheicOcean)
+        case CentralMu => $(OceanTrench, MiroviaOcean, UpperMu, LowerMu, RheicOcean)
+        case LowerMu => $(CentralMu, RheicOcean)
+        case RheicOcean => $(IapetusOcean, Antarctica, OceanTrench, MiroviaOcean, UpperMu, CentralMu, LowerMu, TerraAustralis)
+        case TerraAustralis => $(Rutas, Antarctica, OceanTrench, RheicOcean)
+        case _ : MoonHold => $()
+        case _ : MantleHold => $()
+        case _ : FactionRegion => $()
+    }
+
+    def distance(a : Region, b : Region) =
+        if (a == b) 0
+        else if (connected(a).contains(b)) 1
+        else if (connected(a)./~(connected).contains(b)) 2
+        else if (connected(a)./~(connected)./~(connected).contains(b)) 3
+        else 4
+
+    def starting(faction : Faction) = faction match {
+        case GC => $(IapetusOcean)
+        case CC => $(UpperMu)
+        case BG => $(Hyperborea)
+        case YS => $(TerraAustralis)
+        case SL => $(LowerMu)
+        case WW => $(Antarctica, Poseidonis)
+        case OW => regions
+        // Ancients may not set up on a Glacier glyph
+        case AN => nonFactionRegions.diff(glacierAreas)
+        case CS => regions
+        case PRM => regions.%(_.glyph == Ocean)
+        case TS => nonFactionRegions.%(_.glyph == Ocean)
+        case FB => regions
+        case DS => $()
+        case BB => $()
+        case TT => starting(GC) ++ starting(CC) ++ starting(BG) ++ starting(YS) ++ starting(SL) ++ starting(WW)
+        case DC => $()
+        case FBE => regions
+        case FM => regions.%(r => r.glyph == GlyphWW || r.glyph == GlyphOO)
+        case SW => regions.%(_.glyph != Ocean)
+        case XSS => $()
+        case DGT => regions
+        case TRB => { val ng = regions.%(r => r.glyph == NoGlyph || r.glyph == Ocean); if (ng.any) ng else regions }
+        case TB => $()
+        case TI => $()
+    }
+
+    def gateXYO(r : Region) : (Int, Int) = r match {
+        case MezcaleraOcean => (545, 365)
+        case Hyperborea => (326, 131)
+        case Thule => (359, 260)
+        case ParatethisOcean => (647, 170)
+        case Lomar => (935, 104)
+        case WestAtlantis => (800, 431)
+        case Atlantis => (965, 413)
+        case Rutas => (995, 689)
+        case Shasta => (269, 605)
+        case EastLemuria => (434, 557)
+        case SouthLemuria => (302, 707)
+        case IapetusOcean => (500, 851)
+        case TethysOcean => (689, 689)
+        case Antarctica => (851, 830)
+        case Poseidonis => (1154, 131)
+        case OceanTrench => (1181, 374)
+        case MiroviaOcean => (1469, 116)
+        case UpperMu => (1577, 341)
+        case CentralMu => (1388, 506)
+        case LowerMu => (1475, 593)
+        case RheicOcean => (1574, 782)
+        case TerraAustralis => (1160, 794)
+        case _ => throw new Error("Unknown region " + r)
+    }
+}
+
+object PrimevalRegionPalette {
+    private[cws] val byBoard : Map[String, Map[Region, Int]] = {
+        val prim33 = {
+            import PrimEarth33._
+            Map[Region, Int](
+                MezcaleraOcean -> 0x14325a,
+                Hyperborea -> 0x1e64b4,
+                ParatethisOcean -> 0x289628,
+                Poseidonis -> 0x32c882,
+                Atlantis -> 0x3c14dc,
+                TerraAustralis -> 0x464650,
+                Lemuria -> 0x5078aa,
+                IapetusOcean -> 0x5aaa1e,
+                TethysOcean -> 0x64dc78,
+                Antarctica -> 0x6e28d2,
+                MiroviaOcean -> 0x785a46,
+                UpperMu -> 0x828ca0,
+                LowerMu -> 0x8cbe14,
+                RheicOcean -> 0x96f06e
+            )
+        }
+        val prim35 = {
+            import PrimEarth35._
+            Map[Region, Int](
+                MezcaleraOcean -> 0x14325a,
+                Hyperborea -> 0x1e64b4,
+                ParatethisOcean -> 0x289628,
+                Lomar -> 0xa03cc8,
+                Atlantis -> 0x3c14dc,
+                Rutas -> 0xaa6e3c,
+                Lemuria -> 0x5078aa,
+                IapetusOcean -> 0x5aaa1e,
+                TethysOcean -> 0x64dc78,
+                Antarctica -> 0x6e28d2,
+                Poseidonis -> 0x32c882,
+                OceanTrench -> 0xb4a096,
+                MiroviaOcean -> 0x785a46,
+                UpperMu -> 0x828ca0,
+                CentralMu -> 0xbed2f0,
+                LowerMu -> 0x8cbe14,
+                RheicOcean -> 0x96f06e,
+                TerraAustralis -> 0x464650
+            )
+        }
+        val prim53 = {
+            import PrimEarth53._
+            Map[Region, Int](
+                MezcaleraOcean -> 0x14325a,
+                Hyperborea -> 0x1e64b4,
+                Thule -> 0xc81e64,
+                ParatethisOcean -> 0x289628,
+                Poseidonis -> 0x32c882,
+                WestAtlantis -> 0xd250be,
+                Atlantis -> 0x3c14dc,
+                TerraAustralis -> 0x464650,
+                Shasta -> 0xdc8232,
+                EastLemuria -> 0xe6b48c,
+                SouthLemuria -> 0xf0e6e6,
+                IapetusOcean -> 0x5aaa1e,
+                TethysOcean -> 0x64dc78,
+                Antarctica -> 0x6e28d2,
+                MiroviaOcean -> 0x785a46,
+                UpperMu -> 0x828ca0,
+                LowerMu -> 0x8cbe14,
+                RheicOcean -> 0x96f06e
+            )
+        }
+        val prim55 = {
+            import PrimEarth55._
+            Map[Region, Int](
+                MezcaleraOcean -> 0x14325a,
+                Hyperborea -> 0x1e64b4,
+                Thule -> 0xc81e64,
+                ParatethisOcean -> 0x289628,
+                Lomar -> 0xa03cc8,
+                WestAtlantis -> 0xd250be,
+                Atlantis -> 0x3c14dc,
+                Rutas -> 0xaa6e3c,
+                Shasta -> 0xdc8232,
+                EastLemuria -> 0xe6b48c,
+                SouthLemuria -> 0xf0e6e6,
+                IapetusOcean -> 0x5aaa1e,
+                TethysOcean -> 0x64dc78,
+                Antarctica -> 0x6e28d2,
+                Poseidonis -> 0x32c882,
+                OceanTrench -> 0xb4a096,
+                MiroviaOcean -> 0x785a46,
+                UpperMu -> 0x828ca0,
+                CentralMu -> 0xbed2f0,
+                LowerMu -> 0x8cbe14,
+                RheicOcean -> 0x96f06e,
+                TerraAustralis -> 0x464650
+            )
+        }
+        Map(
+            "prim33" -> prim33,
+            "prim35" -> prim35,
+            "prim53" -> prim53,
+            "prim55" -> prim55
+        )
+    }
+    def get(boardId : String, r : Region) : Option[Int] =
+        byBoard.get(boardId).flatMap(_.get(r))
 }
 
 object YuggothRegionPalette {

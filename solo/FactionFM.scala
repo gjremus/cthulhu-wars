@@ -397,6 +397,7 @@ object FMExpansion extends Expansion {
             val cultist = self.at(r).%(_.canControlGate).head
             cultist.onGate = true
             self.log("created a gate with", ScreamingWall.styled(FM), "in", r, "(placed", cultist.uclass.styled(FM), "on gate)")
+            game.coverGate(r)
             EndAction(self)
 
         case MannedBattlementsMainAction(self) =>
@@ -505,6 +506,7 @@ object FMExpansion extends Expansion {
             f.power -= FMValues.BuildGate_cost
             game.gates :+= r
             f.log("built a gate in", r)
+            game.coverGate(r)
             Then(MainAction(f))
 
         case TendonFlayingMainAction(self, stitchers) =>

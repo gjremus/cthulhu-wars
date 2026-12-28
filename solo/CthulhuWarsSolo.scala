@@ -29,6 +29,35 @@ object YuggothIcons {
     )
 }
 
+// Primeval map: the 2 clickable rules icons (overlay key -> asset id).
+object PrimevalIcons {
+    val keys : $[(String, String)] = $(
+        ("PrimevalGlacier", "prim-glacier-icon"),
+        ("PrimevalGlacierGlyph", "prim-glacier-glyph-icon")
+    )
+}
+
+// Side icons of the current map, shared by the draw code and the click hit-test.
+// Horizontal view: a grid of `columns` in the top-right corner (the top-left one holds the
+// ritual circle and game title). Vertical view: one column below the ritual circle.
+object MapRuleIcons {
+    val size = 90
+    val gap = 8
+    val margin = 10
+
+    def keys(board : Board) : $[(String, String)] =
+        if (board.isYuggothMap) YuggothIcons.keys
+        else if (board.isPrimevalMap) PrimevalIcons.keys
+        else $
+
+    // Top-left corner of icon i in map image coordinates (horizontal view)
+    def position(board : Board, mapWidth : Int, i : Int) : (Int, Int) = {
+        val columns = if (board.isPrimevalMap) 2 else 3
+        val left = mapWidth - margin - columns * size - (columns - 1) * gap
+        (left + (i % columns) * (size + gap), margin + (i / columns) * (size + gap))
+    }
+}
+
 sealed trait UIAction
 case object UIStop extends UIAction
 case class UILog(s : String) extends UIAction
@@ -683,6 +712,10 @@ object CthulhuWarsSolo {
                 case Some(MapYuggoth35) => Yuggoth4a
                 case Some(MapYuggoth53) => Yuggoth4b
                 case Some(MapYuggoth5) => Yuggoth5
+                case Some(MapPrim33) => PrimEarth33
+                case Some(MapPrim35) => PrimEarth35
+                case Some(MapPrim53) => PrimEarth53
+                case Some(MapPrim55) => PrimEarth55
             }
 
             val track = seating.num @@ {
@@ -1052,6 +1085,8 @@ object CthulhuWarsSolo {
             // the 100x100 used in faction status panels). The DrawRect for StartingGlyph
             // dispatches to fb-glyph or ts-glyph based on the faction passed to DrawItem.
             case object StartingGlyph extends UnitClass("Starting Glyph", Token, 0)
+            // Primeval: the Glacier token on a glaciated Area (over the Gate when there is one)
+            case object GlacierToken extends UnitClass("Glacier", Token, 0)
 
             // Per-render cache: per-unit-class shrink ratio applied during placement
             // and rendering on library maps. Populated at the start of drawMap. Sprites
@@ -1249,6 +1284,7 @@ object CthulhuWarsSolo {
 
                 def proto : DrawRect = unit match {
                     case Gate => DrawRect("gate", None, x - 38, y - 38, 76, 76)
+                    case GlacierToken => DrawRect("prim-glacier", None, x - (42 * board.unitScale).toInt, y - (42 * board.unitScale).toInt, (84 * board.unitScale).toInt, (84 * board.unitScale).toInt)
 
                     case Acolyte => faction match {
                         case BG => DrawRect("bg-acolyte", None, x - 17, y - 54, 39, 60)
@@ -2362,6 +2398,10 @@ object CthulhuWarsSolo {
                     if (tiShadow)
                         fixed +:= DrawItem(r, TI, LordsShadowGate, Alive, $, shadowDrawPx, adjGatePy)
 
+                    // Primeval: drawn above the Gate and below units (see the draw order sort)
+                    if (game.glaciated(r))
+                        fixed +:= DrawItem(r, null, GlacierToken, Alive, $, gateDrawPx, adjGatePy)
+
                     keeper match {
                         case Some(u) =>
                             val tags = u.state ++ game.mummifiedCultists.has(u.ref).$(Mummified)
@@ -2908,7 +2948,7 @@ object CthulhuWarsSolo {
                     }
                 }
 
-                draws.sortBy(d => d.y + (d.unit == Gate || d.unit == ChaosGate || d.unit == LordsShadowGate || d.unit == PrismaticWell).?(-2000).|(0) + (d.unit == DesecrationToken || d.unit == WebToken).?(-1000).|(0))./(_.rect).%(r => r != null).foreach { d =>
+                draws.sortBy(d => d.y + (d.unit == Gate || d.unit == ChaosGate || d.unit == LordsShadowGate || d.unit == PrismaticWell).?(-2000).|(0) + (d.unit == GlacierToken).?(-1500).|(0) + (d.unit == DesecrationToken || d.unit == WebToken).?(-1000).|(0))./(_.rect).%(r => r != null).foreach { d =>
                     g.globalAlpha = d.alpha
                     val needsOutline = d.key == "custodian-icon" || d.key == "librarian-icon"
                     if (needsOutline) {
@@ -2982,7 +3022,7 @@ object CthulhuWarsSolo {
                 }
 
 
-                draws.sortBy(d => d.y + (d.unit == Gate || d.unit == ChaosGate || d.unit == LordsShadowGate || d.unit == PrismaticWell).?(-2000).|(0) + (d.unit == DesecrationToken || d.unit == WebToken).?(-1000).|(0)).foreach { d =>
+                draws.sortBy(d => d.y + (d.unit == Gate || d.unit == ChaosGate || d.unit == LordsShadowGate || d.unit == PrismaticWell).?(-2000).|(0) + (d.unit == GlacierToken).?(-1500).|(0) + (d.unit == DesecrationToken || d.unit == WebToken).?(-1000).|(0)).foreach { d =>
                     if (d.icon.any)
                         g.drawImage(getAsset(d.icon.get.key), d.icon.get.x, d.icon.get.y)
                 }
@@ -3045,22 +3085,14 @@ object CthulhuWarsSolo {
                     }
                 }
 
-                // Yuggoth: 6 clickable rules icons stacked vertically like Library icons
-                if (board.isYuggothMap) {
+                // Map rules icons (Yuggoth, Primeval), stacked vertically like Library icons in portrait
+                if (MapRuleIcons.keys(board).any) {
                     if (horizontal) {
-                        // Horizontal: top-right corner, 3 columns growing left, 2 rows down
-                        val size = 90
-                        val gap = 8
-                        val rightMargin = 10
-                        val col2 = mp.width - size - rightMargin
-                        val col1 = col2 - size - gap
-                        val col0 = col1 - size - gap
-                        val row0 = 10
-                        val row1 = row0 + size + gap
+                        // Horizontal: grid in a top corner (MapRuleIcons.position)
+                        val size = MapRuleIcons.size
                         g.globalAlpha = 0.85
-                        YuggothIcons.keys.zipWithIndex.foreach { case ((overlayKey, assetId), i) =>
-                            val col = if (i % 3 == 0) col0 else if (i % 3 == 1) col1 else col2
-                            val row = if (i < 3) row0 else row1
+                        MapRuleIcons.keys(board).zipWithIndex.foreach { case ((overlayKey, assetId), i) =>
+                            val (col, row) = MapRuleIcons.position(board, mp.width, i)
                             val img = getAsset(assetId)
                             g.shadowColor = "white"
                             g.shadowBlur = 8
@@ -3088,15 +3120,15 @@ object CthulhuWarsSolo {
                     } else {
                         // Vertical: single column stacked below ritual circle, like Library
                         val imgScale = turnedBoardScale(mp.width, mp.height, bitmap.width, bitmap.height)
-                        val size = 90 * imgScale
-                        val gap = 8 * imgScale
+                        val size = MapRuleIcons.size * imgScale
+                        val gap = MapRuleIcons.gap * imgScale
                         val (colCX, stackTopY) = libraryVerticalAnchor(bitmap.canvas, bitmap.width, bitmap.height, imgScale)
                         val iconX = colCX - size / 2
                         g.save()
                         g.setTransform(1, 0, 0, 1, 0, 0)
                         g.globalAlpha = 0.85
                         var y = stackTopY
-                        YuggothIcons.keys.foreach { case (overlayKey, assetId) =>
+                        MapRuleIcons.keys(board).foreach { case (overlayKey, assetId) =>
                             val img = getAsset(assetId)
                             g.shadowColor = "white"
                             g.shadowBlur = 8
@@ -3298,11 +3330,11 @@ object CthulhuWarsSolo {
                 false
             }
 
-            // Yuggoth: check click against the 3x2 icon grid drawn above (board.isYuggothMap
-            // block). Mirrors checkLibraryClick's structure; grid math matches the draw code
+            // Map rules icons: check click against the icons drawn above (MapRuleIcons).
+            // Mirrors checkLibraryClick's structure; grid math matches the draw code
             // exactly (same size/gap constants, same horizontal/vertical branching).
             def checkYuggothClick(e : dom.MouseEvent, mapElem : html.Element) : Boolean = {
-                if (!board.isYuggothMap) return false
+                if (MapRuleIcons.keys(board).none) return false
                 implicit val g = displayGame
                 val canvas = map.canvas
                 val rect = canvas.getBoundingClientRect()
@@ -3327,24 +3359,13 @@ object CthulhuWarsSolo {
 
                 def imgToCanvas(ix : Int, iy : Int) = ((offsetX + (dw + ix) * imgScale).toInt, (offsetY + (dh + iy) * imgScale).toInt)
 
-                val size = 90
-                val gap = 8
+                val size = MapRuleIcons.size
+                val gap = MapRuleIcons.gap
                 val iconSize = (size * imgScale).toInt
 
                 if (horizontal) {
-                    val rightMargin = 10
-                    val col2 = mp.width - size - rightMargin
-                    val col1 = col2 - size - gap
-                    val col0 = col1 - size - gap
-                    val row0 = 10
-                    val row1 = row0 + size + gap
-
-                    val grid = $(
-                        (col0, row0), (col1, row0), (col2, row0),
-                        (col0, row1), (col1, row1), (col2, row1)
-                    )
-
-                    YuggothIcons.keys.zip(grid).foreach { case ((overlayKey, _), (ix, iy)) =>
+                    MapRuleIcons.keys(board).zipWithIndex.foreach { case ((overlayKey, _), i) =>
+                        val (ix, iy) = MapRuleIcons.position(board, mp.width, i)
                         val (ccx, ccy) = imgToCanvas(ix, iy)
                         if (cx >= ccx && cx <= ccx + iconSize && cy >= ccy && cy <= ccy + iconSize) {
                             Overlays.onExternalClick(overlayKey, true)
@@ -3359,7 +3380,7 @@ object CthulhuWarsSolo {
                     val gapV = (gap * scaleV).toInt
                     var y = stackTopY.toInt
 
-                    YuggothIcons.keys.foreach { case (overlayKey, _) =>
+                    MapRuleIcons.keys(board).foreach { case (overlayKey, _) =>
                         if (cx >= iconX && cx <= iconX + iconSizeV && cy >= y && cy <= y + iconSizeV) {
                             Overlays.onExternalClick(overlayKey, true)
                             return true
@@ -5679,6 +5700,10 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         case MapYuggoth35 => "yuggoth35"
                         case MapYuggoth53 => "yuggoth53"
                         case MapYuggoth5 => "yuggoth5"
+                        case MapPrim33 => "prim33"
+                        case MapPrim35 => "prim35"
+                        case MapPrim53 => "prim53"
+                        case MapPrim55 => "prim55"
                     }
                     val isHorizontal = dom.window.innerWidth > dom.window.innerHeight
                     val isLibrary = opt == MapLibrary33 || opt == MapLibrary35 || opt == MapLibrary53 || opt == MapLibrary55
@@ -5797,6 +5822,8 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         .$("Variants" -> ("" + AN + " Alternate Spellbooks (" + setup.get(ANAlternateSpellbooks).?("yes").|("no").hl + ") <span class='pointer' onclick='event.stopPropagation(); onExternalClick(\"ANAlternateSpellbooks\")'>?</span>")) ++
                     (factions.has(TI))
                         .$("Variants" -> ("" + TI + " No Fiend at Setup without High Priests (" + setup.get(TINoFiendWithoutHighPriests).?("yes").|("no").hl + ") <span class='pointer' onclick='event.stopPropagation(); onExternalClick(\"TINoFiendWithoutHighPriests\")'>?</span>")) ++
+                    (setup.options.of[MapOption].lastOption.exists(o => $(MapPrim33, MapPrim35, MapPrim53, MapPrim55).exists(_ == o)))
+                        .$("Variants" -> ("Glaciers (" + setup.get(PrimevalNoGlaciers).?("no").|("yes").hl + ")")) ++
                     $("Map" -> ("Map Configuration (" + setup.options.of[MapOption].lastOption.?(_.toString.hl) + ")")) ++
                     $("Done" -> "Start game".styled("power")),
                     nn => {
@@ -6006,9 +6033,16 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                                 setupQuestions()
                             }
                         }
+                        if (setup.options.of[MapOption].lastOption.exists(o => $(MapPrim33, MapPrim35, MapPrim53, MapPrim55).exists(_ == o))) {
+                            n -= 1
+                            if (n == 0) {
+                                setup.toggle(PrimevalNoGlaciers)
+                                setupQuestions()
+                            }
+                        }
                         n -= 1
                         if (n == 0) {
-                            val all = $(MapEarth33, MapEarth35, MapEarth53, MapEarth55, MapLibrary33, MapLibrary35, MapLibrary53, MapLibrary55, MapYuggoth3, MapYuggoth35, MapYuggoth53, MapYuggoth5)
+                            val all = $(MapEarth33, MapEarth35, MapEarth53, MapEarth55, MapLibrary33, MapLibrary35, MapLibrary53, MapLibrary55, MapYuggoth3, MapYuggoth35, MapYuggoth53, MapYuggoth5, MapPrim33, MapPrim35, MapPrim53, MapPrim55)
                             setup.options = setup.options.notOf[MapOption] :+ (all.dropWhile(setup.options.of[MapOption].lastOption.has(_).not).drop(1) ++ all).first
                             setupQuestions()
                         }
@@ -6075,6 +6109,10 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         case MapYuggoth35 => "yuggoth35"
                         case MapYuggoth53 => "yuggoth53"
                         case MapYuggoth5 => "yuggoth5"
+                        case MapPrim33 => "prim33"
+                        case MapPrim35 => "prim35"
+                        case MapPrim53 => "prim53"
+                        case MapPrim55 => "prim55"
                     }
                     val isHorizontal = dom.window.innerWidth > dom.window.innerHeight
                     val isLibrary = opt == MapLibrary33 || opt == MapLibrary35 || opt == MapLibrary53 || opt == MapLibrary55
@@ -6193,6 +6231,8 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         .$("Variants" -> ("" + AN + " Alternate Spellbooks (" + setup.get(ANAlternateSpellbooks).?("yes").|("no").hl + ") <span class='pointer' onclick='event.stopPropagation(); onExternalClick(\"ANAlternateSpellbooks\")'>?</span>")) ++
                     (factions.has(TI))
                         .$("Variants" -> ("" + TI + " No Fiend at Setup without High Priests (" + setup.get(TINoFiendWithoutHighPriests).?("yes").|("no").hl + ") <span class='pointer' onclick='event.stopPropagation(); onExternalClick(\"TINoFiendWithoutHighPriests\")'>?</span>")) ++
+                    (setup.options.of[MapOption].lastOption.exists(o => $(MapPrim33, MapPrim35, MapPrim53, MapPrim55).exists(_ == o)))
+                        .$("Variants" -> ("Glaciers (" + setup.get(PrimevalNoGlaciers).?("no").|("yes").hl + ")")) ++
                     $("Map" -> ("Map Configuration (" + setup.options.of[MapOption].lastOption.?(_.toString.hl) + ")")) ++
                     $("Options" -> ("Dice rolls (" + setup.dice.?("auto").|("manual").hl + ")")) ++
                     $("Options" -> ("Elder Signs (" + setup.es.?("auto").|("manual").hl + ")")) ++
@@ -6405,9 +6445,16 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                                 setupQuestions()
                             }
                         }
+                        if (setup.options.of[MapOption].lastOption.exists(o => $(MapPrim33, MapPrim35, MapPrim53, MapPrim55).exists(_ == o))) {
+                            n -= 1
+                            if (n == 0) {
+                                setup.toggle(PrimevalNoGlaciers)
+                                setupQuestions()
+                            }
+                        }
                         n -= 1
                         if (n == 0) {
-                            val all = $(MapEarth33, MapEarth35, MapEarth53, MapEarth55, MapLibrary33, MapLibrary35, MapLibrary53, MapLibrary55, MapYuggoth3, MapYuggoth35, MapYuggoth53, MapYuggoth5)
+                            val all = $(MapEarth33, MapEarth35, MapEarth53, MapEarth55, MapLibrary33, MapLibrary35, MapLibrary53, MapLibrary55, MapYuggoth3, MapYuggoth35, MapYuggoth53, MapYuggoth5, MapPrim33, MapPrim35, MapPrim53, MapPrim55)
                             setup.options = setup.options.notOf[MapOption] :+ (all.dropWhile(setup.options.of[MapOption].lastOption.has(_).not).drop(1) ++ all).first
                             setupQuestions()
                         }

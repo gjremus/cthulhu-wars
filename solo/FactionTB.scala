@@ -1349,6 +1349,7 @@ object TBExpansion extends Expansion {
                 game.tbSBR4Gates :+= r
                 val cultistAtRegion = self.at(r).%(u => u.uclass.canControlGate(u) && !u.onGate).headOption
                 cultistAtRegion.foreach(_.onGate = true)
+                game.coverGate(r)
                 gatesPlaced += 1
             }
             // Gain 1 Power per Gate just placed

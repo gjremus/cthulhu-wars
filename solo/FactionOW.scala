@@ -319,6 +319,8 @@ object OWExpansion extends Expansion {
             self.at(o).%(_.uclass == uc).headOption.foreach(_.region = r)
             val gateType = if (game.factions.has(DS) && game.chaosGateRegions.has(r)) "Chaos Gate" else "gate"
             self.log("moved", gateType, "with", uc.styled(self), "from", o, "to", r)
+            // Primeval: a Gate moved onto a Glacier is covered
+            game.coverGate(r)
 
             // Firstborn Crater: immediately destroy gate if moved to crater region
             if (game.factions.has(FB) && game.fbCraters.has(r))

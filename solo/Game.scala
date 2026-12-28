@@ -147,6 +147,9 @@ trait Board {
     val east : $[Region]
     val isLibraryMap : Boolean = false
     val isYuggothMap : Boolean = false
+    // Primeval Map: Glaciers. glacierAreas = the Areas printed with a Glacier glyph.
+    val isPrimevalMap : Boolean = false
+    def glacierAreas : $[Region] = $
     // Yuggoth Phase 2 (The Watcher): Green Pyramid Areas (incl. The Watcher's Postern)
     // for this board variant, and the die-roll number printed on each that matches the
     // Watcher-Awaken check (Section 1.7/I6 of the Yuggoth Map Creation Guide — a plain
@@ -1369,6 +1372,12 @@ case object MapYuggoth3 extends MapOption
 case object MapYuggoth35 extends MapOption
 case object MapYuggoth53 extends MapOption
 case object MapYuggoth5 extends MapOption
+case object MapPrim33 extends MapOption
+case object MapPrim35 extends MapOption
+case object MapPrim53 extends MapOption
+case object MapPrim55 extends MapOption
+// Primeval: the map can be played without its Glacier mechanic (default is with).
+case object PrimevalNoGlaciers extends GameOption
 
 abstract class LoyaltyCardGameOption(val lc : LoyaltyCard) extends GameOption
 
@@ -1469,6 +1478,7 @@ object GameOptions {
         ANAlternateSpellbooks,
         // THE INVASION: semi-official rebalance, no starting Fiend without High Priests
         TINoFiendWithoutHighPriests,
+        PrimevalNoGlaciers,
         MapEarth33,
         MapEarth35,
         MapEarth53,
@@ -1481,6 +1491,10 @@ object GameOptions {
         MapYuggoth35,
         MapYuggoth53,
         MapYuggoth5,
+        MapPrim33,
+        MapPrim35,
+        MapPrim53,
+        MapPrim55,
         UseGhast,
         UseGug,
         UseShantak,
@@ -1833,6 +1847,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
         options.of[IGOOOption].any.$(IGOOsExpansion) ++
         board.isLibraryMap.$(LibraryExpansion) ++
         board.isYuggothMap.$(YuggothExpansion) ++
+        board.isPrimevalMap.$(PrimevalExpansion) ++
         $(this)
 
     val players = setup./(f => f -> new Player(f)).toMap
@@ -2052,6 +2067,10 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     var azathothTrack : Int = 0
     var azathothDieRoll : Int = 0
     var chaosGateRegions : $[Region] = $
+    // Primeval Map: Areas holding a Glacier (permanent), and whether the first Doom Phase
+    // has placed the Start Area Glaciers. Both rebuilt by replay.
+    var glaciers : $[Region] = $
+    var primevalFirstGlaciersDone : Boolean = false
     var dsStartingDecided : Boolean = false
     var shepherdDoneThisGather : Boolean = false       // stops Shepherd of the Crypt firing twice per gather
     var pgrLastFaction : Faction = null                // `last` arg to re-enter PowerGatherAction after Shepherd
@@ -2950,7 +2969,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     def tiShadowAdditionalGates(f : Faction) : Int =
         if (!factions.has(TI)) 0
         else tiLordsShadowRegions.count(r =>
-            (gates.has(r) || factions.exists(e => e.unitGate.exists(_.region == r))) &&
+            ((gates.has(r) && glaciated(r).not) || factions.exists(e => e.unitGate.exists(_.region == r))) &&
             tiShadowController(r) == Some(f))
 
     // The Invasion (TI) — the single canonical hook a gate-destroyer calls to grant TI
@@ -3069,6 +3088,10 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     def tiFuryOwnerF : Faction = tiFuryOwner.getOrElse(TI)
 
     def checkGatesLost() {
+        // Primeval safety net: nobody holds a Gate under a Glacier.
+        if (board.isPrimevalMap)
+            glaciers.foreach(stripGlaciatedGate)
+
         factions.foreach { f =>
             f.gates.foreach { r =>
                 // Bubastis Moon Gate: control cannot be seized/lost per the Moon Tile rule
@@ -3097,6 +3120,38 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
         }
     }
 
+    // ── PRIMEVAL: GLACIERS ──
+    def glaciersOn : Boolean = board.isPrimevalMap && options.has(PrimevalNoGlaciers).not
+    def glaciated(r : Region) : Boolean = board.isPrimevalMap && glaciers.has(r)
+
+    // A Gate under a Glacier stays on the map (so it counts as Abandoned at Gather Power)
+    // but nobody Controls it. A Chaos Gate is first exchanged for a normal Gate. Yog-Sothoth
+    // (unitGate) is never covered. TI's unit-less hold on a Lord's Shadow is not a Gate.
+    def stripGlaciatedGate(r : Region) {
+        if (glaciated(r) && gates.has(r)) {
+            if (chaosGateRegions.has(r)) {
+                chaosGateRegions = chaosGateRegions.%(c => c != r)
+                log("The", "Chaos Gate".styled(DS), "in", r, "was exchanged for a normal Gate")
+            }
+            factions.foreach { f =>
+                val shadowOnly = f == TI && tiLordsShadowRegions.has(r) && f.at(r).%(_.onGate).none
+                if (f.gates.has(r) && shadowOnly.not) {
+                    f.gates :-= r
+                    f.log("lost control of the gate in", r, "to the", "Glacier".styled("lb"))
+                }
+                f.at(r).%(u => u.onGate && u.uclass != YogSothoth).foreach(_.onGate = false)
+            }
+        }
+    }
+
+    // Call right after any Gate is created in, or moved into, an Area.
+    def coverGate(r : Region) {
+        if (glaciated(r) && gates.has(r)) {
+            log("The", "Glacier".styled("lb"), "covers the Gate in", r)
+            stripGlaciatedGate(r)
+        }
+    }
+
     def gateControlBlockers(r : Region) : $[String] = {
         val library : $[String] = if (board.isLibraryMap) {
             $(librarianRegion.has(r).?("The Librarian"), custodianRegion.has(r).?("The Custodian")).flatten
@@ -3104,7 +3159,9 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
 
         val sp : $[String] = factions.exists(f2 => f2.allInPlay.%(_.uclass == ShadowPharaoh).exists(_.region == r)).?($("The Shadow Pharaoh")).|($())
 
-        library ++ sp
+        val ice : $[String] = if (glaciated(r)) $("The Glacier") else $()
+
+        library ++ sp ++ ice
     }
 
     def triggers() {
@@ -3281,7 +3338,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
                 println(s"[GATE CONTROL TRACE] - Self units at Mantle: ${self.at(r).map(u => s"${u.uclass}(canControl=${u.canControlGate})").mkString(", ")}")
                 println(s"[GATE CONTROL TRACE] - Factions with gate at Mantle: ${factions.%(_.gates.has(r)).map(_.name).mkString(", ")}")
             }
-            if (r != BB.moon && suppressGainAt.has(r).not) {
+            if (r != BB.moon && suppressGainAt.has(r).not && glaciated(r).not) {
                 if (self.abandoned.has(r).not) {
                     if (game.chaosGateRegions.has(r).not || self == DS) {
                         if (builtGateHeld(r).not) {
@@ -3644,7 +3701,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
         // menu option is meaningless for BB and was offered redundantly. Suppress
         // for BB always, regardless of board state.
         if (f == BB) return
-        if (gates.nex.%(r => game.chaosGateRegions.has(r).not || f == DS).exists(r => builtGateHeld(r).not && f.at(r).exists(_.canControlGate))
+        if (gates.nex.%(r => game.chaosGateRegions.has(r).not || f == DS).exists(r => builtGateHeld(r).not && glaciated(r).not && f.at(r).exists(_.canControlGate))
             || f.gates.nex.exists(r => f.at(r).%(_.canControlGate)./(_.uclass).distinct.diff(f.commands.has(HighPriestGatesSkip).$(HighPriest)).num > 1)
             || (f.commands.has(GateDiplomacyPrompt) && f.gates.nex.any)
             || (f.commands.has(GateDiplomacyOnlyManual) && f.gates.nex.any)
@@ -5751,6 +5808,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
                 val afterDoom : ForcedAction =
                     if (watcherDecayAtEnd) WatcherDecayCheckAction(WatcherDoomPhaseCheckAction(afterDecayAndWake))
                     else if (board.isYuggothMap) WatcherDoomPhaseCheckAction(afterDecayAndWake)
+                    else if (glaciersOn) PrimevalDoomAction(afterDecayAndWake)
                     else afterDecayAndWake
 
                 // Bokrug: Ghosts of Ib + Doom that Came to Sarnath fire after moonbeast return (only if Bokrug is in game)
@@ -7460,6 +7518,8 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             if (factions.has(FB) && fbCraters.has(r)) {
                 FBExpansion.checkCraterDestroysGate(r)
             }
+            // Primeval: a Gate built on a Glacier is covered at once
+            coverGate(r)
             // Round 8 Bug 54: building a gate is a zero-delta action (no unit movement),
             // so it doesn't trigger CG via the snapshot delta. Register it as a CG edge case.
             if (factions.has(FB))

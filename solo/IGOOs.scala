@@ -510,6 +510,7 @@ object IGOOsExpansion extends Expansion {
                     if (r.onMap && game.gates.has(r).not) {
                         game.gates :+= r
                         log(Daoloth.styled(f), "placed a Gate in", r, "with", Interdimensional.styled(f))
+                        game.coverGate(r)
                     }
                 }
             }

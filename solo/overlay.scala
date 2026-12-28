@@ -614,7 +614,7 @@ object Overlays {
     // single-method bytecode limit once the Dunwich cases were added, so the
     // Dunwich (Whateley Clan + Dire Yog-Sothoth) overlays live in their own
     // method and info() delegates to it first.
-    def info(s : $[Any]) : |[String] = { val d = infoDunwich(s); if (d.any) d else { val c = infoCats(s); if (c.any) c else { val fm = infoFM(s); if (fm.any) fm else { val g = infoDGT(s); if (g.any) g else { val y = infoYuggoth(s); if (y.any) y else infoMain(s) } } } } }
+    def info(s : $[Any]) : |[String] = { val d = infoDunwich(s); if (d.any) d else { val c = infoCats(s); if (c.any) c else { val fm = infoFM(s); if (fm.any) fm else { val g = infoDGT(s); if (g.any) g else { val y = infoYuggoth(s); if (y.any) y else { val p = infoPrimeval(s); if (p.any) p else infoMain(s) } } } } } }
 
     // Yuggoth map rules icons live in their own method (kept out of infoMain's giant
     // match — adding them inline pushed that generated method past the JVM's 64KB
@@ -678,6 +678,31 @@ object Overlays {
         case $("YuggothDiceGlyph", _ : Boolean) => yuggothIconOverlay("Dice Glyph — Awakening the Watcher", "yuggoth-dice-glyph",
             "<div class='p bt white-glow'>The Green Pyramid Areas are marked with a Dice Glyph labeled \"1\", \"2\", \"3\", and \"4\". At the end of each Doom Phase (after everyone has had a chance to perform a Ritual of Annihilation), roll a six-sided die if there is a Controlled Gate in an Area with a Dice Glyph. If the die result matches the label of a Green Pyramid Area with a Controlled Gate, the Watcher Awakens. Flip the Watcher Token to its light (Awakened) side. Alternatively, should any player's Doom Marker pass over the Watcher Token while it is set to its dark side, flip it to its light side. Either way, if the Watcher Token is set to its light side in the Doom Phase, the Watcher Awakens. Place the Watcher on the Watcher Postern. Do not Awaken the Watcher if it Decayed to 0 in this Doom Phase.</div>" +
             "<div class='p bt white-glow'>If the Opener of the Way faction is in play, Yog-Sothoth counts as a Controlled Gate for the purpose of Awakening the Watcher.</div>")
+
+        case _ => ""
+    }).but("")
+
+    // Primeval map rules icons (own method for the same 64KB reason as infoYuggoth).
+    // Text is the designer map's two overlays.
+    def infoPrimeval(s : $[Any]) : |[String] = (s @@ {
+        case $("PrimevalGlacier", _ : Boolean) => yuggothIconOverlay("Glaciers", "prim-glacier-icon",
+            "<div class='h2 black-border'><span class='lb inline-block'>First Doom Phase</span></div>" +
+            "<div class='p bt white-glow'>At the end of the first Doom Phase (after everyone has had a chance to perform a Ritual of Annihilation), place a Glacier in each player's Start Area (whether or not it contains a Glacier Glyph). If you have any Units Controlling Gates, remove them from these Gates (they stay in their respective Areas) and replace them by placing a Glacier onto each of these Gates.</div>" +
+            "<div class='p bt white-glow'>If the Windwalker faction is in play, a Glacier appears only on the Area in which they started, not in their other, vacant Start Area.</div>" +
+            "<div class='p bt white-glow'>If the Bubastis faction is in play, a Glacier appears on the Moon, but has no effect as Control of the Moon may not be seized from Bubastis.</div>" +
+            "<div class='p bt white-glow'>If the Daemon Sultan faction is in play, a Glacier appears on their Start Area regardless of whether a Gate is present.</div>" +
+            "<div class='h2 black-border'><span class='lb inline-block'>Under the Ice</span></div>" +
+            "<div class='p bt white-glow'>Once placed, Glaciers are permanent. They can never be moved or removed from the Map.</div>" +
+            "<div class='p bt white-glow'>During the Gather Power Phase, Gates in Areas occupied by Glaciers are considered Abandoned. For example, if there are 4 Gates occupied by Glaciers, these would provide each Faction with 4 Power. This means that the Primeval Map is Power-rich.</div>" +
+            "<div class='p bt white-glow'>If the Opener of the Way faction is in play, Yog-Sothoth may never be covered by a Glacier, even if his Area has a Glacier Glyph and is selected.</div>" +
+            "<div class='p bt white-glow'>If someone ever Creates a Gate in an Area that already contains a Glacier, that Glacier is immediately placed atop the new Gate—the Unit that Created the Gate will never have a chance to Control it.</div>" +
+            "<div class='p bt white-glow'>The Primeval Map can be played without the Glacier mechanic.</div>", "10vh")
+
+        case $("PrimevalGlacierGlyph", _ : Boolean) => yuggothIconOverlay("Glacier Glyph — Advancing Glaciers", "prim-glacier-glyph-icon",
+            "<div class='p bt white-glow'>On all subsequent Doom Phases, at the end of the Doom Phase (after everyone has had the opportunity to perform a Ritual of Annihilation), the First Player must select 2 Areas on the Map that have the Glacier Glyph; these Areas cannot already have Glaciers in them. Place a Glacier in each of these 2 Areas. If there is a Gate in a selected Area the Glacier goes on top of that Gate, displacing any Controlling Unit (who remains in the Area). If there is a Chaos Gate in a selected Area, exchange the Chaos Gate with a normal Gate, place the Glacier on top of the Gate, and displace any Controlling Unit. Once every Area with a Glacier Glyph possesses a Glacier, no more Glaciers need to be placed; the remaining Areas are safe.</div>" +
+            "<div class='p bt white-glow'>If the Ancients faction is in play, they may not set up in an Area with a Glacier Glyph.</div>" +
+            "<div class='p bt white-glow'>All areas with \"Ocean\" in their names are considered ocean Areas, and no others.</div>" +
+            "<div class='p bt white-glow'>The Primeval Map can be played without the Glacier mechanic.</div>", "20vh")
 
         case _ => ""
     }).but("")

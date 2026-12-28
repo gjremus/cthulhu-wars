@@ -534,6 +534,7 @@ object DSExpansion extends Expansion {
             game.chaosGateRegions :+= r
             self.oncePerTurn :+= ChaosGateSB
             self.log("placed", ChaosGate.styled(self), "in", r)
+            game.coverGate(r)
             EndAction(self)
 
         // ANIMATE MATTER
@@ -587,6 +588,7 @@ object DSExpansion extends Expansion {
 
             self.oncePerTurn :+= AnimateMatter
             self.log("used", AnimateMatter.styled(self), "moving", ChaosGate.styled(self), "from", from, "to", to)
+            game.coverGate(to)
 
             // Firstborn Crater: immediately destroy gate if moved to crater region
             if (game.factions.has(FB) && game.fbCraters.has(to))
