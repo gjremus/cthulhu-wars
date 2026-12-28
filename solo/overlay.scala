@@ -696,6 +696,7 @@ object Overlays {
             "<div class='p bt white-glow'>During the Gather Power Phase, Gates in Areas occupied by Glaciers are considered Abandoned. For example, if there are 4 Gates occupied by Glaciers, these would provide each Faction with 4 Power. This means that the Primeval Map is Power-rich.</div>" +
             "<div class='p bt white-glow'>If the Opener of the Way faction is in play, Yog-Sothoth may never be covered by a Glacier, even if his Area has a Glacier Glyph and is selected.</div>" +
             "<div class='p bt white-glow'>If someone ever Creates a Gate in an Area that already contains a Glacier, that Glacier is immediately placed atop the new Gate—the Unit that Created the Gate will never have a chance to Control it.</div>" +
+            "<div class='p bt white-glow'>If The Invasion faction is in play, Glaciers cover Lord's Shadows in the same way as Gates. Nobody Controls a covered Lord's Shadow, and it is considered Abandoned.</div>" +
             "<div class='p bt white-glow'>The Primeval Map can be played without the Glacier mechanic.</div>", "10vh")
 
         case $("PrimevalGlacierGlyph", _ : Boolean) => yuggothIconOverlay("Glacier Glyph — Advancing Glaciers", "prim-glacier-glyph-icon",

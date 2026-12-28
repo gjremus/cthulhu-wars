@@ -2785,7 +2785,9 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     def builtGateHeld(r : Region) : Boolean = factions.exists(f => f.gates.has(r) &&
         (f == TI && tiLordsShadowRegions.has(r) && f.at(r).%(_.onGate).none).not)
 
-    def abandonedGates = gates.%(g => builtGateHeld(g).not)
+    // Primeval: a Lord's Shadow under a Glacier is Abandoned too (owner ruling 2026-12-28).
+    // An Area holding both a Gate and a Shadow is listed twice, once for each.
+    def abandonedGates = gates.%(g => builtGateHeld(g).not) ++ tiLordsShadowRegions.%(glaciated)
 
     def eliminate(u : UnitFigure) {
         // Dunwich Lavinia "Bride of the Old Ones": while protected (shared an Area with a
@@ -2943,7 +2945,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     // Shadow / TI is not in the game. `gates.has(r)` marks a real BUILT gate (Shadows
     // are never added to game.gates), so it never self-references TI's default control.
     def tiShadowController(r : Region) : |[Faction] =
-        if (!factions.has(TI) || !tiLordsShadowRegions.has(r)) None
+        if (!factions.has(TI) || !tiLordsShadowRegions.has(r) || glaciated(r)) None
         else {
             val builtGate = if (gates.has(r)) factions.find(e => e.at(r).%(_.onGate).any) else None
             val yog       = factions.find(e => e.unitGate.exists(_.region == r))
@@ -2969,7 +2971,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     def tiShadowAdditionalGates(f : Faction) : Int =
         if (!factions.has(TI)) 0
         else tiLordsShadowRegions.count(r =>
-            ((gates.has(r) && glaciated(r).not) || factions.exists(e => e.unitGate.exists(_.region == r))) &&
+            (gates.has(r) || factions.exists(e => e.unitGate.exists(_.region == r))) &&
             tiShadowController(r) == Some(f))
 
     // The Invasion (TI) — the single canonical hook a gate-destroyer calls to grant TI
@@ -2993,6 +2995,10 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             if (tiLordsShadowRegions.has(r)) {
                 val controller = tiShadowController(r)
                 tiLordsShadowRegions :-= r
+                // Only an Invasion-Controlled Shadow pays, and nobody Controls one under a Glacier
+                if (glaciated(r))
+                    TI.log("lost a", "Lord's Shadow".styled(TI), "in", r, "to", byLabel, "— it was under a", "Glacier".styled("lb"), "so no", "Elder Signs".styled("es"), "gained")
+                else
                 if (craterRule && controller.exists(_ != TI)) {
                     TI.log("lost a", "Lord's Shadow".styled(TI), "in", r, "to", byLabel, "— it was Controlled by", controller.get, "so no", "Elder Signs".styled("es"), "gained")
                 }
@@ -3126,18 +3132,18 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
 
     // A Gate under a Glacier stays on the map (so it counts as Abandoned at Gather Power)
     // but nobody Controls it. A Chaos Gate is first exchanged for a normal Gate. Yog-Sothoth
-    // (unitGate) is never covered. TI's unit-less hold on a Lord's Shadow is not a Gate.
+    // (unitGate) is never covered. A Lord's Shadow is covered just like a Gate.
     def stripGlaciatedGate(r : Region) {
-        if (glaciated(r) && gates.has(r)) {
+        if (glaciated(r) && (gates.has(r) || tiLordsShadowRegions.has(r))) {
             if (chaosGateRegions.has(r)) {
                 chaosGateRegions = chaosGateRegions.%(c => c != r)
                 log("The", "Chaos Gate".styled(DS), "in", r, "was exchanged for a normal Gate")
             }
             factions.foreach { f =>
                 val shadowOnly = f == TI && tiLordsShadowRegions.has(r) && f.at(r).%(_.onGate).none
-                if (f.gates.has(r) && shadowOnly.not) {
+                if (f.gates.has(r)) {
                     f.gates :-= r
-                    f.log("lost control of the gate in", r, "to the", "Glacier".styled("lb"))
+                    f.log("lost control of the", shadowOnly.?("Lord's Shadow".styled(TI)).|("gate"), "in", r, "to the", "Glacier".styled("lb"))
                 }
                 f.at(r).%(u => u.onGate && u.uclass != YogSothoth).foreach(_.onGate = false)
             }
@@ -3146,8 +3152,9 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
 
     // Call right after any Gate is created in, or moved into, an Area.
     def coverGate(r : Region) {
-        if (glaciated(r) && gates.has(r)) {
-            log("The", "Glacier".styled("lb"), "covers the Gate in", r)
+        if (glaciated(r) && (gates.has(r) || tiLordsShadowRegions.has(r))) {
+            val what = $(gates.has(r).?("the Gate"), tiLordsShadowRegions.has(r).?("the " + "Lord's Shadow".styled(TI))).flatten.mkString(" and ")
+            log("The", "Glacier".styled("lb"), "covers", what, "in", r)
             stripGlaciatedGate(r)
         }
     }

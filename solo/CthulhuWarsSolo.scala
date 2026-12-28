@@ -2402,6 +2402,9 @@ object CthulhuWarsSolo {
                     if (game.glaciated(r))
                         fixed +:= DrawItem(r, null, GlacierToken, Alive, $, gateDrawPx, adjGatePy)
 
+                    if (game.glaciated(r) && tiShadowSideBySide)
+                        fixed +:= DrawItem(r, null, GlacierToken, Alive, $, shadowDrawPx, adjGatePy)
+
                     keeper match {
                         case Some(u) =>
                             val tags = u.state ++ game.mummifiedCultists.has(u.ref).$(Mummified)

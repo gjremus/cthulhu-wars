@@ -12,6 +12,7 @@ import html._
 //    Glacier glyph and no Glacier.
 //  • A Gate under a Glacier stays on the map, nobody can Control it, and it counts
 //    as Abandoned at Gather Power (Game.coverGate / Game.gateControlBlockers).
+//  • The Invasion's Lord's Shadows are covered in the same way (owner ruling).
 //
 // State lives on Game (game.glaciers, game.primevalFirstGlaciersDone). Nothing here
 // runs, records or logs on any other map, or with the PrimevalNoGlaciers option.
@@ -110,6 +111,7 @@ object PrimevalBots {
 
     def intoIce(a : Action)(implicit game : Game) : Boolean = a.unwrap match {
         case BuildGateAction(_, r) => game.glaciated(r)
+        case TIPortendAction(r) => game.glaciated(r)
         case ControlGateAction(_, r, _, _) => game.glaciated(r)
         case ChaosGateSBPlaceAction(_, r) => game.glaciated(r)
         case CreateGateWithWallAction(_, r) => game.glaciated(r)

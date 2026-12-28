@@ -639,6 +639,8 @@ object TIExpansion extends Expansion {
                     game.tiLordsShadowRegions :+= r
                     TI.gates :+= r
                     game.tiLordsShadowCreated += 1
+                    // Primeval: a Shadow created on a Glacier is covered at once
+                    game.coverGate(r)
                     if (TI.pool(Fiend).not(Zeroed).any)
                         TI.place(Fiend, r)
                     TI.log(Portend.styled(TI) + ":", "4 Portents in", r, "became a", "Lord's Shadow".styled(TI), "and a", Fiend.styled(TI))
