@@ -3609,8 +3609,14 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
         case InfoESOutOfTurnAction(f) =>
             Ask(f).each(f.es.%(_.value > 0).any.$($()) ++ f.es.%(_.value > 0)./(e => $(e)))(InfoESAction(f, _ , doomPhase && f.has(StarsAreRight), OutOfTurnReturn)).add(NeedOk).cancel
 
+        // Nil = reveal all. A repeated "reveal all" has nothing left and must not force itself forever.
         case RevealESAction(f, Nil, power, next) =>
-            Force(RevealESAction(f, f.es.%(_.value > 0), power, next))
+            val all = f.es.%(_.value > 0)
+
+            if (all.any)
+                Force(RevealESAction(f, all, power, next))
+            else
+                Force(next)
 
         case RevealESAction(f, es, power, next) =>
             val sum = es./(_.value).sum
