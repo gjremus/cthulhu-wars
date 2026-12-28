@@ -391,7 +391,9 @@ object LibraryExpansion extends Expansion {
             val currentRegion = game.librarianRegion
 
             // Any Area; only the activation needs an enemy with an Overdue Tome (checked at the offer).
-            val validRegions = game.board.regions.%(_.glyph.onMap)
+            // The Moon counts too; it is off-map, so it is not in board.regions.
+            val moonRegions : $[Region] = if (factions.has(BB)) $(BB.moon) else $
+            val validRegions = game.board.regions.%(_.glyph.onMap) ++ moonRegions
 
             val stayActions = currentRegion./(r => LibrarianStayAction(self, r)).$
             val moveActions = validRegions.%(r => !currentRegion.has(r))./( r =>

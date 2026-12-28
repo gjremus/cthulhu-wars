@@ -4632,7 +4632,8 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         }
                     }
                     val moonFigs = displayGame.factions./~(ff => ff.at(BB.moon))
-                    val moonCount = moonFigs.num
+                    val librarianOnMoon = displayGame.librarianRegion.has(BB.moon)
+                    val moonCount = moonFigs.num + (if (librarianOnMoon) 1 else 0)
                     def safe(s : String) : String = s.replace("\"", "").replace("'", "").replace(";", "").replace("|", "")
                     def hpTag(u : UnitFigure) : String = u.health match {
                         case Killed                          => "killed"
@@ -4644,7 +4645,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         case DoubleHP(_, Pained)             => "pained"
                         case _                               => "alive"
                     }
-                    val moonList = moonFigs./(u => {
+                    val moonList = (moonFigs./(u => {
                         val asset   = safe(moonSpriteAssetId(u))
                         val display = safe(u.uclass.name) + " (" + safe(u.faction.short) + ")"
                         val hp      = hpTag(u)
@@ -4654,7 +4655,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         }
                         val fShort  = safe(u.faction.short)
                         asset + "|" + display + "|" + hp + "|" + onMapH + "|" + fShort
-                    }).mkString(";")
+                    }) ++ (if (librarianOnMoon) $("librarian-icon|The Librarian|alive|146|LB") else $[String]())).mkString(";")
                     // BB Fix 31 (v2.4.8): if the HUD button is missing for any
                     // reason (orphaned by a map-small clear), recreate it now so
                     // the user always has a clickable Moon entry-point.
