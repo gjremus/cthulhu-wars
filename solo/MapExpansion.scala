@@ -390,29 +390,15 @@ object LibraryExpansion extends Expansion {
 
             val currentRegion = game.librarianRegion
 
-            val overdueHolders = factions.but(self).%(f =>
-                game.tomeOverdue.exists { case (tome, overdue) => overdue && game.tomeHolders.get(tome).flatten.has(f) })
-            // Librarian moves toward a tome-holder with UNITS on the map. A still-Building AN
-            // Cathedral is not a Unit (AN.figureIsUnit is Holy-Ground/Action-Phase-aware), so
-            // it does not attract the Librarian on its own.
-            val validRegions = game.board.regions.%(_.glyph.onMap).%(r =>
-                overdueHolders.exists(_.at(r).%(u => u.uclass.utype != MapUnit && AN.figureIsUnit(u)).any))
+            // Any Area; only the activation needs an enemy with an Overdue Tome (checked at the offer).
+            val validRegions = game.board.regions.%(_.glyph.onMap)
 
             val stayActions = currentRegion./(r => LibrarianStayAction(self, r)).$
             val moveActions = validRegions.%(r => !currentRegion.has(r))./( r =>
                 LibrarianMoveAction(self, r))
             val allActions = stayActions ++ moveActions
 
-            // Offer guard at Game.scala:1622 only checks that *some* faction has an
-            // overdue tome; it does not check that the holder has non-MapUnit units
-            // on the map for the Librarian to actually visit. If the bot picks
-            // SpendOnLibrarianAction and no valid move/stay action exists, `Ask` would
-            // produce an empty action list and crash BotX.askE with `head of empty list`.
-            // End the action cleanly in that case.
-            if (allActions.isEmpty)
-                EndAction(self)
-            else
-                Ask(self).each(allActions)(identity)
+            Ask(self).each(allActions)(identity)
 
         case LibrarianMoveAction(self, r) =>
             game.librarianRegion = |(r)
@@ -1156,7 +1142,7 @@ object YuggothExpansion extends Expansion {
             game.watcherAwakenedThisDoom = true  // Skip decay this Doom Phase
             Force(then)
 
-        // ── DECAY: END OF DOOM PHASE (after rituals, before Action Phase) ──
+        // ── DECAY: END OF DOOM PHASE (only when replaying a Doom Phase recorded in that order) ──
         case WatcherDecayCheckAction(then) =>
             if (!game.board.isYuggothMap || game.watcherAsleep || game.watcherAwakenedThisDoom) {
                 game.watcherAwakenedThisDoom = false  // Reset for next Doom Phase
@@ -1177,8 +1163,8 @@ object YuggothExpansion extends Expansion {
                 game.watcherAsleep = true
                 game.watcherPosition = 12
                 game.watcherAttackQueue = $
-                // I5: the awaken check runs immediately after this decay action in the
-                // same Doom Phase — latch so it cannot re-Awaken the Watcher now.
+                // I5: the awaken check runs later in the same Doom Phase — latch so it
+                // cannot re-Awaken the Watcher now.
                 game.watcherEliminatedThisDoom = true
             }
             Force(then)

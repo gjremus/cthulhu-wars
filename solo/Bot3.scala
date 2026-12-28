@@ -938,6 +938,7 @@ case class Bot3(faction : Faction) {
                 case LibrarianMoveAction(_, r) =>
                     r.foes.any                             |=> 1000 -> "librarian to region with enemies"
                     r.enemyGate                            |=> 500 -> "librarian to enemy gate"
+                    r.foes.none                            |=> -5000 -> "nobody there"
 
                 case LibrarianStayAction(_, _) =>
                     true |=> 200 -> "librarian stay +1 bonus"

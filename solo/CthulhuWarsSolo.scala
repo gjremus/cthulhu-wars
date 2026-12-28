@@ -3087,10 +3087,7 @@ object CthulhuWarsSolo {
                         g.globalAlpha = 1.0
                     } else {
                         // Vertical: single column stacked below ritual circle, like Library
-                        val dwv = 12
-                        val dhv = 12
-                        val fitWv = (dwv + mp.width + dwv) * bitmap.height < bitmap.width * (dhv + mp.height + dhv)
-                        val imgScale = if (fitWv) 1.0 * bitmap.height / (dhv + mp.height + dhv) else 1.0 * bitmap.width / (dwv + mp.width + dwv)
+                        val imgScale = turnedBoardScale(mp.width, mp.height, bitmap.width, bitmap.height)
                         val size = 90 * imgScale
                         val gap = 8 * imgScale
                         val (colCX, stackTopY) = libraryVerticalAnchor(bitmap.canvas, bitmap.width, bitmap.height, imgScale)
@@ -3181,6 +3178,10 @@ object CthulhuWarsSolo {
             // the icon stack directly below the circle and centered on it at every screen
             // size, read the circle's live on-screen rect and convert it into the canvas
             // backing-store pixel space. Returns (columnCenterX, stackTopY) in backing px.
+            // Scale of a board drawn turned a quarter (portrait view, every non-Library map), as in drawMap
+            def turnedBoardScale(mw : Int, mh : Int, cw : Int, ch : Int) : Double =
+                min(1.0 * cw / (12 + mh + 12), 1.0 * ch / (12 + mw + 12))
+
             def libraryVerticalAnchor(cv : dom.html.Canvas, bw : Int, bh : Int, imgScale : Double) : (Double, Double) = {
                 val bRect = cv.getBoundingClientRect()
                 val vpx = if (bRect.width > 0) bw / bRect.width else 1.0
@@ -3351,17 +3352,19 @@ object CthulhuWarsSolo {
                         }
                     }
                 } else {
-                    val (colCX, stackTopY) = libraryVerticalAnchor(canvas, canvas.width, canvas.height, imgScale)
-                    val iconX = (colCX - iconSize / 2).toInt
-                    val gapV = (gap * imgScale).toInt
+                    val scaleV = turnedBoardScale(mp.width, mp.height, canvas.width, canvas.height)
+                    val iconSizeV = (size * scaleV).toInt
+                    val (colCX, stackTopY) = libraryVerticalAnchor(canvas, canvas.width, canvas.height, scaleV)
+                    val iconX = (colCX - iconSizeV / 2).toInt
+                    val gapV = (gap * scaleV).toInt
                     var y = stackTopY.toInt
 
                     YuggothIcons.keys.foreach { case (overlayKey, _) =>
-                        if (cx >= iconX && cx <= iconX + iconSize && cy >= y && cy <= y + iconSize) {
+                        if (cx >= iconX && cx <= iconX + iconSizeV && cy >= y && cy <= y + iconSizeV) {
                             Overlays.onExternalClick(overlayKey, true)
                             return true
                         }
-                        y += iconSize + gapV
+                        y += iconSizeV + gapV
                     }
                 }
 
@@ -4958,8 +4961,10 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                     if (a.isVoid.not) {
                         // SBR checkpoint: let the action before a recorded marker emit it, as it did live
                         g.sbrNextIsMarker = redo.drop(i + 1).%!(_.isVoid).headOption.exists(_.unwrap.isInstanceOf[SBRTimingV2Action])
+                        g.replayNext = () => redo.drop(i + 1).find(a => a.isVoid.not && a.isOutOfTurn.not)./(_.unwrap)
                         g.perform(a.unwrap)
                         g.sbrNextIsMarker = false
+                        g.replayNext = () => None
                     }
                 }
 
@@ -4988,8 +4993,10 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                     if (a.isVoid.not) {
                         // SBR checkpoint: let the action before a recorded marker emit it, as it did live
                         g.sbrNextIsMarker = redo.drop(i + 1).%!(_.isVoid).headOption.exists(_.unwrap.isInstanceOf[SBRTimingV2Action])
+                        g.replayNext = () => redo.drop(i + 1).find(a => a.isVoid.not && a.isOutOfTurn.not)./(_.unwrap)
                         val (l, c) = g.perform(a.unwrap)
                         g.sbrNextIsMarker = false
+                        g.replayNext = () => None
 
                         l.foreach(s => log(s, showUndo(i + 1)))
 
@@ -5202,12 +5209,14 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                                         val sbrRest = recorded.drop(n + 1).find(_.isVoid.not)
                                         game.sbrLiveTail = sbrRest.isEmpty
                                         game.sbrNextIsMarker = sbrRest.exists(_.unwrap.isInstanceOf[SBRTimingV2Action])
+                                        game.replayNext = () => recorded.drop(n + 1).find(a => a.isVoid.not && a.isOutOfTurn.not)./(_.unwrap)
                                         if (n % 50 == 0 || n > recorded.num - 5) println(s"[REPLAY] action ${n}/${recorded.num}: ${serializer.write(a.unwrap).take(60)}")
                                         try {
                                         val (l, c) = game.perform(a.unwrap)
                                         game.nextReplayActionHint = None
                                         game.sbrLiveTail = false
                                         game.sbrNextIsMarker = false
+                                        game.replayNext = () => None
 
                                         l.foreach(s => log(s, showUndo(actions.num)))
 
@@ -5223,6 +5232,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                                             game.nextReplayActionHint = None
                                             game.sbrLiveTail = false
                                             game.sbrNextIsMarker = false
+                                            game.replayNext = () => None
                                             val msg = "REPLAY CRASH at action " + actions.num + "/" + recorded.num + ": " + e.getMessage + " | Action: " + serializer.write(a.unwrap)
                                             println(msg)
                                             println("TRACE class=" + e.getClass.getName)
@@ -5274,10 +5284,13 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                                 game.nextReplayActionHint = if (recorded.any && hash == "" && localReplay.not && recorded.num > actions.num) Some(recorded(actions.num).replace("&gt;", ">")) else None
                                 // SBR checkpoint: a recorded action performed here with nothing recorded after it is live play
                                 g.sbrLiveTail = a.isRecorded && game.nextReplayActionHint.isEmpty
+                                val restFrom = actions.num
+                                g.replayNext = () => recorded.drop(restFrom).iterator.map(s => serializer.parseAction(s.replace("&gt;", ">"))).find(a => a.isVoid.not && a.isOutOfTurn.not)./(_.unwrap)
                                 try {
                                 val (l, c) = g.perform(a.unwrap)
                                 game.nextReplayActionHint = None
                                 g.sbrLiveTail = false
+                                g.replayNext = () => None
 
                                 l.foreach { s =>
                                     queue :+= UILog(s)
@@ -5307,6 +5320,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                                 Some((true, t))
                                 } catch { case e : Throwable =>
                                     g.sbrLiveTail = false
+                                g.replayNext = () => None
                                     val msg = "CRASH at action " + actions.num + ": " + e.getClass.getName + ": " + e.getMessage + "\nAction: " + serializer.write(a.unwrap)
                                     println(msg)
                                     if (hash != "")

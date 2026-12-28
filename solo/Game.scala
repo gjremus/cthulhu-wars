@@ -1566,6 +1566,8 @@ case class HagargSubversionChooseAction(self : Faction, f : Faction) extends Bas
 case object DoomPhaseStartAction extends ForcedAction
 case class PowerGatherAction(then : Faction) extends ForcedAction
 case object DoomPhaseAction extends ForcedAction
+// Yuggoth: the rest of the Doom Phase start, after the Watcher's Decay roll
+case object DoomPhaseAfterDecayAction extends ForcedAction
 case object ActionPhaseAction extends ForcedAction
 case object GameOverPhaseAction extends ForcedAction
 
@@ -1885,10 +1887,13 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     // csCorruptedRendingActor below. Cleared by Battle.scala the moment it's consumed.
     var watcherForcedBattleThen : |[ForcedAction] = None
     // Oct 2026 bug fixes: track Watcher state for proper decay/wake/battle behavior
-    var watcherAwakenedThisDoom : Boolean = false  // Skip decay on awakening Doom Phase
+    var watcherAwakenedThisDoom : Boolean = false  // Only read by the old end-of-phase Decay
+    // Decay is rolled at the START of the Doom Phase. Doom Phases recorded before that rule
+    // was corrected rolled it at the end, and must still replay that way.
+    var watcherDecayAtEnd : Boolean = false
     // I5: "It never re-rolls the Awaken check on the same Doom Phase it died."
-    // The decay roll (which can destroy it) runs immediately BEFORE the awaken check
-    // at the end of the Doom Phase, so without this latch a decay-kill followed by a
+    // The decay roll (which can destroy it) runs at the start of the Doom Phase and the
+    // awaken check at the end, so without this latch a decay-kill followed by a
     // 12-Doom crossing re-Awakens it in the very same Doom Phase. Set by
     // WatcherDecayRollAction, consumed by WatcherDoomPhaseCheckAction, cleared at
     // DoomPhaseAction start.
@@ -2100,6 +2105,8 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     var anyIceAge : Boolean = false
     var lastDaolothRegion : |[Region] = None
     var nextReplayActionHint : |[String] = None
+    // client: the next recorded in-turn action after the one being performed (None in live play)
+    var replayNext : () => |[Action] = () => None
     // SBR end-of-action checkpoint (see sbrCheckpoint below).
     var sbrTimingV2 : Boolean = false       // set only by performing SBRTimingV2Action (journal marker)
     var sbrLiveTail : Boolean = false       // client: the action being performed is the newest one (live play)
@@ -5107,8 +5114,20 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             else
                 FirstPlayerDeterminationAction // Then(...)
 
-        case DoomPhaseAction =>
+        case DoomPhaseAction | DoomPhaseAfterDecayAction =>
             doomPhase = true
+
+            // The Watcher: if already Awake, it Decays before anything else in the Doom Phase.
+            if (action == DoomPhaseAction && board.isYuggothMap) {
+                watcherEliminatedThisDoom = false  // I5 latch: fresh Doom Phase
+                watcherDecayAtEnd = watcherAsleep.not && replayNext().exists {
+                    case WatcherDecayRollAction(_, DoomPhaseAfterDecayAction) => false
+                    case _ => true
+                }
+                if (watcherAsleep.not && watcherDecayAtEnd.not)
+                    return RollD6(_ => "The Watcher — Decay roll", roll => WatcherDecayRollAction(roll, DoomPhaseAfterDecayAction))
+            }
+
             fbeActionInProgress = false
             fbeFeastDeaths = $
             dcSatiateCaptureFactions = $
@@ -5120,7 +5139,6 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
 
             // Oct 2026: snapshot doom values for Watcher 12-doom crossing detection
             watcherPrevDoomValues = factions.map(f => f -> f.doom).toMap
-            watcherEliminatedThisDoom = false  // I5 latch: fresh Doom Phase
 
             // The Invasion (TI): count Doom Phases so Spellbook Requirement 2 can fire
             // at the second one (§1.9/§3.12). The award itself (and "all other players
@@ -5720,12 +5738,13 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
                 // Action Phase) whenever TI is absent, lacks the Spellbook, or controls no
                 // Fiend-Controlled Gate, so routing through it is always safe. Guarded here too so
                 // no TIEntropySiphonStartAction is even recorded in a game without TI holding it.
-                // Oct 2026: Watcher decay and wake check at END of Doom Phase (before TI Entropy Siphon)
+                // Watcher awaken check at END of Doom Phase (before TI Entropy Siphon)
                 val afterDecayAndWake : ForcedAction =
                     if (factions.has(TI) && TI.has(EntropySiphon)) TIEntropySiphonStartAction(CheckSpellbooksAction(ActionPhaseAction))
                     else CheckSpellbooksAction(ActionPhaseAction)
                 val afterDoom : ForcedAction =
-                    if (board.isYuggothMap) WatcherDecayCheckAction(WatcherDoomPhaseCheckAction(afterDecayAndWake))
+                    if (watcherDecayAtEnd) WatcherDecayCheckAction(WatcherDoomPhaseCheckAction(afterDecayAndWake))
+                    else if (board.isYuggothMap) WatcherDoomPhaseCheckAction(afterDecayAndWake)
                     else afterDecayAndWake
 
                 // Bokrug: Ghosts of Ib + Doom that Came to Sarnath fire after moonbeast return (only if Bokrug is in game)

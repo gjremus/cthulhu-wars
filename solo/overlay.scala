@@ -1220,7 +1220,7 @@ object Overlays {
 
         case $("Librarian", _ : Boolean) => mapUnitOverlay("Librarian",
             "<div class='p nt black-border'>The Librarian may only be Activated if at least one enemy Faction has an Overdue Library Tome. " +
-            "Spend a silence token. Place the Librarian in an Area with units from one of those Factions (with an Overdue Library Tome). " +
+            "Spend a silence token. Place the Librarian in any Area. " +
             "Roll the Agony Die. If the Librarian stays in the same Area, add +1 to the Agony die result, for this roll only. " +
             "The Activating player assigns the Agony result between the Factions present in the Librarian's Area. " +
             "Those Factions can satisfy one Agony for each of their Units in the Area of their choice that they Eliminate, " +

@@ -131,7 +131,8 @@ object BotMaps {
                 // Must not move to region with own gate or own GOO
                 val hasOwnGate = self.gates.has(r)
                 val hasOwnGOO = self.at(r).%(_.uclass.isGOO).any
-                if (hasOwnGate || hasOwnGOO) $((action, -10000, "librarian: can't target own gate/GOO region"))
+                if (others.%(_.at(r).%(u => u.uclass.utype != MapUnit).any).none) $((action, -20000, "librarian: nobody there"))
+                else if (hasOwnGate || hasOwnGOO) $((action, -10000, "librarian: can't target own gate/GOO region"))
                 else {
                     val hasOwnMonsters = self.at(r).%(u => u.uclass.utype == Monster || u.uclass.utype == Terror || u.uclass.isGOO).any
                     val enemyFactions = others.%(_.at(r).%(u => u.uclass.utype != MapUnit).any)
