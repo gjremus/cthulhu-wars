@@ -4468,7 +4468,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                 RitualTrackOverlay.ritualHistory = displayGame.ritualHistory./(_.style)
                 RitualTrackOverlay.ritualHistoryCeremony = displayGame.ritualHistoryCeremony
                 // Tombstalker (TS): sync pure Death's Head hecatomb ritual markers for RoA track overlay
-                RitualTrackOverlay.tsPureDHMarkerIndices = game.pureDHMarkerIndices
+                RitualTrackOverlay.tsPureDHMarkerIndices = displayGame.pureDHMarkerIndices
                 // [2026-04-03] Auto-refresh overlay when ritual data changes
                 if (RitualTrackOverlay.ritualHistory.length != prevHistLen ||
                     RitualTrackOverlay.markerIndex != prevMarker ||
