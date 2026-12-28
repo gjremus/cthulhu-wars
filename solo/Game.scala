@@ -367,7 +367,8 @@ trait Faction { f =>
 
     def allUnits : $[UnitClass]
     def abilities : $[Spellbook]
-    def library : $[Spellbook]
+    def baseLibrary : $[Spellbook]
+    def library(implicit game : Game) : $[Spellbook] = baseLibrary
     def requirements(options : $[GameOption]) : $[Requirement]
     def canRecruitHP : Boolean = true
     def recruitCost(u : UnitClass, r : Region)(implicit game : Game) = u.cost
@@ -611,7 +612,7 @@ object NoFaction extends Faction {
     def style = "nt"
 
     def abilities = $
-    def library = $
+    def baseLibrary = $
     def requirements(options : $[GameOption]) = $
 
     val allUnits = $
@@ -1537,20 +1538,23 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     var cathedrals : $[Region] = $
     var desecrated : $[Region] = $
 
-    // DS singleton vars must be reset here so undo replay (which creates a new Game) starts clean
-    DS.chaosGateRegions = $
-    DS.azathothTrack = 0
-    DS.azathothDieRoll = 0
-    DS.startingDecided = false
-    // TS singleton vars (TSExpansion object) — same reason; undo creates a new Game and these
-    // would otherwise persist across instances and corrupt replay state. (Parallel-guide Fix 33)
-    TSExpansion.shepherdDoneThisGather = false
-    TSExpansion.pgrLastFaction = null
-    TSExpansion.pureDHRitualsDone = 0
-    TSExpansion.pureDHMarkerIndices = $
-    TSExpansion.graspingDeadRemaining = $()
-    TSExpansion.graspingDeadFought = $()
-    TSExpansion.graspingDeadActive = false
+    // Per-game DS / TS / TT state (kept off the faction/expansion singletons)
+    var azathothTrack : Int = 0
+    var azathothDieRoll : Int = 0
+    var chaosGateRegions : $[Region] = $
+    var dsStartingDecided : Boolean = false
+    var shepherdDoneThisGather : Boolean = false       // stops Shepherd of the Crypt firing twice per gather
+    var pgrLastFaction : Faction = null                // `last` arg to re-enter PowerGatherAction after Shepherd
+    var pureDHRitualsDone : Int = 0
+    var pureDHMarkerIndices : $[Int] = $               // ritual marker index of each pure DH ritual
+    var graspingDeadRemaining : $[Region] = $()
+    var graspingDeadFought : $[Region] = $()
+    var graspingDeadActive : Boolean = false
+    var ttDarkRitualsFlipped : Boolean = false
+    var ttUbboEverAwakened : Boolean = false           // Hell's Banquet stays on once true
+    var ttUbboFulminated : Boolean = false
+    var ttFulminationPending : Boolean = false         // resolved at PostBattlePhase
+    var ttTribePicked : Boolean = false                // ttTribe reads TribeLeng before the pick
     var ritualMarker = 0
     var ritualHistory : $[Faction] = $
     var ritualHistoryCeremony : $[Boolean] = $
@@ -2140,7 +2144,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
         gates.nex.foreach { r =>
             if (r != BB.moon) {
                 if (self.abandoned.has(r).not) {
-                    if (DS.chaosGateRegions.has(r).not || self == DS) {
+                    if (game.chaosGateRegions.has(r).not || self == DS) {
                         if (factions.%(_.gates.has(r)).none) {
                             // Library at Celaeno: custodian/librarian block gate control
                             val libraryBlocker : |[String] = if (board.isLibraryMap) {
@@ -2345,7 +2349,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
         // menu option is meaningless for BB and was offered redundantly. Suppress
         // for BB always, regardless of board state.
         if (f == BB) return
-        if (gates.nex.%(r => DS.chaosGateRegions.has(r).not || f == DS).exists(r => factions.%(_.gates.has(r)).none && f.at(r).exists(_.canControlGate))
+        if (gates.nex.%(r => game.chaosGateRegions.has(r).not || f == DS).exists(r => factions.%(_.gates.has(r)).none && f.at(r).exists(_.canControlGate))
             || f.gates.nex.exists(r => f.at(r).%(_.canControlGate)./(_.uclass).distinct.diff(f.commands.has(HighPriestGatesSkip).$(HighPriest)).num > 1)
             || (f.commands.has(GateDiplomacyPrompt) && f.gates.nex.any)
             || (f.commands.has(GateDiplomacyOnlyManual) && f.gates.nex.any)
@@ -2974,14 +2978,14 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             // [2026-05-24] Guard the whole power-calc / per-turn-reset / log
             // block so it only fires on FIRST entry. The TS Shepherd of the
             // Crypt re-enters PowerGatherAction via
-            // Force(PowerGatherAction(TSExpansion.pgrLastFaction)) after the
+            // Force(PowerGatherAction(game.pgrLastFaction)) after the
             // Shepherd phase completes — without this guard, that re-entry
             // doubled turn increment (skipping odd turns 3/5/7…), re-logged
             // POWER GATHER, re-computed power (effectively giving every
             // faction double power), and re-released captives. On re-entry
             // (shepherdDoneThisGather == true), we skip directly to
             // raise-to-half + triggers + AfterPowerGatherAction.
-            if (!TSExpansion.shepherdDoneThisGather) {
+            if (!game.shepherdDoneThisGather) {
                 turn += 1
 
                 // Reset Gla'aki IGOO SBR tracking for the new turn
@@ -3183,7 +3187,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             // path from TSExpansion.TSShepherdGatherAction (after Shepherd
             // completes) doesn't loop. `last` is stashed into TSExpansion so
             // the re-entry can rebuild PowerGatherAction(last). See FactionTS.scala.
-            if (factions.has(TS) && TS.onMap(Glaaki).any && TS.onMap(TombHerd).any && !TSExpansion.shepherdDoneThisGather) {
+            if (factions.has(TS) && TS.onMap(Glaaki).any && TS.onMap(TombHerd).any && !game.shepherdDoneThisGather) {
                 val replayBlocksShepherd = nextReplayActionHint.exists(h => !h.startsWith("TSShepherdGather"))
                 if (replayBlocksShepherd) {
                     // noop
@@ -3192,7 +3196,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
                 } else {
                     val regions = areas.nex.%(r => TS.at(r, TombHerd).any)
                     if (regions.any) {
-                        TSExpansion.pgrLastFaction = last
+                        game.pgrLastFaction = last
                         return Force(TSShepherdGatherPhaseAction(TS, regions))
                     }
                 }
@@ -3223,7 +3227,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             AfterPowerGatherAction // Then(...)
 
         case TSShepherdDoneAction =>
-            TSExpansion.shepherdDoneThisGather = true
+            game.shepherdDoneThisGather = true
 
             val max = factions./(_.power).max
             val min = (max + 1) / 2
@@ -3255,7 +3259,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             // completion through the re-entry to PowerGatherAction so the
             // inline dispatch could be skipped on re-entry; now we're past
             // raise-to-half and can safely clear it.
-            TSExpansion.shepherdDoneThisGather = false
+            game.shepherdDoneThisGather = false
             dgtMartyrsCryDoneThisGather = false
             factions.foreach { f =>
                 if (f.want(MaoCeremony)) {
@@ -3528,8 +3532,8 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
                 }}
                 var bs = (effectiveLibrary.%!(f.has) ++ neutralSpellbooks).diff(f.ignorePerInstant)
                 // TT tribe spellbook filtering: only offer the 6 active library books (3 shared + 3 tribal)
-                if (f == TT && TTExpansion.ttActiveLibrary.any)
-                    bs = bs.%(b => TTExpansion.ttActiveLibrary.has(b) || neutralSpellbooks.has(b))
+                if (f == TT && ttTribePicked)
+                    bs = bs.%(b => f.library.has(b) || neutralSpellbooks.has(b))
                 // OW lost-2nd-spellbook fix: attach an OutOfTurnRefresh so that if an
                 // out-of-turn power (e.g. OW Dragon Ascending) is taken between two owed
                 // spellbook awards, returning via OutOfTurnReturn re-enters CheckSpellbooks
@@ -4293,7 +4297,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             } else None
 
             Ask(f)
-                .some(areas.%(r => f.gates.has(r) || (abandonedGates.has(r) && (DS.chaosGateRegions.has(r).not || f == DS) && !libraryBlockedRegions.has(r)))) { r =>
+                .some(areas.%(r => f.gates.has(r) || (abandonedGates.has(r) && (game.chaosGateRegions.has(r).not || f == DS) && !libraryBlockedRegions.has(r)))) { r =>
                     val blocked = libraryBlockedRegions.has(r)
                     val l = f.at(r).%(_.canControlGate).sortBy(_.onGate.not).distinctBy(_.uclass)
                     val g = $[Any](f.gates.has(r).not.?("Abandoned gate").|("Gate"), "in", r)

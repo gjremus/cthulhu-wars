@@ -1080,12 +1080,12 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 }
 
                 if (attacker.forces.%(_.uclass == AvatarSynthesis).any)
-                    log(AvatarSynthesis.styled(DS), "Azathoth die", "[" + DS.azathothDieRoll.styled("doom") + "]", "— strength", DS.azathothDieRoll.max(1).str)
+                    log(AvatarSynthesis.styled(DS), "Azathoth die", "[" + game.azathothDieRoll.styled("doom") + "]", "— strength", game.azathothDieRoll.max(1).str)
 
                 log(defender, "defended with", defender.forces./(_.short).mkString(", "), "" + defender.str.str)
 
                 if (defender.forces.%(_.uclass == AvatarSynthesis).any)
-                    log(AvatarSynthesis.styled(DS), "Azathoth die", "[" + DS.azathothDieRoll.styled("doom") + "]", "— strength", DS.azathothDieRoll.max(1).str)
+                    log(AvatarSynthesis.styled(DS), "Azathoth die", "[" + game.azathothDieRoll.styled("doom") + "]", "— strength", game.azathothDieRoll.max(1).str)
 
                 jump(AttackerPreBattle)
 
@@ -1373,8 +1373,8 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                         s.opponent.units.goos.%(_.health == Killed).not(Harbinged).some.foreach { l =>
                             val u = l.first
                             val cost = u.uclass match {
-                                case AvatarThesis     => DS.azathothTrack
-                                case AvatarAntithesis => (8 - DS.azathothTrack).max(0)
+                                case AvatarThesis     => game.azathothTrack
+                                case AvatarAntithesis => (8 - game.azathothTrack).max(0)
                                 case _                => u.uclass.cost
                             }
                             val n = (cost + 1) / 2
@@ -1569,9 +1569,9 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 // not only via the AssignKillAction hook — so it fires however Ubbo-Sathla was
                 // killed this battle (any kill path, the Azathoth-roll branch, etc.). Rule: if
                 // Ubbo is killed in battle and TT has Fulmination, it is ALWAYS offered.
-                if (TT.can(Fulmination) && !TTExpansion.ttUbboFulminated &&
+                if (TT.can(Fulmination) && !game.ttUbboFulminated &&
                     sides./~(_.forces).exists(u => u.faction == TT && u.uclass == UbboSathla && u.health == Killed))
-                    TTExpansion.ttFulminationPending = true
+                    game.ttFulminationPending = true
 
                 sides.foreach { s =>
                     val plainKills = s.forces.%(_.health == Killed)
@@ -1690,8 +1690,8 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                         s.opponent.units.goos.%(_.health == Pained).not(Harbinged).some.foreach { l =>
                             val u = l.first
                             val cost = u.uclass match {
-                                case AvatarThesis     => DS.azathothTrack
-                                case AvatarAntithesis => (8 - DS.azathothTrack).max(0)
+                                case AvatarThesis     => game.azathothTrack
+                                case AvatarAntithesis => (8 - game.azathothTrack).max(0)
                                 case _                => u.uclass.cost
                             }
                             val n = (cost + 1) / 2
@@ -1906,8 +1906,8 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
 
                 // TT Fulmination: if Ubbo was killed this battle and TT has Fulmination, offer permanent removal
                 // Fire here (after all kills/pains assigned) so totalKills is the final count
-                if (TTExpansion.ttFulminationPending) {
-                    TTExpansion.ttFulminationPending = false
+                if (game.ttFulminationPending) {
+                    game.ttFulminationPending = false
                     val totalKills = ttFulminationKillCount
                     return DelayedContinue(50, Ask(TT)
                         .add(TTFulminationTakeAction(TT, totalKills))
@@ -2347,8 +2347,8 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             }
             // TT Fulmination: if Ubbo-Sathla is killed, set pending flag — prompt fires at PostBattlePhase
             // so totalKills includes all kills assigned this battle, not just those assigned before Ubbo
-            if (u.faction == TT && u.uclass == UbboSathla && (u : UnitFigure).health == Killed && TT.can(Fulmination) && !TTExpansion.ttUbboFulminated) {
-                TTExpansion.ttFulminationPending = true
+            if (u.faction == TT && u.uclass == UbboSathla && (u : UnitFigure).health == Killed && TT.can(Fulmination) && !game.ttUbboFulminated) {
+                game.ttFulminationPending = true
             }
             proceed()
             }
@@ -2565,7 +2565,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             self.oncePerTurn :+= DirectedEnergy
             // Older games recorded the V1 amount (1 per Chaos Gate); only cite the marker when it set the amount
             if (n == DS.directedEnergyPower)
-                self.log("gained", n.power, "from", DirectedEnergy.styled(self), "(Azathoth marker " + DS.azathothTrack + ")")
+                self.log("gained", n.power, "from", DirectedEnergy.styled(self), "(Azathoth marker " + game.azathothTrack + ")")
             else
                 self.log("gained", n.power, "from", DirectedEnergy.styled(self))
             proceed()
@@ -2883,7 +2883,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 .add(TTFulminationDeclineAction(self))
 
         case TTFulminationTakeAction(self, totalKills) =>
-            TTExpansion.ttUbboFulminated = true
+            game.ttUbboFulminated = true
             game.factions.%(f => f == self).foreach { f =>
                 f.units = f.units.%(u => u.uclass != UbboSathla)
             }

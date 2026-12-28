@@ -44,7 +44,7 @@ case object WW extends Faction { f =>
     def style = "ww"
 
     override def abilities = $(Hibernate, Eternal, Ferox)
-    override def library = $(Cannibalism, Howl, Berserkergang, ArcticWind, IceAge, Herald)
+    override def baseLibrary = $(Cannibalism, Howl, Berserkergang, ArcticWind, IceAge, Herald)
     override def requirements(options : $[GameOption]) = $(FirstPlayer, OppositeGate, AnotherFactionAllSpellbooks, AnytimeGainElderSigns, AwakenRhanTegoth, AwakenIthaqua)
 
     val allUnits =

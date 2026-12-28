@@ -1846,10 +1846,10 @@ object CthulhuWarsSolo {
                     var sticking : $[DrawItem] = $
                     var free : $[DrawItem] = $
 
-                    if (gated && DS.chaosGateRegions.has(r).not)
+                    if (gated && game.chaosGateRegions.has(r).not)
                         fixed +:= DrawItem(r, null, Gate, Alive, $, adjGatePx, adjGatePy)
 
-                    if (DS.chaosGateRegions.has(r))
+                    if (game.chaosGateRegions.has(r))
                         fixed +:= DrawItem(r, DS, ChaosGate, Alive, $, adjGatePx, adjGatePy)
 
                     keeper match {
@@ -2969,7 +2969,7 @@ object CthulhuWarsSolo {
                 }
 
                 if (f == DS && DS.unfulfilled.has(AwakenAvatarThesis).not) {
-                    val track = DS.azathothTrack.toString
+                    val track = game.azathothTrack.toString
                     g.font = "bold 31px \"Bohemian Typewriter\", monospace"
                     g.textAlign = "center"
                     g.textBaseline = "middle"
@@ -3420,7 +3420,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                 RitualTrackOverlay.ritualHistory = displayGame.ritualHistory./(_.style)
                 RitualTrackOverlay.ritualHistoryCeremony = displayGame.ritualHistoryCeremony
                 // Tombstalker (TS): sync pure Death's Head hecatomb ritual markers for RoA track overlay
-                RitualTrackOverlay.tsPureDHMarkerIndices = TSExpansion.pureDHMarkerIndices
+                RitualTrackOverlay.tsPureDHMarkerIndices = displayGame.pureDHMarkerIndices
                 // [2026-04-03] Auto-refresh overlay when ritual data changes
                 if (RitualTrackOverlay.ritualHistory.length != prevHistLen ||
                     RitualTrackOverlay.markerIndex != prevMarker ||
@@ -3555,7 +3555,8 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                     // faction `units` list (e.g., transient battle-side residuals,
                     // post-battle replace/regenerate transient duplicates, etc.).
                     val moonFigs = displayGame.factions./~(ff => ff.at(BB.moon)).distinctBy(_.ref)
-                    val moonCount = moonFigs.num
+                    val librarianOnMoon = displayGame.librarianRegion.has(BB.moon)
+                    val moonCount = moonFigs.num + (if (librarianOnMoon) 1 else 0)
                     // Fix 56 (v2.4.22): Moon overlay visual cleanup of units killed
                     // or pain-retreated in a Moon battle. The user reported that
                     // even though the game state correctly removed dead / pain-
@@ -3591,7 +3592,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         case DoubleHP(_, Pained)             => "pained"
                         case _                               => "alive"
                     }
-                    val moonList = moonFigs./(u => {
+                    val moonList = (moonFigs./(u => {
                         val asset   = safe(moonSpriteAssetId(u))
                         val display = safe(u.uclass.name) + " (" + safe(u.faction.short) + ")"
                         val hp      = hpTag(u)
@@ -3601,7 +3602,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         }
                         val fShort  = safe(u.faction.short)
                         asset + "|" + display + "|" + hp + "|" + onMapH + "|" + fShort
-                    }).mkString(";")
+                    }) ++ (if (librarianOnMoon) $("librarian-icon|The Librarian|alive|146|LB") else $[String]())).mkString(";")
                     // BB Fix 31 (v2.4.8): if the HUD button is missing for any
                     // reason (orphaned by a map-small clear), recreate it now so
                     // the user always has a clickable Moon entry-point.

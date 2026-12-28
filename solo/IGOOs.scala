@@ -194,7 +194,7 @@ case object NeutralAbhoth extends NeutralFaction {
     def style = "nt"
 
     override def abilities = $
-    override def library = $
+    override def baseLibrary = $
     override def requirements(options : $[GameOption]) = $
 
     val allUnits = 12.times(Filth)

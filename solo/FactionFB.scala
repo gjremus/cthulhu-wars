@@ -65,7 +65,7 @@ case object FB extends Faction { f =>
     def style = "fb"
 
     override def abilities = $(Writhe)
-    override def library = $(Augury, Carnage, TheEyeOpens, CyclopeanGaze, DevilsMark, CallOfTheFaithful)
+    override def baseLibrary = $(Augury, Carnage, TheEyeOpens, CyclopeanGaze, DevilsMark, CallOfTheFaithful)
     override def requirements(options : $[GameOption]) = $(FBNoAcolytesInStart, FBAwakenGhatanothoa, FBTwoFacedownSpellbooks, FBSecondAwakening, FBMostDoomOrMoreGates, FBThirdAwakening)
 
     // Crater is NOT in allUnits — it's tracked as a region list in game.fbCraters

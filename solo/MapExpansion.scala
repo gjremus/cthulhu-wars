@@ -38,7 +38,7 @@ case object LibraryFaction extends NeutralFaction {
     def style = "lb"
 
     override def abilities = $
-    override def library = $
+    override def baseLibrary = $
     override def requirements(options : $[GameOption]) = $
 
     val allUnits = $(TheCustodian, TheLibrarian)
@@ -395,33 +395,17 @@ object LibraryExpansion extends Expansion {
 
             val currentRegion = game.librarianRegion
 
-            val overdueHolders = factions.but(self).%(f =>
-                game.tomeOverdue.exists { case (tome, overdue) => overdue && game.tomeHolders.get(tome).flatten.has(f) })
-            // BB Bullet 52 (v2.4.29): the Librarian may be placed on the Moon.
-            // Moon is off-map so it is NOT in `board.regions.%(_.glyph.onMap)`;
-            // explicitly include BB.moon when BB is in the game so the Librarian
-            // can target catnapped enemy units on the Moon. The standard
-            // overdue-holder + units-present filter still applies — the Moon is
-            // only offered if an overdue-tome holder actually has units there.
+            // Any Area; only the activation needs an enemy with an Overdue Tome (checked at the offer).
+            // BB Bullet 52 (v2.4.29): the Librarian may also be placed on the Moon, which is off-map.
             val moonRegions : $[Region] = if (factions.has(BB)) $(BB.moon) else $
-            val validRegions = (game.board.regions.%(_.glyph.onMap) ++ moonRegions).%(r =>
-                overdueHolders.exists(_.at(r).%(u => u.uclass.utype != MapUnit).any))
+            val validRegions = game.board.regions.%(_.glyph.onMap) ++ moonRegions
 
             val stayActions = currentRegion./(r => LibrarianStayAction(self, r)).$
             val moveActions = validRegions.%(r => !currentRegion.has(r))./( r =>
                 LibrarianMoveAction(self, r))
             val allActions = stayActions ++ moveActions
 
-            // Offer guard at Game.scala:1622 only checks that *some* faction has an
-            // overdue tome; it does not check that the holder has non-MapUnit units
-            // on the map for the Librarian to actually visit. If the bot picks
-            // SpendOnLibrarianAction and no valid move/stay action exists, `Ask` would
-            // produce an empty action list and crash BotX.askE with `head of empty list`.
-            // End the action cleanly in that case.
-            if (allActions.isEmpty)
-                EndAction(self)
-            else
-                Ask(self).each(allActions)(identity)
+            Ask(self).each(allActions)(identity)
 
         case LibrarianMoveAction(self, r) =>
             game.librarianRegion = |(r)

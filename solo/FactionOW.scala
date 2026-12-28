@@ -51,7 +51,7 @@ case object OW extends Faction { f =>
     def style = "ow"
 
     override def abilities = $(BeyondOne, KeyAndGate)
-    override def library = $(TheyBreakThrough, DreadCurse, MillionFavoredOnes, ChannelPower, DragonAscending, DragonDescending)
+    override def baseLibrary = $(TheyBreakThrough, DreadCurse, MillionFavoredOnes, ChannelPower, DragonAscending, DragonDescending)
     override def requirements(options : $[GameOption]) = $(EightGates) ++
         $((options.has(PlayerCount(3)) || (options.has(PlayerCount(4)) && options.has(Opener4P10Gates))).?(TenGates).|(TwelveGates)) ++
         $(UnitsAtEnemyGates, LoseUnitInBattle, GooMeetsGoo, AwakenYogSothoth)
@@ -264,10 +264,10 @@ object OWExpansion extends Expansion {
             self.power -= 1
             self.payTax(r)
 
-            val isChaosGate = game.factions.has(DS) && DS.chaosGateRegions.has(o)
+            val isChaosGate = game.factions.has(DS) && game.chaosGateRegions.has(o)
             if (isChaosGate) {
-                DS.chaosGateRegions = DS.chaosGateRegions.%(region => region != o)
-                DS.chaosGateRegions :+= r
+                game.chaosGateRegions = game.chaosGateRegions.%(region => region != o)
+                game.chaosGateRegions :+= r
                 val keeper = DS.at(o).%(_.onGate)
                 keeper.foreach { u => u.onGate = false; u.region = r }
                 game.gates :-= o

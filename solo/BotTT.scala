@@ -229,7 +229,7 @@ class GameEvaluationTT(implicit game : Game) extends GameEvaluation(TT)(game) {
 
             // ── DARK RITUALS (Leng) ───────────────────────────────────────────
             case TTDarkRitualsMainAction(_) =>
-                (!TTExpansion.darkRitualsFlipped) |=> 30 -> "#TT dark-rituals"
+                (!game.ttDarkRitualsFlipped) |=> 30 -> "#TT dark-rituals"
 
             case TTDarkRitualsPayPowerAction(_, _) =>
                 result +:= Evaluation(10, "#TT dark-rituals-pay-power")

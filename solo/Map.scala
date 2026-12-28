@@ -769,7 +769,7 @@ object LibraryCelaeno55 extends Board {
         case RedHall => $(BlackHall, BlueHall)
         case BlackHall => $(BlueHall, RedHall, Oubliette, PorphyrHall, CharnelHall)
         case ChamberOfApkallu => $(ScorchedChamber, Hyperquarium)
-        case Hyperquarium => $(ChamberOfApkallu, PorphyrHall, CharnelHall, LakeOfHaliOverlook)
+        case Hyperquarium => $(ChamberOfApkallu, PorphyrHall, CharnelHall, LakeOfHaliOverlook, ScorchedChamber)
         case CharnelHall => $(BlackHall, PorphyrHall, Hyperquarium, TheCrawlingOnes)
         case TheCrawlingOnes => $(CharnelHall, LarvaeOfOuterGods)
         // BB Moon: off-map region; no map adjacency. See note on EarthMap3.connected.
@@ -960,7 +960,7 @@ object LibraryCelaeno53 extends Board {
         case Fountain => $(YrAndTheNhhngr, GuardianUnderLake, Gloomloft, Oubliette)
         case YrAndTheNhhngr => $(FloatingTower, Fountain, BarrierOfNaachTith, ChamberOfSngac)
         case GuardianUnderLake => $(FloatingTower, Fountain, LarvaeOfOuterGods, BlueHall)
-        case BarrierOfNaachTith => $(YrAndTheNhhngr, LakeOfHaliOverlook, ChamberOfApkallu)
+        case BarrierOfNaachTith => $(YrAndTheNhhngr, LakeOfHaliOverlook, ScorchedChamber)
         case Gloomloft => $(Fountain, LakeOfHaliOverlook)
         case LakeOfHaliOverlook => $(BarrierOfNaachTith, Gloomloft, LarvaeOfOuterGods, Hyperquarium)
         case LarvaeOfOuterGods => $(GuardianUnderLake, LakeOfHaliOverlook, TheCrawlingOnes)
@@ -972,7 +972,7 @@ object LibraryCelaeno53 extends Board {
         case RedHall => $(BlackHall, BlueHall)
         case BlackHall => $(BlueHall, RedHall, Oubliette, PorphyrHall, CharnelHall)
         case ChamberOfApkallu => $(ScorchedChamber, Hyperquarium)
-        case Hyperquarium => $(ChamberOfApkallu, PorphyrHall, CharnelHall, LakeOfHaliOverlook)
+        case Hyperquarium => $(ChamberOfApkallu, PorphyrHall, CharnelHall, LakeOfHaliOverlook, ScorchedChamber)
         case CharnelHall => $(BlackHall, PorphyrHall, Hyperquarium, TheCrawlingOnes)
         case TheCrawlingOnes => $(CharnelHall, LarvaeOfOuterGods)
         // BB Moon: off-map region; no map adjacency. See note on EarthMap3.connected.
