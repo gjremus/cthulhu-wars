@@ -115,7 +115,7 @@ case object FBE extends Faction { f =>
 
     // Feast Upon Death is the always-on unique ability (§1.5.1).
     override def abilities = $(FeastUponDeath)
-    override def library   = $(ChangelingAdherents, NecromanticSpores, Shapestealing, AnimatedRush, Succor, OverlordOfDeath)
+    override def baseLibrary   = $(ChangelingAdherents, NecromanticSpores, Shapestealing, AnimatedRush, Succor, OverlordOfDeath)
     override def requirements(options : $[GameOption]) =
         $(ChangelingAdherentsReq, NecromanticSporesReq, ShapestealingReq, AnimatedRushReq, SuccorReq, OverlordOfDeathReq)
 

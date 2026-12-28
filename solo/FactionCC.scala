@@ -44,7 +44,7 @@ case object CC extends Faction { f =>
     def style = "cc"
 
     override def abilities = $(Flight, Harbinger)
-    override def library = $(Abduct, Invisibility, SeekAndDestroy, Emissary, ThousandForms, Madness)
+    override def baseLibrary = $(Abduct, Invisibility, SeekAndDestroy, Emissary, ThousandForms, Madness)
     override def requirements(options : $[GameOption]) = $(Pay4Power, Pay6Power, Gates3Power12, Gates4Power15, CaptureCultist, AwakenNyarlathotep)
 
     val allUnits =

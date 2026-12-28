@@ -67,7 +67,7 @@ case object DC extends Faction { f =>
 
     // Tenebrosum + Depravity are ALWAYS-ON unique abilities (Ongoing).
     override def abilities = $(Tenebrosum, Depravity)
-    override def library   = $(Proselytize, Satiate, Lure, Eschar, Pilgrimage, DarkBargain)
+    override def baseLibrary   = $(Proselytize, Satiate, Lure, Eschar, Pilgrimage, DarkBargain)
     override def requirements(options : $[GameOption]) =
         $(ProselytizeReq, SatiateReq, LureReq, EscharReq, PilgrimageReq, DarkBargainReq)
 

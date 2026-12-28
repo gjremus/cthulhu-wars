@@ -45,7 +45,7 @@ case object YS extends Faction { f =>
     def style = "ys"
 
     override def abilities = $(Feast, Desecrate, Vengeance)
-    override def library = $(Passion, Zingaya, Shriek, ScreamingDead, ThirdEye, HWINTBN)
+    override def baseLibrary = $(Passion, Zingaya, Shriek, ScreamingDead, ThirdEye, HWINTBN)
     override def requirements(options : $[GameOption]) = $(Provide3Doom, AwakenKing, DesecrateAA, DesecrateOO, DesecrateWW, AwakenHastur)
 
     val allUnits =

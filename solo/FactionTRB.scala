@@ -75,7 +75,7 @@ case object TRB extends Faction { f =>
     override def abilities = $(TRBDominion)
     // The 6 earnable spellbooks, in SBR-earning order (SBR row i grants SB row i —
     // positional pairing, same convention the designer used for DGT's near-identical layout).
-    override def library   = $(TRBWhiteRider, TRBRedRider, TRBBlackRider, TRBPaleRider, TRBMartyrsAltar, TRBCosmicChaos)
+    override def baseLibrary   = $(TRBWhiteRider, TRBRedRider, TRBBlackRider, TRBPaleRider, TRBMartyrsAltar, TRBCosmicChaos)
     override def requirements(options : $[GameOption]) =
         $(TRBWhiteRiderReq, TRBRedRiderReq, TRBBlackRiderReq, TRBPaleRiderReq, TRBMartyrsAltarReq, TRBCosmicChaosReq)
 

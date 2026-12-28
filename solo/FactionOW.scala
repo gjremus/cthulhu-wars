@@ -51,7 +51,7 @@ case object OW extends Faction { f =>
     def style = "ow"
 
     override def abilities = $(BeyondOne, KeyAndGate)
-    override def library = $(TheyBreakThrough, DreadCurse, MillionFavoredOnes, ChannelPower, DragonAscending, DragonDescending)
+    override def baseLibrary = $(TheyBreakThrough, DreadCurse, MillionFavoredOnes, ChannelPower, DragonAscending, DragonDescending)
     override def requirements(options : $[GameOption]) = $(EightGates) ++
         $((options.has(PlayerCount(3)) || (options.has(PlayerCount(4)) && options.has(Opener4P10Gates))).?(TenGates).|(TwelveGates)) ++
         $(UnitsAtEnemyGates, LoseUnitInBattle, GooMeetsGoo, AwakenYogSothoth)
@@ -302,9 +302,9 @@ object OWExpansion extends Expansion {
             // 2026-07-18: Beyond One must also update chaos gate tracking when moving DS chaos gates.
             // Without this, moving a chaos gate leaves it in the old location's chaosGateRegions list,
             // causing the map to show both a chaos gate (at old location) and a normal gate (at new location).
-            if (game.factions.has(DS) && DS.chaosGateRegions.has(o)) {
-                DS.chaosGateRegions = DS.chaosGateRegions.%(c => c != o)
-                DS.chaosGateRegions :+= r
+            if (game.factions.has(DS) && game.chaosGateRegions.has(o)) {
+                game.chaosGateRegions = game.chaosGateRegions.%(c => c != o)
+                game.chaosGateRegions :+= r
             }
             // 2026-05-27 (mirrored from Library 2026-05-11 fix): use
             // `headOption` instead of `.one` here. When OW Beyond One's its
@@ -317,7 +317,7 @@ object OWExpansion extends Expansion {
             // it already, so we no-op. Yog-Sothoth IS a gate (not on a gate)
             // and can't be the `uc` here.
             self.at(o).%(_.uclass == uc).headOption.foreach(_.region = r)
-            val gateType = if (game.factions.has(DS) && DS.chaosGateRegions.has(r)) "Chaos Gate" else "gate"
+            val gateType = if (game.factions.has(DS) && game.chaosGateRegions.has(r)) "Chaos Gate" else "gate"
             self.log("moved", gateType, "with", uc.styled(self), "from", o, "to", r)
 
             // Firstborn Crater: immediately destroy gate if moved to crater region

@@ -72,8 +72,8 @@ class GameEvaluationDS(implicit game : Game) extends GameEvaluation(DS)(game) {
                 case UndirectedEnergy => true |=> 800  -> "undirected energy power engine"
                 case AnimateMatter    =>
                     // Only worth selecting if a safe enemy gate destination exists — else prefer Traitors for ES
-                    val safeEnemyGateReachable = DS.chaosGateRegions.%(cgr =>
-                        cgr.near.%(n => n.enemyGate && !DS.chaosGateRegions.has(n) && !n.foes.goos.active.any && !enemyGooThreat(n)).any
+                    val safeEnemyGateReachable = game.chaosGateRegions.%(cgr =>
+                        cgr.near.%(n => n.enemyGate && !game.chaosGateRegions.has(n) && !n.foes.goos.active.any && !enemyGooThreat(n)).any
                     ).any
                     safeEnemyGateReachable  |=> 500 -> "animate matter safe enemy gate"
                     !safeEnemyGateReachable |=> 100 -> "animate matter no safe target"
@@ -146,7 +146,7 @@ class GameEvaluationDS(implicit game : Game) extends GameEvaluation(DS)(game) {
                 // Retake an abandoned/free gate immediately via Psychosis — beats larva summon and most other actions
                 r.freeGate                                                                                                       |=> 4500 -> "psychosis retake abandoned gate"
                 // Extra urgency: spreading here is the only way to unlock chaos gate placement
-                have(ChaosGateSB) && DS.chaosGateRegions.num < 3 && !hasFreeAcolyteForChaosGate                                 |=> 2500 -> "spread unlocks chaos gate"
+                have(ChaosGateSB) && game.chaosGateRegions.num < 3 && !hasFreeAcolyteForChaosGate                                 |=> 2500 -> "spread unlocks chaos gate"
                 // In turn 1, bias hard toward spreading out over all 6 spots before anything else
                 turn1PsychosisFirst                                                                                              |=> 3000 -> "turn1 psychosis first"
 
@@ -158,9 +158,9 @@ class GameEvaluationDS(implicit game : Game) extends GameEvaluation(DS)(game) {
                 // Cultist at this region is safe to control the gate (no active capturers)
                 r.capturers.%(_.power > 0).none                                |=> 400 -> "cultist safe to control gate"
                 // Prefer isolated placement: not adjacent to any enemy gate keeps the gate safer
-                r.near.%(n => n.enemyGate && !DS.chaosGateRegions.has(n)).none |=> 800 -> "isolated from enemy gates safe placement"
+                r.near.%(n => n.enemyGate && !game.chaosGateRegions.has(n)).none |=> 800 -> "isolated from enemy gates safe placement"
                 // Secondary: adjacent to an enemy gate is good for AnimateMatter setup
-                r.near.%(n => n.enemyGate && !DS.chaosGateRegions.has(n)).any  |=> 300 -> "adjacent to enemy gate for animate"
+                r.near.%(n => n.enemyGate && !game.chaosGateRegions.has(n)).any  |=> 300 -> "adjacent to enemy gate for animate"
                 // Don't place into immediate GOO threat with lone cultist
                 enemyGooThreat(r) && loneCultistIn(r)                           |=> -600 -> "goo threat on lone cultist"
 
@@ -169,7 +169,7 @@ class GameEvaluationDS(implicit game : Game) extends GameEvaluation(DS)(game) {
             // source selection just picks the gate with the best options to move from.
             case AnimateMatterFromAction(_, from) =>
                 // Primary: this gate is adjacent to an enemy gate we can destroy
-                from.near.%(n => n.enemyGate && !DS.chaosGateRegions.has(n)).any |=> 2000 -> "from gate adjacent to enemy gate"
+                from.near.%(n => n.enemyGate && !game.chaosGateRegions.has(n)).any |=> 2000 -> "from gate adjacent to enemy gate"
                 // Defensive: move a gate that has a lone cultist under GOO threat
                 enemyGooThreat(from) && loneCultistIn(from)                        |=> 1500 -> "escape goo threat from here"
 
@@ -192,13 +192,13 @@ class GameEvaluationDS(implicit game : Game) extends GameEvaluation(DS)(game) {
             // After Traitors: DS traded a gate for an Elder Sign — urgently rebuild.
             case ChaosGateSBAction(_) =>
                 val enemyExhausted = others.%(_.power == 0).any
-                DS.chaosGateRegions.num == 0 |=> 7000 -> "place first chaos gate urgent"
-                DS.chaosGateRegions.num == 1 |=> 5000 -> "place second chaos gate"
-                DS.chaosGateRegions.num == 2 |=> 2500 -> "place third chaos gate"
+                game.chaosGateRegions.num == 0 |=> 7000 -> "place first chaos gate urgent"
+                game.chaosGateRegions.num == 1 |=> 5000 -> "place second chaos gate"
+                game.chaosGateRegions.num == 2 |=> 2500 -> "place third chaos gate"
                 // Once-per-turn guarantee: first placement each turn is high priority
-                self.oncePerTurn.has(ChaosGateSB).not && DS.chaosGateRegions.num < 3 |=> 2500 -> "first chaos gate this turn priority"
+                self.oncePerTurn.has(ChaosGateSB).not && game.chaosGateRegions.num < 3 |=> 2500 -> "first chaos gate this turn priority"
                 // Safe window: an enemy is out of power, good time to expand
-                enemyExhausted && DS.chaosGateRegions.num < 3 |=> 800 -> "enemy exhausted safe to place"
+                enemyExhausted && game.chaosGateRegions.num < 3 |=> 800 -> "enemy exhausted safe to place"
                 // Bonus when Consummation can immediately unflip for a second use this turn
                 can(Consummation)                      |=> 600  -> "consummation combo available bonus"
                 // After Traitors, DS traded a chaos gate for an Elder Sign — push to rebuild immediately
@@ -211,7 +211,7 @@ class GameEvaluationDS(implicit game : Game) extends GameEvaluation(DS)(game) {
             // AnimateMatter/Traitors/FiendishGrowth: situational — covered by their own action scores
             case ConsummationAction(_) =>
                 val canUnflip = self.oncePerTurn
-                val hasCGTarget = canUnflip.has(ChaosGateSB) && DS.chaosGateRegions.num < 3 &&
+                val hasCGTarget = canUnflip.has(ChaosGateSB) && game.chaosGateRegions.num < 3 &&
                     areas.nex.%(r => game.gates.has(r).not).%(r => self.at(r).%(_.canControlGate).any).any
                 val hasEnergyTarget = canUnflip.has(UndirectedEnergy) &&
                     self.all(AvatarThesis).any && factionsPresent(self.all(AvatarThesis).head.region) >= 2
@@ -256,7 +256,7 @@ class GameEvaluationDS(implicit game : Game) extends GameEvaluation(DS)(game) {
             // Strongest when the lone cultist is under active GOO threat (escape + ES in one action).
             // Don't use Traitors when all chaos gates have real defenders — the gate is worth keeping.
             case TraitorsAction(_) =>
-                val loneKeeperGates   = DS.chaosGateRegions.%(loneCultistIn)
+                val loneKeeperGates   = game.chaosGateRegions.%(loneCultistIn)
                 val threatenedGates   = loneKeeperGates.%(enemyGooThreat)
                 threatenedGates.any                         |=> 2000 -> "traitors escape goo threat and gain elder sign"
                 loneKeeperGates.any && threatenedGates.none |=>  600 -> "traitors lone cultist elder sign"
@@ -271,14 +271,14 @@ class GameEvaluationDS(implicit game : Game) extends GameEvaluation(DS)(game) {
                 loneCultistIn(r)      |=> 1500 -> "traitors lone cultist gains elder sign"
                 enemyGooThreat(r)    |=> 1000 -> "traitors defensive exit from goo threat"
                 // Combo: another DS chaos gate is adjacent — can immediately reclaim with AnimateMatter
-                can(AnimateMatter) && DS.chaosGateRegions.%(c => c != r && game.board.connected(c).has(r)).any |=> 800 -> "traitors animate matter combo setup"
+                can(AnimateMatter) && game.chaosGateRegions.%(c => c != r && game.board.connected(c).has(r)).any |=> 800 -> "traitors animate matter combo setup"
 
             // ---- TRAITORS: which faction to give the gate to ----
             // Avoid giving a gate to factions near winning — extra power income accelerates their ritual.
             // Exception: if AnimateMatter can immediately reclaim the donated gate, the doom risk evaporates.
             case TraitorsFactionAction(_, r, target, _) =>
                 val animateMatterCombo = can(AnimateMatter) &&
-                    DS.chaosGateRegions.%(c => c != r && game.board.connected(c).has(r)).any
+                    game.chaosGateRegions.%(c => c != r && game.board.connected(c).has(r)).any
                 target.power == 0                                     |=> 2000 -> "traitors enemy no power"
                 target.power == 1                                     |=> 500  -> "traitors enemy low power"
                 loneCultistIn(r)                                       |=> 800  -> "will gain elder sign"
@@ -507,7 +507,7 @@ class GameEvaluationDS(implicit game : Game) extends GameEvaluation(DS)(game) {
                 r.capturers.%(_.power > 0).any         |=> -1000 -> "build gate risky"
                 // Chaos gates cost 1 power vs 3 for regular gates — strongly prefer them whenever available
                 // Use self.has (not self.can) so penalty applies even after ChaosGateSB is flipped this turn
-                self.has(ChaosGateSB) && DS.chaosGateRegions.num < 3 |=> -4000 -> "chaos gate available strongly prefer it"
+                self.has(ChaosGateSB) && game.chaosGateRegions.num < 3 |=> -4000 -> "chaos gate available strongly prefer it"
                 // Don't build a gate in turn 1 while pool still has cultists to Psychosis out
                 turn1PsychosisFirst                    |=> -5000 -> "turn1 psychosis first not gate"
 
@@ -520,7 +520,7 @@ class GameEvaluationDS(implicit game : Game) extends GameEvaluation(DS)(game) {
             // ---- SUMMON LARVAE ----
             // Priority: get one of each type first (satisfies OneLarvaEach + enables all awakenings)
             case SummonAction(_, LarvaThesis, r) =>
-                val threatenedLoneCG = DS.chaosGateRegions.%(cgr => loneCultistIn(cgr) && enemyGooThreat(cgr))
+                val threatenedLoneCG = game.chaosGateRegions.%(cgr => loneCultistIn(cgr) && enemyGooThreat(cgr))
                 need(OneLarvaEach)                                                          |=> 1500 -> "need larva for sb"
                 // Strong bonus when this type is completely missing from map
                 self.all(LarvaThesis).none                                                  |=> 1500 -> "no thesis on map"
@@ -543,7 +543,7 @@ class GameEvaluationDS(implicit game : Game) extends GameEvaluation(DS)(game) {
                 turn1PsychosisFirst                                                         |=> -5000 -> "turn1 psychosis first not larva"
 
             case SummonAction(_, LarvaAntithesis, r) =>
-                val threatenedLoneCG = DS.chaosGateRegions.%(cgr => loneCultistIn(cgr) && enemyGooThreat(cgr))
+                val threatenedLoneCG = game.chaosGateRegions.%(cgr => loneCultistIn(cgr) && enemyGooThreat(cgr))
                 need(OneLarvaEach)                                                          |=> 1500 -> "need larva for sb"
                 self.all(LarvaAntithesis).none                                              |=> 1500 -> "no antithesis on map"
                 self.all(LarvaAntithesis).any && self.all(LarvaThesis).none                 |=> -2000 -> "have antithesis need thesis first"
@@ -553,7 +553,7 @@ class GameEvaluationDS(implicit game : Game) extends GameEvaluation(DS)(game) {
                 threatenedLoneCG.has(r)                                                     |=> 1200 -> "reinforce threatened lone cultist chaos gate"
 
             case SummonAction(_, LarvaSynthesis, r) =>
-                val threatenedLoneCG = DS.chaosGateRegions.%(cgr => loneCultistIn(cgr) && enemyGooThreat(cgr))
+                val threatenedLoneCG = game.chaosGateRegions.%(cgr => loneCultistIn(cgr) && enemyGooThreat(cgr))
                 need(OneLarvaEach)                                                          |=> 1500 -> "need larva for sb"
                 self.all(LarvaSynthesis).none                                               |=> 1500 -> "no synthesis on map"
                 self.all(LarvaSynthesis).any && self.all(LarvaThesis).none                  |=> -2000 -> "have synthesis need thesis first"
@@ -574,15 +574,15 @@ class GameEvaluationDS(implicit game : Game) extends GameEvaluation(DS)(game) {
                 nearCaptureTarget.any                                               |=> 1500 -> "near capture target"
                 // Extra bonus when UndirectedEnergy is available to exploit the same contested area
                 nearCaptureTarget.any && can(UndirectedEnergy) && factionsPresent(r) >= 2 |=> 600 -> "undirected energy synergy at awakening region"
-                can(Consummation) && self.oncePerTurn.has(ChaosGateSB) && DS.chaosGateRegions.num < 3 |=> -4000 -> "consummation gate before thesis"
+                can(Consummation) && self.oncePerTurn.has(ChaosGateSB) && game.chaosGateRegions.num < 3 |=> -4000 -> "consummation gate before thesis"
 
             case AwakenAction(_, AvatarAntithesis, r, _) =>
                 self.gates.num < 2                                        |=> -3000 -> "build 2 gates before awakening"
                 need(AwakenAvatarAntithesis) && !need(AwakenAvatarThesis) |=> 3000 -> "need antithesis"
                 r.allies(LarvaAntithesis).any                             |=> 200  -> "larva antithesis present"
                 // Prefer placing a chaos gate (or Consummation → gate) before awakening
-                have(ChaosGateSB) && self.oncePerTurn.has(ChaosGateSB).not && DS.chaosGateRegions.num < 3 |=> -2000 -> "chaos gate first this turn then antithesis"
-                can(Consummation) && self.oncePerTurn.has(ChaosGateSB) && DS.chaosGateRegions.num < 3     |=> -2000 -> "consummation gate second before antithesis"
+                have(ChaosGateSB) && self.oncePerTurn.has(ChaosGateSB).not && game.chaosGateRegions.num < 3 |=> -2000 -> "chaos gate first this turn then antithesis"
+                can(Consummation) && self.oncePerTurn.has(ChaosGateSB) && game.chaosGateRegions.num < 3     |=> -2000 -> "consummation gate second before antithesis"
                 // Prefer protected regions — Antithesis is expensive to re-awaken
                 r.allies.num >= 2             |=> 600  -> "antithesis with allies"
                 r.ownGate                     |=> 300  -> "antithesis at own gate"
@@ -595,8 +595,8 @@ class GameEvaluationDS(implicit game : Game) extends GameEvaluation(DS)(game) {
                 power >= 14                                                   |=> 500  -> "high power synthesis"
                 power < 8                                                     |=> -2000 -> "too low power for synthesis"
                 // Prefer placing a chaos gate (or Consummation → gate) before awakening
-                have(ChaosGateSB) && self.oncePerTurn.has(ChaosGateSB).not && DS.chaosGateRegions.num < 3 |=> -2000 -> "chaos gate first this turn then synthesis"
-                can(Consummation) && self.oncePerTurn.has(ChaosGateSB) && DS.chaosGateRegions.num < 3     |=> -2000 -> "consummation gate second before synthesis"
+                have(ChaosGateSB) && self.oncePerTurn.has(ChaosGateSB).not && game.chaosGateRegions.num < 3 |=> -2000 -> "chaos gate first this turn then synthesis"
+                can(Consummation) && self.oncePerTurn.has(ChaosGateSB) && game.chaosGateRegions.num < 3     |=> -2000 -> "consummation gate second before synthesis"
                 r.allies(LarvaSynthesis).any                                  |=> 200  -> "larva synthesis present"
                 // Synthesis is the MVP — strongly prefer heavily defended safe regions
                 r.allies.num >= 3             |=> 1200 -> "synthesis big group"

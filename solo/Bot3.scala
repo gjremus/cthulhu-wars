@@ -103,7 +103,7 @@ case class Bot3(faction : Faction) {
             def gate = _gatesSet.contains(r)
             def ownGate = _factionGatesSet.getOrElse(self, Set.empty).contains(r)
             def enemyGate = others.exists(f => _factionGatesSet.getOrElse(f, Set.empty).contains(r))
-            def chaosGate = DS.chaosGateRegions.has(r)
+            def chaosGate = game.chaosGateRegions.has(r)
             def freeGate = gate && !ownGate && !enemyGate
             def controllers : $[UnitFigure] = (ownGate || enemyGate).??(owner.at(r).%(_.canControlGate))
             def owner = game.factions.%(_.gates.has(r)).single.get

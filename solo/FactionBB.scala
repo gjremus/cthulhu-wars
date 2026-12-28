@@ -144,7 +144,7 @@ case object BB extends Faction { f =>
     def style = "bb"
 
     override def abilities = $(Lunacy)
-    override def library = $(Catabolism, Zagazig, Savagery, Predator, Catnapping, Ailurophobia)
+    override def baseLibrary = $(Catabolism, Zagazig, Savagery, Predator, Catnapping, Ailurophobia)
     override def requirements(options : $[GameOption]) =
         $(Pay2ForBB, NoEarthCatsOnMoon, CatInEveryEnemyStart, MarsOrSaturnLost, UranusLost, AwakenBastet)
 

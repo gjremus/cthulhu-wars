@@ -119,7 +119,7 @@ case object TI extends Faction { f =>
     def style = "ti"
 
     override def abilities = $(EternalServitude, Portend, Larvae, UnquenchableThirst, SacramentOfFlesh, BaphometsFury)
-    override def library = $(Scavenge, Eclipse, Infernolatreia, Hellgate, BloodOffering, EntropySiphon)
+    override def baseLibrary = $(Scavenge, Eclipse, Infernolatreia, Hellgate, BloodOffering, EntropySiphon)
     override def requirements(options : $[GameOption]) = $(TIAwakenBaphomet, TISecondDoomPhase, TIPayPowerDoom, TICapturedTwoFactions, TICreateShadow1, TICreateShadow2)
 
     val allUnits =

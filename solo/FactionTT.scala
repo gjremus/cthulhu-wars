@@ -75,9 +75,12 @@ case object TT extends Faction { f =>
     def style = "tt"
 
     override def abilities = $(Sycophancy)
-    override def library = if (TTExpansion.ttActiveLibrary.any) TTExpansion.ttActiveLibrary else
+    override def baseLibrary =
         $(Hierophants, Soulless, TerrorSB, Idolatry, Martyrdom, TabletsOfTheGods,
           DarkRituals, Fulmination, SurpriseSB, Doomsday, Inerrant, OtherworldAlliances)
+
+    override def library(implicit game : Game) : $[Spellbook] =
+        if (game.ttTribePicked) TTExpansion.tribeLibrary(game.ttTribe) else baseLibrary
     override def requirements(options : $[GameOption]) = $(TTSycophancyTrigger, TTEarnElderSign, TTThreeElderSigns, TTRemoveControlledGate, TTGOOKilledInBattle, TTAwakenUbboSathla)
 
     val allUnits =
@@ -324,20 +327,14 @@ case class TTAwakenUbboDoomMainAction(self : Faction) extends OptionFactionActio
 // ============================================================================
 object TTExpansion extends Expansion {
 
-    // Track whether Dark Rituals (Leng) has been flipped this turn
-    var darkRitualsFlipped : Boolean = false
+    // Per-game TT state lives on Game.
 
-    // Track whether Ubbo-Sathla has ever been awakened (Hell's Banquet fires once true, even if Ubbo is off map)
-    var ttUbboEverAwakened : Boolean = false
-
-    // Active 6-book library populated at tribe selection; empty = show all 12 (pre-selection fallback)
-    var ttActiveLibrary : $[Spellbook] = $()
-
-    // Track whether Fulmination has permanently removed Ubbo-Sathla from the game
-    var ttUbboFulminated : Boolean = false
-
-    // Set when Ubbo is killed in battle; cleared and resolved at PostBattlePhase for correct kill count
-    var ttFulminationPending : Boolean = false
+    // 3 shared books + the tribe's 3
+    def tribeLibrary(tribe : TTTribe) : $[Spellbook] = $(Hierophants, Soulless, TerrorSB) ++ (tribe match {
+        case TribeLeng      => $(DarkRituals, Fulmination, SurpriseSB)
+        case TribeSarkomand => $(Doomsday, Inerrant, OtherworldAlliances)
+        case TribeTsang     => $(Idolatry, Martyrdom, TabletsOfTheGods)
+    })
 
     override def triggers()(implicit game : Game) {
         if (game.setup.has(TT)) {
@@ -378,15 +375,10 @@ object TTExpansion extends Expansion {
                   TTChooseTribeAction(TT, TribeSarkomand))
             )
 
-        // TRIBE SELECTION — populates the 6-book active library for the chosen tribe
+        // TRIBE SELECTION — TT.library then follows the chosen tribe
         case TTChooseTribeAction(self, tribe) =>
             game.ttTribe = tribe
-            val tribalBooks : $[Spellbook] = tribe match {
-                case TribeLeng      => $(DarkRituals, Fulmination, SurpriseSB)
-                case TribeSarkomand => $(Doomsday, Inerrant, OtherworldAlliances)
-                case TribeTsang     => $(Idolatry, Martyrdom, TabletsOfTheGods)
-            }
-            ttActiveLibrary = $(Hierophants, Soulless, TerrorSB) ++ tribalBooks
+            game.ttTribePicked = true
             self.log("secretly chose their Tribe")
             SetupFactionsAction
 
@@ -399,7 +391,7 @@ object TTExpansion extends Expansion {
             // shares its region. If Ubbo is off-map (killed/fulminated) there is no figure to suppress.
             val ubboOnMap = f.onMap(UbboSathla)
             val hellsBanquetSuppressed = ubboOnMap.any && ElderThingMindControl.suppresses(ubboOnMap.head)(game)
-            if (ttUbboEverAwakened && !game.ttHellsBanquetDone) {
+            if (game.ttUbboEverAwakened && !game.ttHellsBanquetDone) {
                 if (hellsBanquetSuppressed) {
                     f.log("Hell's Banquet: blocked by", "Elder Thing".styled("nt"))
                     game.ttHellsBanquetDone = true
@@ -480,7 +472,7 @@ object TTExpansion extends Expansion {
                 game.starting.get(e).exists(r => f.at(r, HighPriest).any) &&
                 (e.power >= 2 || e.doom >= 2)
             )
-            if (f.can(DarkRituals) && !darkRitualsFlipped && darkRitualsEligible.any)
+            if (f.can(DarkRituals) && !game.ttDarkRitualsFlipped && darkRitualsEligible.any)
                 + TTDarkRitualsMainAction(f)
 
             // LENG: Surprise! (enemy eliminates Acolyte, replaced by Proto-Shoggoth)
@@ -551,7 +543,7 @@ object TTExpansion extends Expansion {
             self.place(UbboSathla, r)
             self.log("awakened", UbboSathla.styled(TT), "in", r, (cost > 0).??("for " + cost.power))
             self.satisfy(TTAwakenUbboSathla, "Awaken Ubbo-Sathla")
-            ttUbboEverAwakened = true
+            game.ttUbboEverAwakened = true
             // Hell's Banquet timing: when Ubbo is awakened DURING a doom phase (cost 0), Hell's Banquet
             // must NOT fire that same doom phase — it first fires next doom phase. Mark the sentinel done
             // so the re-entered DoomAction below skips the Hell's Banquet roll. The flag is cleared at
@@ -586,7 +578,7 @@ object TTExpansion extends Expansion {
 
         // DARK RITUALS (Leng) — prompt each qualifying enemy in turn order
         case TTDarkRitualsMainAction(self) =>
-            darkRitualsFlipped = true
+            game.ttDarkRitualsFlipped = true
             self.oncePerRound :+= DarkRituals
             self.log(DarkRituals.styled(TT), ": activated (flipped face-down until Doom Phase)")
             val qualifiers = game.factions.but(self).%(e =>
@@ -865,7 +857,7 @@ object TTExpansion extends Expansion {
 
         // DOOM PHASE END: reset Dark Rituals face-up and Hell's Banquet sentinel
         case DoomDoneAction(f) if f == TT =>
-            darkRitualsFlipped = false
+            game.ttDarkRitualsFlipped = false
             f.oncePerRound :-= DarkRituals
             game.ttHellsBanquetDone = false
             UnknownContinue

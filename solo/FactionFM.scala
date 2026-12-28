@@ -55,7 +55,7 @@ case object FM extends Faction { f =>
     def style = "fm"
 
     override def abilities = $(FrenzyingAdze)
-    override def library   = $(CrumblingYawp, HymnOfSuffering, TerrifyingShriek, TendonFlaying, BlueprintsInBlood, MannedBattlements)
+    override def baseLibrary   = $(CrumblingYawp, HymnOfSuffering, TerrifyingShriek, TendonFlaying, BlueprintsInBlood, MannedBattlements)
     override def requirements(options : $[GameOption]) =
         $(CrumblingYawpReq, HymnOfSufferingReq, TerrifyingShriekReq, TendonFlayingReq, BlueprintsInBloodReq, MannedBattlementsReq)
 

@@ -66,7 +66,7 @@ case object SW extends Faction { f =>
     def style = "sw"
 
     override def abilities = $(Kidnap)
-    override def library   = $(FuneralProcession, BottomlessPit, AncientEmetic, ConvertTheFaithless, Starvation, MummiesCurse)
+    override def baseLibrary   = $(FuneralProcession, BottomlessPit, AncientEmetic, ConvertTheFaithless, Starvation, MummiesCurse)
     override def requirements(options : $[GameOption]) =
         $(KidnapReq, BottomlessPitReq, HungerReq2, HungerReq4, NitokrisReq, AwakenSphinxReq)
 

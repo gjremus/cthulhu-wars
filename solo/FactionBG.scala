@@ -51,7 +51,7 @@ case object BG extends Faction { f =>
     }
 
     override def abilities = $(Fertility, Avatar)
-    override def library = $(Frenzy, Ghroth, Necrophagy, RedSign, BloodSacrifice, ThousandYoung)
+    override def baseLibrary = $(Frenzy, Ghroth, Necrophagy, RedSign, BloodSacrifice, ThousandYoung)
     override def requirements(options : $[GameOption]) = $(Spread4, Spread6, Spread8, SpreadSocial, EliminateTwoCultists, AwakenShubNiggurath)
 
     val allUnits =

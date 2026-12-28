@@ -2737,11 +2737,11 @@ object Overlays {
             implicit val gg : Game = g
             val markerSet = DS.needs(AwakenAvatarThesis).not
             u match {
-                case AvatarThesis if markerSet => DS.azathothTrack.toString
-                case AvatarAntithesis if markerSet => (8 - DS.azathothTrack).toString
+                case AvatarThesis if markerSet => g.azathothTrack.toString
+                case AvatarAntithesis if markerSet => (8 - g.azathothTrack).toString
                 case AvatarSynthesis =>
                     val rolled = g.battle.exists(b => b.phase != AzathothCombatDiePhase && b.sides.has(DS) && DS.at(b.arena).exists(_.uclass == AvatarSynthesis))
-                    if (rolled) DS.azathothDieRoll.max(1).toString else "3-8"
+                    if (rolled) g.azathothDieRoll.max(1).toString else "3-8"
                 case _ => "?"
             }
         case _ => "?"

@@ -63,7 +63,7 @@ case object AN extends Faction { f =>
     val extinct = Extinct(f)
 
     override def abilities = $(Dematerialization)
-    override def library = $(Festival, Brainless, Extinction, UnholyGround, Consecration, WorshipServices)
+    override def baseLibrary = $(Festival, Brainless, Extinction, UnholyGround, Consecration, WorshipServices)
     override def requirements(options : $[GameOption]) = $(CathedralAA, CathedralOO, CathedralWW, CathedralNG, GiveWorstMonster, GiveBestMonster)
 
     def cathedralCost(r : Region)(implicit game : Game) : Int = 1 + game.board.connected(r).intersect(game.cathedrals).any.??(2)

@@ -50,7 +50,7 @@ case object SL extends Faction { f =>
     val sorcery = Sorcery(f)
 
     override def abilities = $(DeathFromBelow, Lethargy)
-    override def library = $(Burrow, EnergyNexus, AncientSorcery, CaptureMonster, DemandSacrifice, CursedSlumber)
+    override def baseLibrary = $(Burrow, EnergyNexus, AncientSorcery, CaptureMonster, DemandSacrifice, CursedSlumber)
     override def requirements(options : $[GameOption]) = $(Pay3SomeoneGains3, Pay3EverybodyGains1, Pay3EverybodyLoses1, Roll6DiceInBattle, PerformRitual, AwakenTsathoggua)
 
     val allUnits =

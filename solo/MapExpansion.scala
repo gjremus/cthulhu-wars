@@ -38,7 +38,7 @@ case object LibraryFaction extends NeutralFaction {
     def style = "lb"
 
     override def abilities = $
-    override def library = $
+    override def baseLibrary = $
     override def requirements(options : $[GameOption]) = $
 
     val allUnits = $(TheCustodian, TheLibrarian)
@@ -909,7 +909,7 @@ case object TheWatcherFaction extends NeutralFaction {
     def style = "nt"
 
     override def abilities = $
-    override def library = $
+    override def baseLibrary = $
     override def requirements(options : $[GameOption]) = $
 
     val allUnits = $(TheWatcherUnit)
@@ -976,7 +976,7 @@ case object SlimeMoldFaction extends NeutralFaction {
     def style = "nt"
 
     override def abilities = $
-    override def library = $
+    override def baseLibrary = $
     override def requirements(options : $[GameOption]) = $
 
     val allUnits = $(SlimeMoldMonster)

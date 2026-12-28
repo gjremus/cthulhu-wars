@@ -103,7 +103,7 @@ case object TB extends Faction { f =>
     // (split out from Behemoth's printed text) — offered only BEFORE the main
     // Action is taken, not after (creator request 2026-11-05).
     override def abilities = $(ThousandWrithingMaws, Behemoth, AbyssalCline)
-    override def library   = $(Stalk, Autotomy, Subterrane, Grasp, Ensnare, PsychicShriek)
+    override def baseLibrary   = $(Stalk, Autotomy, Subterrane, Grasp, Ensnare, PsychicShriek)
     override def requirements(options : $[GameOption]) =
         $(OverlayMantleReq, TenTentaclesReq, RemoveGatePlaceChthonianReq, GatesAtGOOsReq, AwakenShuddeMellReq, ShuddeMellInThreeGlyphsReq)
 

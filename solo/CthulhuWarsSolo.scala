@@ -2350,13 +2350,13 @@ object CthulhuWarsSolo {
                     val gateDrawPx = if (tiShadowSideBySide) adjGatePx - sideOffset else adjGatePx
                     val shadowDrawPx = if (tiShadowSideBySide) adjGatePx + sideOffset else adjGatePx
 
-                    if (gated && DS.chaosGateRegions.has(r).not && csWell.not)
+                    if (gated && game.chaosGateRegions.has(r).not && csWell.not)
                         fixed +:= DrawItem(r, null, Gate, Alive, $, gateDrawPx, adjGatePy)
 
-                    if (gated && DS.chaosGateRegions.has(r).not && csWell)
+                    if (gated && game.chaosGateRegions.has(r).not && csWell)
                         fixed +:= DrawItem(r, CS, PrismaticWell, Alive, $, gateDrawPx, adjGatePy)
 
-                    if (DS.chaosGateRegions.has(r))
+                    if (game.chaosGateRegions.has(r))
                         fixed +:= DrawItem(r, DS, ChaosGate, Alive, $, adjGatePx, adjGatePy)
 
                     if (tiShadow)
@@ -3965,7 +3965,7 @@ object CthulhuWarsSolo {
                 }
 
                 if (f == DS && DS.unfulfilled.has(AwakenAvatarThesis).not) {
-                    val track = DS.azathothTrack.toString
+                    val track = game.azathothTrack.toString
                     g.font = "bold 31px \"Bohemian Typewriter\", monospace"
                     g.textAlign = "center"
                     g.textBaseline = "middle"
@@ -4468,7 +4468,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                 RitualTrackOverlay.ritualHistory = displayGame.ritualHistory./(_.style)
                 RitualTrackOverlay.ritualHistoryCeremony = displayGame.ritualHistoryCeremony
                 // Tombstalker (TS): sync pure Death's Head hecatomb ritual markers for RoA track overlay
-                RitualTrackOverlay.tsPureDHMarkerIndices = TSExpansion.pureDHMarkerIndices
+                RitualTrackOverlay.tsPureDHMarkerIndices = game.pureDHMarkerIndices
                 // [2026-04-03] Auto-refresh overlay when ritual data changes
                 if (RitualTrackOverlay.ritualHistory.length != prevHistLen ||
                     RitualTrackOverlay.markerIndex != prevMarker ||

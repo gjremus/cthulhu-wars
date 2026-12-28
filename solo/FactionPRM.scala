@@ -71,7 +71,7 @@ case object PRM extends Faction { f =>
 
     // Make as One is the always-on unique ability.
     override def abilities = $(MakeAsOne)
-    override def library   = $(AtomicUnity, EldritchLove, Osmosis, Protogenesis, SpeakReality, ZealousSpark)
+    override def baseLibrary   = $(AtomicUnity, EldritchLove, Osmosis, Protogenesis, SpeakReality, ZealousSpark)
     override def requirements(options : $[GameOption]) =
         $(Control2LandGatesReq, Pay2DoomFlipSpellbookReq, NoFledglingsInPoolReq, EnemyHas3SpellbooksReq, YcgnaAttackerInBattleReq, AwakenYcgnaReq)
 

@@ -46,7 +46,7 @@ case object GC extends Faction { f =>
     val deep = Deep(f)
 
     override def abilities : $[Spellbook] = $(Immortal, Devour)
-    override def library : $[Spellbook] = $(Devolve, Absorb, Regenerate, Dreams, YhaNthlei, Submerge)
+    override def baseLibrary : $[Spellbook] = $(Devolve, Absorb, Regenerate, Dreams, YhaNthlei, Submerge)
     override def requirements(options : $[GameOption]) = $(FirstDoomPhase, KillDevour1, KillDevour2, AwakenCthulhu, OceanGates, FiveSpellbooks)
 
     val allUnits =

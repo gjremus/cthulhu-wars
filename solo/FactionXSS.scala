@@ -80,7 +80,7 @@ case object XSS extends Faction { f =>
     override def abilities = $(Condensation)
     // Order matches the designer v18 faction-card slot order (sb.rows):
     // Frozen Solid, Torrential Downpour, Tsunami, Katabatic Winds, Static Accumulator, Cloud of Ashes.
-    override def library   = $(FrozenSolid, TorrentialDownpour, Tsunami, KatabaticWinds, StaticAccumulator, CloudOfAshes)
+    override def baseLibrary   = $(FrozenSolid, TorrentialDownpour, Tsunami, KatabaticWinds, StaticAccumulator, CloudOfAshes)
     override def requirements(options : $[GameOption]) =
         $(PetrichorBattlesAloneReq, FourGlyphFootprintReq, SeaGatesReq, LandGatesReq, MonsterMassReq, AwakenPetrichorReq)
 

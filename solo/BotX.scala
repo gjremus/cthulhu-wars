@@ -497,7 +497,7 @@ abstract class GameEvaluation[F <: Faction](val self : F)(implicit game : Game) 
         def noGate = !gate
         def ownGate = _factionGatesSet.getOrElse(self, Set.empty).contains(r)
         def enemyGate = others.exists(f => _factionGatesSet.getOrElse(f, Set.empty).contains(r))
-        def chaosGate = DS.chaosGateRegions.has(r)
+        def chaosGate = game.chaosGateRegions.has(r)
         def freeGate = gate && !ownGate && !enemyGate && !chaosGate
         def controllers = (ownGate || enemyGate).??(owner.at(r).%(_.canControlGate))
         def gateOf(f : Faction) = _factionGatesSet.getOrElse(f, Set.empty).contains(r)

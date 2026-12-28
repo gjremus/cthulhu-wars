@@ -24,7 +24,7 @@ case object DGT extends Faction { f =>
     // spellbooks - they're the DUAL POWER NAMES on the Rider spellbooks (earned together
     // with their Rider). GodsPlague/GodsSword/GodsScale/GodsHand are BACK SIDES that
     // replace the Riders when flipped (via flipSpellbook() helper).
-    override def library   = $(WhiteRider, RedRider, BlackRider, PaleRider, MartyrsCry, CosmicChaos)
+    override def baseLibrary   = $(WhiteRider, RedRider, BlackRider, PaleRider, MartyrsCry, CosmicChaos)
     override def requirements(options : $[GameOption]) =
         $(WhiteRiderReq, RedRiderReq, BlackRiderReq, PaleRiderReq, MartyrsCryReq, CosmicChaosReq)
 

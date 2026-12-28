@@ -45,7 +45,7 @@ case object TS extends Faction { f =>
     def style = "ts"
 
     override def abilities = $(DeathMarch)
-    override def library = $(ElevenRevelations, Oleaginous, GraspingDead, Hecatomb, GreenDecay, Undulate)
+    override def baseLibrary = $(ElevenRevelations, Oleaginous, GraspingDead, Hecatomb, GreenDecay, Undulate)
     override def requirements(options : $[GameOption]) = $(TSAwakenGlaaki, TSTombHerdKilled, TSRollKill, TSRoll3Pains, TSGlaakiBattlesGOO, TSRitualOrEnemyGate)
 
     val allUnits =
@@ -158,28 +158,7 @@ case class GraspingDeadBattleAction(self : Faction, r : Region, f : Faction) ext
 // Tombstalker (TS) EXPANSION OBJECT: manages all TS-specific game state (Death March, Hecatomb,
 // Grasping Dead, Shepherd, Eleven Revelations, Undulate, tomes) and action dispatch
 object TSExpansion extends Expansion {
-    // Sentinel: prevents Shepherd of the Crypt from firing twice in one power-gather phase
-    var shepherdDoneThisGather : Boolean = false
-    // [2026-05-23] When the inline Shepherd dispatch in Game.scala PowerGatherAction
-    // exits via Force(TSShepherdGatherPhaseAction), we lose the `last` faction
-    // arg of PowerGatherAction. Stash it here so when Shepherd completes we can
-    // re-enter PowerGatherAction with the original `last` and let raise-to-half
-    // + triggers + AfterPowerGatherAction run normally. Without this, the
-    // TSShepherdGatherAction with empty-remaining returned UnknownContinue
-    // which produced a MatchError in Game.scala perform — caught by the online
-    // 30-game MNU sim 2026-05-23. The Library build solved this differently
-    // via a RaiseToHalfPowerAction split; this is the minimal MNU mirror.
-    var pgrLastFaction : Faction = null
-    // [2026-04-03] Pure DH hecatomb tracking
-    var pureDHRitualsDone : Int = 0              // count of pure DH rituals performed
-    var pureDHMarkerIndices : $[Int] = $         // ritual marker index at time of each pure DH ritual
-
-    // Regions remaining for Grasping Dead chain (reset after all regions battled)
-    var graspingDeadRemaining : $[Region] = $()
-    // Regions already fought this GD activation (to avoid re-fighting)
-    var graspingDeadFought : $[Region] = $()
-    // Whether a GD activation is currently in progress
-    var graspingDeadActive : Boolean = false
+    // Per-game TS state lives on Game.
 
     override def eliminate(u : UnitFigure)(implicit game : Game) {
         // Death March: increment Death's Head when enemy unit DIES in battle.
@@ -370,8 +349,8 @@ object TSExpansion extends Expansion {
 
             // Track pure-DH ritual for overlay glyph placement
             // Store the ritual marker index at time of ritual — overlay will calculate position
-            TSExpansion.pureDHRitualsDone += 1
-            TSExpansion.pureDHMarkerIndices :+= game.ritualMarker
+            game.pureDHRitualsDone += 1
+            game.pureDHMarkerIndices :+= game.ritualMarker
 
             game.triggers()
             game.showROAT()
@@ -579,17 +558,17 @@ object TSExpansion extends Expansion {
 
         case GraspingDeadPayPowerAction(self) =>
             self.power -= 1
-            TSExpansion.graspingDeadRemaining = areasWithMoon.%(r => self.at(r, TombHerd).any && self.enemies.exists(e => AN.unitsAt(e, r).any))
-            TSExpansion.graspingDeadFought = $()
-            TSExpansion.graspingDeadActive = true
+            game.graspingDeadRemaining = areasWithMoon.%(r => self.at(r, TombHerd).any && self.enemies.exists(e => AN.unitsAt(e, r).any))
+            game.graspingDeadFought = $()
+            game.graspingDeadActive = true
             Force(GraspingDeadChooseRegionAction(self))
 
         case GraspingDeadPayDHAction(self) =>
             game.deathsHead -= 2
             self.log("spent 2 Death's Head for", GraspingDead)
-            TSExpansion.graspingDeadRemaining = areasWithMoon.%(r => self.at(r, TombHerd).any && self.enemies.exists(e => AN.unitsAt(e, r).any))
-            TSExpansion.graspingDeadFought = $()
-            TSExpansion.graspingDeadActive = true
+            game.graspingDeadRemaining = areasWithMoon.%(r => self.at(r, TombHerd).any && self.enemies.exists(e => AN.unitsAt(e, r).any))
+            game.graspingDeadFought = $()
+            game.graspingDeadActive = true
             Force(GraspingDeadChooseRegionAction(self))
 
         case GraspingDeadChooseRegionAction(self) =>
@@ -598,36 +577,36 @@ object TSExpansion extends Expansion {
             // graspingDeadRemaining at pay time). A Tomb-Herd pained into a NEW region
             // mid-action does NOT add a battle there. (Previously new eligible regions
             // were appended here.) Keep only start regions still valid (TombHerd + enemy).
-            val eligible = TSExpansion.graspingDeadRemaining.%(r => self.at(r, TombHerd).any && self.enemies.exists(e => AN.unitsAt(e, r).any))
+            val eligible = game.graspingDeadRemaining.%(r => self.at(r, TombHerd).any && self.enemies.exists(e => AN.unitsAt(e, r).any))
             if (eligible.any) {
-                TSExpansion.graspingDeadRemaining = eligible
+                game.graspingDeadRemaining = eligible
                 val variants = eligible./~(r => self.enemies.%(e => AN.unitsAt(e, r).any)./(f => r -> f))
                 implicit val asking = Asking(self)
                 variants.foreach { case (r, f) => + GraspingDeadBattleAction(self, r, f) }
                 asking
             } else {
-                TSExpansion.graspingDeadRemaining = $()
-                TSExpansion.graspingDeadFought = $()
-                TSExpansion.graspingDeadActive = false
+                game.graspingDeadRemaining = $()
+                game.graspingDeadFought = $()
+                game.graspingDeadActive = false
                 EndAction(self)
             }
 
         case GraspingDeadBattleAction(self, r, f) =>
             if (self.at(r, TombHerd).none) {
-                TSExpansion.graspingDeadRemaining = TSExpansion.graspingDeadRemaining.but(r)
-                TSExpansion.graspingDeadFought :+= r
+                game.graspingDeadRemaining = game.graspingDeadRemaining.but(r)
+                game.graspingDeadFought :+= r
                 Force(GraspingDeadChooseRegionAction(self))
             } else {
                 self.log("Grasping Dead: battle with", self.at(r, TombHerd).num, TombHerd.styled(TS), "in", r)
-                TSExpansion.graspingDeadRemaining = TSExpansion.graspingDeadRemaining.but(r)
-                TSExpansion.graspingDeadFought :+= r
+                game.graspingDeadRemaining = game.graspingDeadRemaining.but(r)
+                game.graspingDeadFought :+= r
                 if (game.factions.has(FB))
                     game.fbPowerAtBattleStart = FB.power
                 game.queue = $(new Battle(r, self, f, |(GraspingDead))) ++ game.queue
                 ProceedBattlesAction
             }
 
-        case AfterAction(self) if self == TS && TSExpansion.graspingDeadActive =>
+        case AfterAction(self) if self == TS && game.graspingDeadActive =>
             // GD chain still active — re-check the START regions for more battles.
             Force(GraspingDeadChooseRegionAction(self))
 

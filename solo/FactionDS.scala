@@ -151,8 +151,8 @@ object DSExpansion extends Expansion {
         f.satisfyIf(AbandonedGateGP, "Abandoned gate in Gather Power",
             game.gatherPowerPhase && game.abandonedGates.any)
         if (game.gatherPowerPhase) {
-            DS.chaosGateRegions.%(r => game.abandonedGates.has(r)).distinct.foreach { r =>
-                DS.chaosGateRegions = DS.chaosGateRegions.%(c => c != r)
+            game.chaosGateRegions.%(r => game.abandonedGates.has(r)).distinct.foreach { r =>
+                game.chaosGateRegions = game.chaosGateRegions.%(c => c != r)
                 DS.log("Chaos Gate in", r, "became a normal gate")
             }
         }
@@ -233,15 +233,15 @@ object DSExpansion extends Expansion {
 
             game.independents(f)
 
-            if (f.can(ChaosGateSB) && DS.chaosGateRegions.num < 3 && areas.nex.%(r => game.gates.has(r).not && /* DS.at(r).%(_.canControlGate).any && */ f.affords(1)(r)).any)
+            if (f.can(ChaosGateSB) && game.chaosGateRegions.num < 3 && areas.nex.%(r => game.gates.has(r).not && /* DS.at(r).%(_.canControlGate).any && */ f.affords(1)(r)).any)
                 + ChaosGateSBAction(f)
 
-            if (f.can(AnimateMatter) && DS.chaosGateRegions.any) {
+            if (f.can(AnimateMatter) && game.chaosGateRegions.any) {
                 val allStarts = game.factions.%(fac => fac != f && game.starting.contains(fac))./(fac => game.starting(fac))
-                val validGates = DS.chaosGateRegions.distinct.%(cgr =>
+                val validGates = game.chaosGateRegions.distinct.%(cgr =>
                     DS.gates.has(cgr) &&
                     DS.at(cgr).%(_.onGate).any &&
-                    game.board.connected(cgr).%(r => allStarts.has(r).not).%(r => DS.chaosGateRegions.%(c => c != cgr).has(r).not).%(r => f.affords(1)(r)).any
+                    game.board.connected(cgr).%(r => allStarts.has(r).not).%(r => game.chaosGateRegions.%(c => c != cgr).has(r).not).%(r => f.affords(1)(r)).any
                 )
                 if (validGates.any)
                     + AnimateMatterAction(f)
@@ -263,7 +263,7 @@ object DSExpansion extends Expansion {
             if (f.can(FiendishGrowth) && f.all(AvatarAntithesis).any && (f.pool.monsters ++ f.pool.acolytes).any && f.affords(1)(f.all(AvatarAntithesis).head.region))
                 + FiendishGrowthAction(f)
 
-            if (f.can(Traitors) && DS.chaosGateRegions.%(r => DS.gates.has(r) && f.affords(1)(r)).any && f.enemies.%(_.pool.cultists.any).any)
+            if (f.can(Traitors) && game.chaosGateRegions.%(r => DS.gates.has(r) && f.affords(1)(r)).any && f.enemies.%(_.pool.cultists.any).any)
                 + TraitorsAction(f)
 
             // Alternate spellbook: Omnipotence (Action Cost 1) — move Avatars
@@ -293,7 +293,7 @@ object DSExpansion extends Expansion {
             Ask(self).list(options)
 
         case DSAvatarThesisCostAction(self, r, track) =>
-            DS.azathothTrack = track
+            game.azathothTrack = track
             self.power -= track
             self.payTax(r)
             val larvaOpt = self.at(r)(LarvaThesis).starting
@@ -405,14 +405,14 @@ object DSExpansion extends Expansion {
         // AZATHOTH COMBAT DIE (rolled fresh each battle Avatar Synthesis participates in)
         case AzathothCombatDieRollAction(self, roll) =>
             val x = roll + 2
-            DS.azathothDieRoll = x
+            game.azathothDieRoll = x
             self.log(AvatarSynthesis.styled(self), "rolled the Azathoth die", "[" + x.styled("doom") + "]", "— combat strength", x.max(1).str)
             game.battle.get.jump(BattleStart)
 
         // AZATHOTH SYNTHESIS AWAKENING
         case AzathothSynthesisRollAction(self, roll) =>
             val x = roll + 2
-            DS.azathothDieRoll = x
+            game.azathothDieRoll = x
             val demand = if (game.factions.num <= 3) (x + 1) / 2 else x
             self.log("rolled the Azathoth die", "[" + x.styled("doom") + "]")
             if (demand != x)
@@ -505,9 +505,9 @@ object DSExpansion extends Expansion {
             if (self.pool.%(_.uclass == Acolyte).none)
                 EndAction(self)
             else {
-                if (!DS.startingDecided) {
+                if (!game.dsStartingDecided) {
                     game.starting = game.starting + (DS -> r)
-                    DS.startingDecided = true
+                    game.dsStartingDecided = true
                     self.log("places its starting region glyph in", r)
                 }
                 self.payTax(r)
@@ -531,7 +531,7 @@ object DSExpansion extends Expansion {
             self.power -= 1
             self.payTax(r)
             game.gates :+= r
-            DS.chaosGateRegions :+= r
+            game.chaosGateRegions :+= r
             self.oncePerTurn :+= ChaosGateSB
             self.log("placed", ChaosGate.styled(self), "in", r)
             EndAction(self)
@@ -539,14 +539,14 @@ object DSExpansion extends Expansion {
         // ANIMATE MATTER
         case AnimateMatterAction(self) =>
             val allStarts = game.factions.%(fac => fac != self && game.starting.contains(fac))./(fac => game.starting(fac))
-            val validGates = DS.chaosGateRegions.distinct.%(cgr =>
+            val validGates = game.chaosGateRegions.distinct.%(cgr =>
                 DS.gates.has(cgr) &&
                 DS.at(cgr).%(_.onGate).any &&
-                game.board.connected(cgr).%(r => allStarts.has(r).not).%(r => DS.chaosGateRegions.%(c => c != cgr).has(r).not).%(r => self.affords(1)(r)).any
+                game.board.connected(cgr).%(r => allStarts.has(r).not).%(r => game.chaosGateRegions.%(c => c != cgr).has(r).not).%(r => self.affords(1)(r)).any
             )
             if (validGates.num == 1) {
                 val cgr = validGates.head
-                val otherChaosGates = DS.chaosGateRegions.%(r => r != cgr)
+                val otherChaosGates = game.chaosGateRegions.%(r => r != cgr)
                 val dests = game.board.connected(cgr).%(r => allStarts.has(r).not).%(r => otherChaosGates.has(r).not).%(r => self.affords(1)(r))
                 Ask(self).list(dests./(r => AnimateMatterMoveAction(self, cgr, r))).cancel
             } else {
@@ -555,7 +555,7 @@ object DSExpansion extends Expansion {
 
         case AnimateMatterFromAction(self, from) =>
             val allStarts = game.factions.%(fac => fac != self && game.starting.contains(fac))./(fac => game.starting(fac))
-            val otherChaosGates = DS.chaosGateRegions.%(r => r != from)
+            val otherChaosGates = game.chaosGateRegions.%(r => r != from)
             val dests = game.board.connected(from).%(r => allStarts.has(r).not).%(r => otherChaosGates.has(r).not).%(r => self.affords(1)(r))
             Ask(self).list(dests./(r => AnimateMatterMoveAction(self, from, r))).cancel
 
@@ -567,7 +567,7 @@ object DSExpansion extends Expansion {
             keeper.foreach { u => u.onGate = false; u.region = to }
 
             // Remove chaos gate from old area (filter removes all occurrences, not just first)
-            DS.chaosGateRegions = DS.chaosGateRegions.%(r => r != from)
+            game.chaosGateRegions = game.chaosGateRegions.%(r => r != from)
             game.gates = game.gates.%(r => r != from)
             DS.gates = DS.gates.%(r => r != from)
 
@@ -581,7 +581,7 @@ object DSExpansion extends Expansion {
             }
 
             // Assign chaos gate to the new area
-            DS.chaosGateRegions :+= to
+            game.chaosGateRegions :+= to
             DS.gates :+= to
             keeper.foreach(_.onGate = true)
 
@@ -658,7 +658,7 @@ object DSExpansion extends Expansion {
 
         // TRAITORS!
         case TraitorsAction(self) =>
-            val valid = DS.chaosGateRegions.%(r => DS.gates.has(r) && self.affords(1)(r))
+            val valid = game.chaosGateRegions.%(r => DS.gates.has(r) && self.affords(1)(r))
             Ask(self).list(valid./(r => TraitorsChaosGateAction(self, r))).cancel
 
         case TraitorsChaosGateAction(self, r) =>
@@ -670,7 +670,7 @@ object DSExpansion extends Expansion {
             self.payTax(r)
             val acolyte = self.at(r).one(Acolyte)
             game.eliminate(acolyte)
-            DS.chaosGateRegions = DS.chaosGateRegions.%(c => c != r)
+            game.chaosGateRegions = game.chaosGateRegions.%(c => c != r)
             DS.gates = DS.gates.%(c => c != r)
             target.place(uc, r)
             game.checkGatesGained(target)
@@ -692,9 +692,9 @@ object DSExpansion extends Expansion {
 
         // RECRUIT — first acolyte placed via Recruit also defines DS's start area
         case RecruitAction(self : DS.type, Acolyte, r) =>
-            if (!DS.startingDecided) {
+            if (!game.dsStartingDecided) {
                 game.starting = game.starting + (DS -> r)
-                DS.startingDecided = true
+                game.dsStartingDecided = true
                 self.log("places its starting region glyph in", r)
             }
             UnknownContinue
@@ -822,24 +822,19 @@ case object DS extends Faction { f =>
     def short = "DS"
     def style = "ds"
 
-    var azathothTrack : Int = 0
-    var azathothDieRoll : Int = 0
-    var chaosGateRegions : $[Region] = $
-
     // Alternate Spellbooks V2 amounts, from the Azathoth marker (halves rounded up)
-    def directedEnergyPower : Int = (azathothTrack.max(0) + 1) / 2
-    def fiendishSpawnCount : Int = ((8 - azathothTrack).max(0) + 1) / 2
+    def directedEnergyPower(implicit game : Game) : Int = (game.azathothTrack.max(0) + 1) / 2
+    def fiendishSpawnCount(implicit game : Game) : Int = ((8 - game.azathothTrack).max(0) + 1) / 2
     // Fiendish Spawn may place any Monster or Acolyte from the pool (incl. neutral Monsters DS owns)
     def fiendishSpawnPool(self : Faction)(implicit game : Game) : $[UnitFigure] =
         self.pool.%(u => u.uclass.utype == Monster || u.uclass == Acolyte)
     // Omnipotence destinations: every Area adjacent to one of DS's Chaos Gates. A Chaos Gate's
     // own Area only qualifies when it is adjacent to another Chaos Gate.
     def omnipotenceAreas(implicit game : Game) : $[Region] =
-        chaosGateRegions.distinct.%(r => game.gates.has(r))./~(r => game.board.connected(r)).distinct
-    var startingDecided : Boolean = false
+        game.chaosGateRegions.distinct.%(r => game.gates.has(r))./~(r => game.board.connected(r)).distinct
 
     override def abilities = $(Psychosis, CosmicRuler)
-    override def library = $(AnimateMatter, ChaosGateSB, Consummation, FiendishGrowth, Traitors, UndirectedEnergy)
+    override def baseLibrary = $(AnimateMatter, ChaosGateSB, Consummation, FiendishGrowth, Traitors, UndirectedEnergy)
     override def requirements(options : $[GameOption]) = $(OneLarvaEach, AbandonedGateGP, PowerDoomOffer, AwakenAvatarThesis, AwakenAvatarAntithesis, AwakenAvatarSynthesis)
 
     val allUnits =
@@ -860,7 +855,7 @@ case object DS extends Faction { f =>
 
         // AvatarAntithesis: requires AvatarThesis already awakened; costs 8 - azathothTrack
         case AvatarAntithesis =>
-            (f.needs(AwakenAvatarThesis).not && f.at(r, LarvaAntithesis).any).?((8 - azathothTrack).max(0))
+            (f.needs(AwakenAvatarThesis).not && f.at(r, LarvaAntithesis).any).?((8 - game.azathothTrack).max(0))
 
         // AvatarSynthesis: requires both prior awakenings; costs 8
         case AvatarSynthesis =>
@@ -873,8 +868,8 @@ case object DS extends Faction { f =>
         units.count(_.uclass == LarvaThesis)     * (f.all(AvatarThesis).any.?(2).|(0)) +
         units.count(_.uclass == LarvaAntithesis) * (f.all(AvatarAntithesis).any.?(2).|(0)) +
         units.count(_.uclass == LarvaSynthesis)  * (f.all(AvatarSynthesis).any.?(2).|(0)) +
-        units.count(_.uclass == AvatarThesis)    * azathothTrack +
-        units.count(_.uclass == AvatarAntithesis) * (8 - azathothTrack) +
-        units.count(_.uclass == AvatarSynthesis)  * azathothDieRoll.max(1) +
+        units.count(_.uclass == AvatarThesis)    * game.azathothTrack +
+        units.count(_.uclass == AvatarAntithesis) * (8 - game.azathothTrack) +
+        units.count(_.uclass == AvatarSynthesis)  * game.azathothDieRoll.max(1) +
         neutralStrength(units.%(_.uclass != AvatarSynthesis), opponent)
 }

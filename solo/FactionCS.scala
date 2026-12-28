@@ -89,7 +89,7 @@ case object CS extends Faction { f =>
     // (undo replay), same pattern as `game.fbCraters`.
 
     override def abilities = $(ChromaticPerversion, CorruptedRending)
-    override def library = $(Insanity, VermiculiteHypertrophy, CosmicLandfall, SpectralCollapse, EffulgentSacrifice, CoreExposure)
+    override def baseLibrary = $(Insanity, VermiculiteHypertrophy, CosmicLandfall, SpectralCollapse, EffulgentSacrifice, CoreExposure)
     override def requirements(options : $[GameOption]) = $(CSMeteoriteInEnemyStart, CSPrismaticWellExists, CSGlobuleEliminated, CSSacrificeGlobule, CSEnemyControlsExcrescence, CSAwakenTulzscha)
 
     val allUnits =
@@ -289,7 +289,7 @@ object CSExpansion extends Expansion {
             // Moon) sharing a region with a Globule becomes a Prismatic Well, keeping its
             // current controller. Chaos Gates (DS) never convert.
             game.gates.foreach { r =>
-                if (game.csPrismaticWellRegions.has(r).not && DS.chaosGateRegions.has(r).not && globuleIn(r) && game.csPrismaticWellRegions.num < CSValues.PrismaticWell_count) {
+                if (game.csPrismaticWellRegions.has(r).not && game.chaosGateRegions.has(r).not && globuleIn(r) && game.csPrismaticWellRegions.num < CSValues.PrismaticWell_count) {
                     game.csPrismaticWellRegions :+= r
                     CS.log("Gate in", r, "became a", "Prismatic Well".styled(CS))
                 }
