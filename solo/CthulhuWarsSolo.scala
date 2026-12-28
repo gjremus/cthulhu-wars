@@ -5658,12 +5658,80 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
             }
         }
 
+        def currentMap(setup : Setup) : MapFamily = setup.options.of[MapOption].lastOption./(MapChoice.family).|(MapChoice.Earth)
+
+        def setMap(setup : Setup, o : MapOption) {
+            setup.options = setup.options.notOf[MapOption] :+ o
+
+            if (currentMap(setup) != MapChoice.Primeval)
+                setup.options = setup.options.but(PrimevalNoGlaciers)
+        }
+
+        // Two drop-downs: the map, then its board configuration.
+        def mapMenuRows(setup : Setup) : $[(String, String)] = {
+            val f = currentMap(setup)
+            val c = setup.options.of[MapOption].lastOption./(MapChoice.config).|(0)
+
+            def select(id : String, l : $[String], n : Int) =
+                "<select id='" + id + "' class='map-select' onclick='event.stopPropagation()'>" + l.zipWithIndex./{ case (t, i) => "<option value='" + i + "'" + (i == n).??(" selected") + ">" + t + "</option>" }.mkString("") + "</select>"
+
+            $("Map" -> ("Map " + select("map-family", MapChoice.families./(_.name), MapChoice.families.indexOf(f)))) ++
+            $("Map" -> ("Map config " + select("map-config", MapChoice.labels, c)))
+        }
+
+        // Call after askM has put the rows on the page.
+        def wireMapMenu(setup : Setup, refresh : () => Unit) {
+            def wire(id : String)(pick : Int => MapOption) {
+                val e = dom.document.getElementById(id).asInstanceOf[html.Select]
+
+                if (e != null)
+                    e.onchange = _ => {
+                        setMap(setup, pick(e.selectedIndex))
+                        scrollTop = actionDiv.scrollTop
+                        refresh()
+                    }
+            }
+
+            wire("map-family")(i => MapChoice.default(MapChoice.families(i), setup.seating))
+            wire("map-config")(i => currentMap(setup).options(i))
+        }
+
+        def showMapPreview(setup : Setup) {
+            val mapDiv = getElem("map-small")
+            setup.options.of[MapOption].lastOption.foreach { opt =>
+                val isHorizontal = dom.window.innerWidth > dom.window.innerHeight
+                val assetId = MapChoice.asset(opt) + (MapChoice.family(opt).flat && isHorizontal).??("-h")
+                val img = getAsset(assetId)
+                mapDiv.innerHTML = ""
+                val canvas = dom.document.createElement("canvas").asInstanceOf[html.Canvas]
+                canvas.style.width = "100%"
+                canvas.style.height = "100%"
+                mapDiv.appendChild(canvas)
+                val w = mapDiv.clientWidth
+                val h = mapDiv.clientHeight
+                if (w > 0 && h > 0) {
+                    canvas.width = w
+                    canvas.height = h
+                    val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
+                    val scaleX = w.toDouble / img.width
+                    val scaleY = h.toDouble / img.height
+                    val scale = math.min(scaleX, scaleY)
+                    val dw = (img.width * scale).toInt
+                    val dh = (img.height * scale).toInt
+                    val dx = (w - dw) / 2
+                    val dy = (h - dh) / 2
+                    g.drawImage(img, dx, dy, dw, dh)
+                }
+            }
+        }
+
         def startOnlineSetup(factions : $[Faction], bbAlt : Boolean = false, anAlt : Boolean = false) {
             val all = allSeatings(factions)
 
             val seatings = all.%(s => all.indexOf(s) <= all.indexOf(s.take(1) ++ s.drop(1).reverse))
 
             val setup = new Setup(seatings(0), Human)
+            setMap(setup, MapChoice.default(MapChoice.Earth, factions))
 
             // 2026-05-21: online-only option defaults — GateDiplomacy + AsyncActions
             // always on; Opener4P10Gates on when OW is in a 4-player game;
@@ -5687,57 +5755,8 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
             pendingRandomNeutrals.foreach(_(setup))
             pendingRandomNeutrals = None
 
-            def showMapPreview() {
-                val mapDiv = getElem("map-small")
-                setup.options.of[MapOption].lastOption.foreach { opt =>
-                    val imgId = opt match {
-                        case MapEarth33 => "earth33"
-                        case MapEarth35 => "earth35"
-                        case MapEarth53 => "earth53"
-                        case MapEarth55 => "earth55"
-                        case MapLibrary33 => "library3"
-                        case MapLibrary35 => "library35"
-                        case MapLibrary53 => "library53"
-                        case MapLibrary55 => "library5"
-                        case MapYuggoth3 => "yuggoth3"
-                        case MapYuggoth35 => "yuggoth35"
-                        case MapYuggoth53 => "yuggoth53"
-                        case MapYuggoth5 => "yuggoth5"
-                        case MapPrim33 => "prim33"
-                        case MapPrim35 => "prim35"
-                        case MapPrim53 => "prim53"
-                        case MapPrim55 => "prim55"
-                    }
-                    val isHorizontal = dom.window.innerWidth > dom.window.innerHeight
-                    val isLibrary = opt == MapLibrary33 || opt == MapLibrary35 || opt == MapLibrary53 || opt == MapLibrary55
-                    val isYuggoth = opt == MapYuggoth3 || opt == MapYuggoth35 || opt == MapYuggoth53 || opt == MapYuggoth5
-                    val assetId = if (isLibrary && isHorizontal) imgId + "-h" else imgId
-                    val img = getAsset(assetId)
-                    mapDiv.innerHTML = ""
-                    val canvas = dom.document.createElement("canvas").asInstanceOf[html.Canvas]
-                    canvas.style.width = "100%"
-                    canvas.style.height = "100%"
-                    mapDiv.appendChild(canvas)
-                    val w = mapDiv.clientWidth
-                    val h = mapDiv.clientHeight
-                    if (w > 0 && h > 0) {
-                        canvas.width = w
-                        canvas.height = h
-                        val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
-                        val scaleX = w.toDouble / img.width
-                        val scaleY = h.toDouble / img.height
-                        val scale = math.min(scaleX, scaleY)
-                        val dw = (img.width * scale).toInt
-                        val dh = (img.height * scale).toInt
-                        val dx = (w - dw) / 2
-                        val dy = (h - dh) / 2
-                        g.drawImage(img, dx, dy, dw, dh)
-                    }
-                }
-            }
-
             def setupQuestions() {
-                showMapPreview()
+                showMapPreview(setup)
 
                 askM($,
                     factions.map(f => "Factions" -> ("" + f + " (" + setup.difficulty(f).elem + ")")) ++
@@ -5825,9 +5844,9 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         .$("Variants" -> ("" + AN + " Alternate Spellbooks (" + setup.get(ANAlternateSpellbooks).?("yes").|("no").hl + ") <span class='pointer' onclick='event.stopPropagation(); onExternalClick(\"ANAlternateSpellbooks\")'>?</span>")) ++
                     (factions.has(TI))
                         .$("Variants" -> ("" + TI + " No Fiend at Setup without High Priests (" + setup.get(TINoFiendWithoutHighPriests).?("yes").|("no").hl + ") <span class='pointer' onclick='event.stopPropagation(); onExternalClick(\"TINoFiendWithoutHighPriests\")'>?</span>")) ++
-                    (setup.options.of[MapOption].lastOption.exists(o => $(MapPrim33, MapPrim35, MapPrim53, MapPrim55).exists(_ == o)))
+                    ((currentMap(setup) == MapChoice.Primeval))
                         .$("Variants" -> ("Glaciers (" + setup.get(PrimevalNoGlaciers).?("no").|("yes").hl + ")")) ++
-                    $("Map" -> ("Map Configuration (" + setup.options.of[MapOption].lastOption.?(_.toString.hl) + ")")) ++
+                    mapMenuRows(setup) ++
                     $("Done" -> "Start game".styled("power")),
                     nn => {
                         var n = nn
@@ -6036,7 +6055,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                                 setupQuestions()
                             }
                         }
-                        if (setup.options.of[MapOption].lastOption.exists(o => $(MapPrim33, MapPrim35, MapPrim53, MapPrim55).exists(_ == o))) {
+                        if ((currentMap(setup) == MapChoice.Primeval)) {
                             n -= 1
                             if (n == 0) {
                                 setup.toggle(PrimevalNoGlaciers)
@@ -6045,8 +6064,12 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         }
                         n -= 1
                         if (n == 0) {
-                            val all = $(MapEarth33, MapEarth35, MapEarth53, MapEarth55, MapLibrary33, MapLibrary35, MapLibrary53, MapLibrary55, MapYuggoth3, MapYuggoth35, MapYuggoth53, MapYuggoth5, MapPrim33, MapPrim35, MapPrim53, MapPrim55)
-                            setup.options = setup.options.notOf[MapOption] :+ (all.dropWhile(setup.options.of[MapOption].lastOption.has(_).not).drop(1) ++ all).first
+                            // Map row (the drop-down itself is wired in wireMapMenu)
+                            setupQuestions()
+                        }
+                        n -= 1
+                        if (n == 0) {
+                            // Map config row
                             setupQuestions()
                         }
                         n -= 1
@@ -6070,6 +6093,8 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         }
                     }
                 )
+
+                wireMapMenu(setup, () => setupQuestions())
             }
 
             setupQuestions()
@@ -6082,6 +6107,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
             val seatings = all.%(s => all.indexOf(s) <= all.indexOf(s.take(1) ++ s.drop(1).reverse))
 
             val setup = new Setup(seatings(0), Human)
+            setMap(setup, MapChoice.default(MapChoice.Earth, factions))
             // [2026-06-02] §3.13.3: alt-faction picker can pre-select the BB
             // homebrew variant. When that picker entry was chosen, the option
             // is auto-set on the new setup. The user can still toggle it later
@@ -6096,57 +6122,8 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
             pendingRandomNeutrals.foreach(_(setup))
             pendingRandomNeutrals = None
 
-            def showMapPreview() {
-                val mapDiv = getElem("map-small")
-                setup.options.of[MapOption].lastOption.foreach { opt =>
-                    val imgId = opt match {
-                        case MapEarth33 => "earth33"
-                        case MapEarth35 => "earth35"
-                        case MapEarth53 => "earth53"
-                        case MapEarth55 => "earth55"
-                        case MapLibrary33 => "library3"
-                        case MapLibrary35 => "library35"
-                        case MapLibrary53 => "library53"
-                        case MapLibrary55 => "library5"
-                        case MapYuggoth3 => "yuggoth3"
-                        case MapYuggoth35 => "yuggoth35"
-                        case MapYuggoth53 => "yuggoth53"
-                        case MapYuggoth5 => "yuggoth5"
-                        case MapPrim33 => "prim33"
-                        case MapPrim35 => "prim35"
-                        case MapPrim53 => "prim53"
-                        case MapPrim55 => "prim55"
-                    }
-                    val isHorizontal = dom.window.innerWidth > dom.window.innerHeight
-                    val isLibrary = opt == MapLibrary33 || opt == MapLibrary35 || opt == MapLibrary53 || opt == MapLibrary55
-                    val isYuggoth = opt == MapYuggoth3 || opt == MapYuggoth35 || opt == MapYuggoth53 || opt == MapYuggoth5
-                    val assetId = if (isLibrary && isHorizontal) imgId + "-h" else imgId
-                    val img = getAsset(assetId)
-                    mapDiv.innerHTML = ""
-                    val canvas = dom.document.createElement("canvas").asInstanceOf[html.Canvas]
-                    canvas.style.width = "100%"
-                    canvas.style.height = "100%"
-                    mapDiv.appendChild(canvas)
-                    val w = mapDiv.clientWidth
-                    val h = mapDiv.clientHeight
-                    if (w > 0 && h > 0) {
-                        canvas.width = w
-                        canvas.height = h
-                        val g = canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]
-                        val scaleX = w.toDouble / img.width
-                        val scaleY = h.toDouble / img.height
-                        val scale = math.min(scaleX, scaleY)
-                        val dw = (img.width * scale).toInt
-                        val dh = (img.height * scale).toInt
-                        val dx = (w - dw) / 2
-                        val dy = (h - dh) / 2
-                        g.drawImage(img, dx, dy, dw, dh)
-                    }
-                }
-            }
-
             def setupQuestions() {
-                showMapPreview()
+                showMapPreview(setup)
 
                 askM($,
                     factions.map(f => "Factions" -> ("" + f + " (" + setup.difficulty(f).elem + ")")) ++
@@ -6234,9 +6211,9 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         .$("Variants" -> ("" + AN + " Alternate Spellbooks (" + setup.get(ANAlternateSpellbooks).?("yes").|("no").hl + ") <span class='pointer' onclick='event.stopPropagation(); onExternalClick(\"ANAlternateSpellbooks\")'>?</span>")) ++
                     (factions.has(TI))
                         .$("Variants" -> ("" + TI + " No Fiend at Setup without High Priests (" + setup.get(TINoFiendWithoutHighPriests).?("yes").|("no").hl + ") <span class='pointer' onclick='event.stopPropagation(); onExternalClick(\"TINoFiendWithoutHighPriests\")'>?</span>")) ++
-                    (setup.options.of[MapOption].lastOption.exists(o => $(MapPrim33, MapPrim35, MapPrim53, MapPrim55).exists(_ == o)))
+                    ((currentMap(setup) == MapChoice.Primeval))
                         .$("Variants" -> ("Glaciers (" + setup.get(PrimevalNoGlaciers).?("no").|("yes").hl + ")")) ++
-                    $("Map" -> ("Map Configuration (" + setup.options.of[MapOption].lastOption.?(_.toString.hl) + ")")) ++
+                    mapMenuRows(setup) ++
                     $("Options" -> ("Dice rolls (" + setup.dice.?("auto").|("manual").hl + ")")) ++
                     $("Options" -> ("Elder Signs (" + setup.es.?("auto").|("manual").hl + ")")) ++
                     $("Options" -> ("Forced moves (" + setup.confirm.?("confirm").|("perform").hl + ")")) ++
@@ -6448,7 +6425,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                                 setupQuestions()
                             }
                         }
-                        if (setup.options.of[MapOption].lastOption.exists(o => $(MapPrim33, MapPrim35, MapPrim53, MapPrim55).exists(_ == o))) {
+                        if ((currentMap(setup) == MapChoice.Primeval)) {
                             n -= 1
                             if (n == 0) {
                                 setup.toggle(PrimevalNoGlaciers)
@@ -6457,8 +6434,12 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         }
                         n -= 1
                         if (n == 0) {
-                            val all = $(MapEarth33, MapEarth35, MapEarth53, MapEarth55, MapLibrary33, MapLibrary35, MapLibrary53, MapLibrary55, MapYuggoth3, MapYuggoth35, MapYuggoth53, MapYuggoth5, MapPrim33, MapPrim35, MapPrim53, MapPrim55)
-                            setup.options = setup.options.notOf[MapOption] :+ (all.dropWhile(setup.options.of[MapOption].lastOption.has(_).not).drop(1) ++ all).first
+                            // Map row (the drop-down itself is wired in wireMapMenu)
+                            setupQuestions()
+                        }
+                        n -= 1
+                        if (n == 0) {
+                            // Map config row
                             setupQuestions()
                         }
                         n -= 1
@@ -6490,6 +6471,8 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         }
                     }
                 )
+
+                wireMapMenu(setup, () => setupQuestions())
             }
 
             setupQuestions()
