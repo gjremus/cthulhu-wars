@@ -1324,6 +1324,11 @@ object Yuggoth3 extends Board {
         case XSS => $()
         case TB => $()
         case TI => $()
+        case FM => regions.%(r => r.glyph == GlyphWW || r.glyph == GlyphOO)
+        case PRM => regions.%(_.glyph == Ocean)
+        case SW => regions.%(_.glyph != Ocean)
+        case DGT => regions
+        case TRB => { val ng = regions.%(r => r.glyph == NoGlyph || r.glyph == Ocean); if (ng.any) ng else regions }
     }
 
     def gateXYO(r : Region) : (Int, Int) = r match {
@@ -1435,6 +1440,11 @@ object Yuggoth4a extends Board {
         case XSS => $()
         case TB => $()
         case TI => $()
+        case FM => regions.%(r => r.glyph == GlyphWW || r.glyph == GlyphOO)
+        case PRM => regions.%(_.glyph == Ocean)
+        case SW => regions.%(_.glyph != Ocean)
+        case DGT => regions
+        case TRB => { val ng = regions.%(r => r.glyph == NoGlyph || r.glyph == Ocean); if (ng.any) ng else regions }
     }
 
     def gateXYO(r : Region) : (Int, Int) = r match {
@@ -1548,6 +1558,11 @@ object Yuggoth4b extends Board {
         case XSS => $()
         case TB => $()
         case TI => $()
+        case FM => regions.%(r => r.glyph == GlyphWW || r.glyph == GlyphOO)
+        case PRM => regions.%(_.glyph == Ocean)
+        case SW => regions.%(_.glyph != Ocean)
+        case DGT => regions
+        case TRB => { val ng = regions.%(r => r.glyph == NoGlyph || r.glyph == Ocean); if (ng.any) ng else regions }
     }
 
     def gateXYO(r : Region) : (Int, Int) = r match {
@@ -1668,6 +1683,11 @@ object Yuggoth5 extends Board {
         case XSS => $()
         case TB => $()
         case TI => $()
+        case FM => regions.%(r => r.glyph == GlyphWW || r.glyph == GlyphOO)
+        case PRM => regions.%(_.glyph == Ocean)
+        case SW => regions.%(_.glyph != Ocean)
+        case DGT => regions
+        case TRB => { val ng = regions.%(r => r.glyph == NoGlyph || r.glyph == Ocean); if (ng.any) ng else regions }
     }
 
     def gateXYO(r : Region) : (Int, Int) = r match {
