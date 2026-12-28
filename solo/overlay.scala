@@ -3119,9 +3119,12 @@ object Overlays {
             s"""<span class="ability-color pointer" onclick="onExternalClick('FBE', '${sb.name}')">${sb.name}</span>"""
         faction(FBE, "info:fbe-background", FeastUponDeath, "Ongoing",
             "Whenever one or more Units are Eliminated by a means other than Capture in an Area with your Units, gain 1 Power.",
-            $(ChangelingAdherents, NecromanticSpores, Shapestealing, AnimatedRush, Succor, OverlordOfDeath), $(
-            (Acolyte,      FBEValues.Acolyte_count, "1", "0", s"""<div class=p>Setup: 6 Acolytes + a Controlled Gate in an empty area not adjacent to another faction's start area. Spellbook: ${fbeRef(ChangelingAdherents)}</div>"""),
-            (FungalThrall, FBEValues.FungalThrall_count, "" + FBEValues.FungalThrall_cost, "" + FBEValues.FungalThrall_combat, s"""<div class=p>Spellbooks: ${fbeRef(NecromanticSpores)}, ${fbeRef(Succor)}</div>"""),
+            // Unit-less spellbooks only (designer bug r_ZpQh41Q1): Dimorphic Gestation (Succor id)
+            // and Succor (OverlordOfDeath id). The other four are listed on their unit rows below.
+            // NB: Scala identifiers != display names (see SPELLBOOKS note in FactionFBE.scala).
+            $(Succor, OverlordOfDeath), $(
+            (Acolyte,      FBEValues.Acolyte_count, "1", "0", s"""<div class=p>Setup: 6 Acolytes + a Controlled Gate in an empty area not adjacent to another faction's start area. Spellbook: ${fbeRef(NecromanticSpores)}</div>"""),
+            (FungalThrall, FBEValues.FungalThrall_count, "" + FBEValues.FungalThrall_cost, "" + FBEValues.FungalThrall_combat, s"""<div class=p>Spellbooks: ${fbeRef(Shapestealing)}, ${fbeRef(AnimatedRush)}</div>"""),
             (Byagoona,     FBEValues.Byagoona_count, "?", calc(g => g.fbeCardDice.count(_ >= 4)), s"""
                 <div class=p>${cost(s"How to Awaken ${Byagoona.name}:")}</div>
                 <div class=p>${cost("1)")} Eliminate one or more of your Monsters in a single area, then roll dice equal to their total Cost.</div>
@@ -3129,10 +3132,8 @@ object Overlays {
                 <div class=p>${cost("3)")} Pay Power equal to ${FBEValues.Byagoona_awakenCost} minus the number of Monsters Eliminated (floored at 0).</div>
                 <div class=p>${cost("4)")} Byagoona appears in the Area.</div>
                 <div class=p>${combat} Equal to the number of Results (Kills and Pains) on dice on your Faction Card.</div>
-                <div class=p>${ref(Shapestealing)} ${cost("(Pre-Battle):")} Choose an Enemy Monster and roll a die from your Faction Card. If the value exceeds that Monster's Cost, it fights for you this Combat.</div>
-                <div class=p>${ref(AnimatedRush)} ${cost("(Move):")} When Byagoona Moves, discard dice from your Faction Card to move twice that many Units for free.</div>
-                <div class=p>Overlord of Death ${cost("(Post-Battle):")} Before Battle results are assigned, swap any number of your rolled Battle results one-for-one with dice on your Faction Card (die value 6 = Kill, 4-5 = Pain, 1-3 = Miss). Each swapped-out result takes its die's place on your Faction Card.</div>
-                <div class=p>Spellbooks: ${fbeRef(OverlordOfDeath)}</div>""")
+                <div class=p>${cost("Overlord of Death (Post-Battle):")} Before results are Assigned, swap any number of your results with those on your Faction Card.</div>
+                <div class=p>Spellbook: ${fbeRef(ChangelingAdherents)}</div>""")
         ), setup = true)
     }
 
