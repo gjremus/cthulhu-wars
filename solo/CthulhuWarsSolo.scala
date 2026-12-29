@@ -5667,7 +5667,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                 setup.options = setup.options.but(PrimevalNoGlaciers)
         }
 
-        // Two drop-downs: the map, then its board configuration.
+        // One row under the Map heading: the map, then its board configuration.
         def mapMenuRows(setup : Setup) : $[(String, String)] = {
             val f = currentMap(setup)
             val c = setup.options.of[MapOption].lastOption./(MapChoice.config).|(0)
@@ -5675,8 +5675,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
             def select(id : String, l : $[String], n : Int) =
                 "<select id='" + id + "' class='map-select' onclick='event.stopPropagation()'>" + l.zipWithIndex./{ case (t, i) => "<option value='" + i + "'" + (i == n).??(" selected") + ">" + t + "</option>" }.mkString("") + "</select>"
 
-            $("Map" -> ("Map " + select("map-family", MapChoice.families./(_.name), MapChoice.families.indexOf(f)))) ++
-            $("Map" -> ("Map config " + select("map-config", MapChoice.labels, c)))
+            $("Map" -> (select("map-family", MapChoice.families./(_.name), MapChoice.families.indexOf(f)) + select("map-config", MapChoice.labels, c)))
         }
 
         // Call after askM has put the rows on the page.
@@ -6064,12 +6063,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         }
                         n -= 1
                         if (n == 0) {
-                            // Map row (the drop-down itself is wired in wireMapMenu)
-                            setupQuestions()
-                        }
-                        n -= 1
-                        if (n == 0) {
-                            // Map config row
+                            // Map row (the drop-downs are wired in wireMapMenu)
                             setupQuestions()
                         }
                         n -= 1
@@ -6434,12 +6428,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         }
                         n -= 1
                         if (n == 0) {
-                            // Map row (the drop-down itself is wired in wireMapMenu)
-                            setupQuestions()
-                        }
-                        n -= 1
-                        if (n == 0) {
-                            // Map config row
+                            // Map row (the drop-downs are wired in wireMapMenu)
                             setupQuestions()
                         }
                         n -= 1
