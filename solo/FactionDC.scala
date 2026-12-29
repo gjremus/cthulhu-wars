@@ -386,7 +386,7 @@ case class DCPilgrimageProphetAction(self : Faction, prophet : UnitRef)
         implicit g => FallenProphet.styled(DC) + " in " + g.unit(prophet).region.toString)
     with PowerNeutral
 case class DCPilgrimageDestAction(self : Faction, prophet : UnitRef, dest : Region)
-    extends BaseFactionAction(Pilgrimage.styled(DC) + ": move other units to", implicit g => dest.toString)
+    extends BaseFactionAction(Pilgrimage.styled(DC) + ": move other units to", implicit g => dest.toString + ShaggaiExpansion.lossNote(ShaggaiExpansion.skipStep(g.unit(prophet).region)(g).has(dest)))
     with PowerNeutral
 // Per-unit opt-in chain (Fix HB-77): after the destination is chosen, prompt
 // the DC player for each OTHER DC unit in the Prophet's source area. Each unit
@@ -1277,7 +1277,7 @@ object DCExpansion extends Expansion {
             val p = game.unit(prophet)
             // From-Moon: a Prophet on the Moon has no board connections, so offer
             // all on-map areas (units may move OFF the Moon, never TO it).
-            val dests = if (p.region == BB.moon) areas else game.board.connected(p.region)
+            val dests = if (p.region == BB.moon) areas else game.board.connected(p.region) ++ ShaggaiExpansion.skipStep(p.region)
             dests.foreach { d =>
                 + DCPilgrimageDestAction(self, prophet, d)
             }

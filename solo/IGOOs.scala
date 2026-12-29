@@ -1399,7 +1399,7 @@ object IGOOsExpansion extends Expansion {
 
         // Father Dagon: Tsunami
         case FatherDagonTsunamiMainAction(self) =>
-            val landNearOcean = areas.%(r => r.glyph != Ocean && game.board.connected(r).exists(_.glyph == Ocean))
+            val landNearOcean = areas.%(r => r.glyph != Ocean && ShaggaiExpansion.forcedConnected(r).exists(_.glyph == Ocean))
             Ask(self).each(landNearOcean)(r => FatherDagonTsunamiTargetAction(self, r)).cancel
 
         case FatherDagonTsunamiTargetAction(self, r) =>
@@ -1451,9 +1451,9 @@ object IGOOsExpansion extends Expansion {
             } else {
                 val (faction, cultists) = remaining.head
                 val adj = if (oceanDest)
-                    game.board.connected(sourceRegion).%(_.glyph == Ocean)
+                    ShaggaiExpansion.forcedConnected(sourceRegion).%(_.glyph == Ocean)
                 else
-                    game.board.connected(sourceRegion).%(_.glyph != Ocean)
+                    ShaggaiExpansion.forcedConnected(sourceRegion).%(_.glyph != Ocean)
                 if (adj.none || cultists.none) {
                     ForcedCultistMoveProcessAction(self, sourceRegion, remaining.tail, oceanDest, then)
                 } else if (adj.num == 1) {

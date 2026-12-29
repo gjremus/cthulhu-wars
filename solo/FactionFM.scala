@@ -136,7 +136,7 @@ case class MannedBattlementsDestPickAction(self : Faction, source : Region, unit
     override def question(implicit game : Game) = MannedBattlements.styled(FM)
 }
 case class MannedBattlementsDestAction(self : Faction, source : Region, units : $[UnitRef], dest : Region)
-    extends BaseFactionAction(MannedBattlements.styled(FM), dest)
+    extends BaseFactionAction(MannedBattlements.styled(FM), implicit g => "" + dest + ShaggaiExpansion.lossNote(FMExpansion.contiguousWallGroup(source, false)(g).has(dest).not))
 case class MannedBattlementsSeparatelyAction(self : Faction, source : Region, units : $[UnitRef], destinations : $[Region])
     extends OptionFactionAction("Move separately") with More {
     override def question(implicit game : Game) = MannedBattlements.styled(FM)
@@ -146,7 +146,7 @@ case class MannedBattlementsUnitPickDestAction(self : Faction, source : Region, 
     override def question(implicit game : Game) = MannedBattlements.styled(FM)
 }
 case class MannedBattlementsUnitMoveAction(self : Faction, source : Region, unit : UnitRef, remaining : $[UnitRef], destinations : $[Region], dest : Region)
-    extends BaseFactionAction(MannedBattlements.styled(FM), dest)
+    extends BaseFactionAction(MannedBattlements.styled(FM), implicit g => "" + dest + ShaggaiExpansion.lossNote(FMExpansion.contiguousWallGroup(source, false)(g).has(dest).not))
 
 case class SpitefulChiselMainAction(self : Faction, enemyFaction : Faction)
     extends ForcedAction with PowerNeutral with Soft {
@@ -199,11 +199,11 @@ object FMExpansion extends Expansion {
     // neighbors A. A wall Area with no wall-bearing neighbor is its own isolated
     // group of one and has no legal Manned Battlements destination. BFS outward from
     // `start`, only stepping into Areas that themselves have a Screaming Wall.
-    def contiguousWallGroup(start : Region)(implicit game : Game) : $[Region] = {
+    def contiguousWallGroup(start : Region, cross : Boolean = false)(implicit game : Game) : $[Region] = {
         var visited : $[Region] = $(start)
         var frontier : $[Region] = $(start)
         while (frontier.any) {
-            val next = frontier./~(_.connected).distinct.%(hasScreamingWall).%!(visited.has)
+            val next = frontier./~(x => x.connected ++ cross.??(ShaggaiExpansion.skipStep(x))).distinct.%(hasScreamingWall).%!(visited.has)
             visited = visited ++ next
             frontier = next
         }
@@ -441,7 +441,7 @@ object FMExpansion extends Expansion {
         // just source's immediate neighbors, and no longer requires FM to already have
         // units standing there.
         case MannedBattlementsDestPickAction(self, source, units) =>
-            val destAreas = contiguousWallGroup(source).but(source)
+            val destAreas = contiguousWallGroup(source, true).but(source)
             if (destAreas.none)
                 // Bug 542: CancelAction is a leaf Ask() menu option (handled specially only
                 // when it's the TOP-LEVEL action passed into Game.performContinue), not a

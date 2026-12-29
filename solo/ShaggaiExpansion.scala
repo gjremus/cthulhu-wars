@@ -54,14 +54,16 @@ case class ShaggaiWormMenuAction(self : Faction, order : $[Faction], then : Forc
 case class ShaggaiWormAction(self : Faction, r : Region, order : $[Faction], then : ForcedAction) extends BaseFactionAction(implicit g => self.full + " places a Worm of Ghroth", "" + r)
 
 // Crossing Eradicated Areas
-case class ShaggaiTransitAction(self : Faction, u : UnitRef) extends BaseFactionAction("Crossing an Eradicated Area: Eliminate one of the Units that Moved", implicit g => g.unit(u).full)
-case class ShaggaiScavengeTransitAction(self : Faction, u : UnitRef) extends BaseFactionAction("Crossing an Eradicated Area: Eliminate one of the Units that Moved", implicit g => g.unit(u).full)
-case class ShaggaiScreamTransitAction(self : Faction, u : UnitRef) extends BaseFactionAction("Crossing an Eradicated Area: Eliminate one of the Units that Moved", implicit g => g.unit(u).full)
+case class ShaggaiTransitAction(self : Faction, u : UnitRef) extends BaseFactionAction("Crossed an Eradicated Area: choose the one Unit to Eliminate", implicit g => g.unit(u).styledName + " in " + g.unit(u).region)
+case class ShaggaiScavengeTransitAction(self : Faction, u : UnitRef) extends BaseFactionAction("Crossed an Eradicated Area: choose the one Unit to Eliminate", implicit g => g.unit(u).styledName + " in " + g.unit(u).region)
+case class ShaggaiScreamTransitAction(self : Faction, u : UnitRef) extends BaseFactionAction("Crossed an Eradicated Area: choose the one Unit to Eliminate", implicit g => g.unit(u).styledName + " in " + g.unit(u).region)
+case class ShaggaiGroupTransitAction(self : Faction, u : UnitRef) extends BaseFactionAction("Crossed an Eradicated Area: choose the one Unit to Eliminate", implicit g => g.unit(u).styledName + " in " + g.unit(u).region)
+case class ShaggaiPilgrimageTransitAction(self : Faction, prophet : UnitRef, dest : Region, u : UnitRef) extends BaseFactionAction("Crossed an Eradicated Area: choose the one Unit to Eliminate", implicit g => g.unit(u).styledName + " in " + g.unit(u).region)
 
 // Cosmic Power
 case class ShaggaiPowerMainAction(self : Faction) extends OptionFactionAction("Cosmic Power (" + 6.power + ")") with MainQuestion with Soft
-case class ShaggaiPowerRequirementAction(self : Faction, n : Int) extends BaseFactionAction("Cosmic Power: use up which unmet requirement?", implicit g => self.unfulfilled.drop(n).headOption./(_.text).|(""))
-case class ShaggaiPowerGOOAction(self : Faction, sb : Spellbook) extends BaseFactionAction("Cosmic Power: Great Old One Spellbook", "" + sb)
+case class ShaggaiPowerRequirementAction(self : Faction, n : Int) extends BaseFactionAction("Cosmic Power (" + 6.power + "): which requirement do you skip?", implicit g => self.unfulfilled.drop(n).headOption./(_.text).|(""))
+case class ShaggaiPowerGOOAction(self : Faction, sb : Spellbook) extends BaseFactionAction("Cosmic Power (" + 6.power + "): or take a Great Old One Spellbook", "" + sb)
 
 // Awaken / Summon without Area restrictions (+2 Power)
 case class ShaggaiSummonMainAction(self : Faction, uc : UnitClass, l : $[Region]) extends OptionFactionAction("Summon " + uc.styled(self) + " in any Area (+" + 2.power + ")") with MainQuestion with Soft
@@ -77,6 +79,20 @@ case class ShaggaiCathedralMainAction(self : Faction, l : $[Region]) extends Opt
 case class ShaggaiCathedralAction(self : Faction, r : Region) extends BaseFactionAction(implicit g => "Build cathedral" + g.forNPowerWithTax(r, self, AN.cathedralCost(r) + 2) + " in", implicit g => r + self.iced(r))
 
 object ShaggaiExpansion extends Expansion {
+    // ── OWNER RULING, may change (George, 2026-12-29) ──────────────────────
+    // Abilities that force ANOTHER faction's Units to move as a group (Byatis: God of
+    // Forgetfulness, Father Dagon: Tsunami, Mother Hydra: Agony Sting) never pay the
+    // Eradicated Area penalty. Change this one number to flip it:
+    //   0 = no penalty, and "adjacent" is as printed: they do not reach across
+    //   1 = they reach across an Eradicated Area, no penalty
+    //   2 = they reach across, and one of the moved Units is Eliminated (acting player picks)
+    // Changing it alters what recorded Shaggai games offer: check active games first.
+    var forcedGroupMoves : Int = 0
+
+    // Areas a forced group move treats as adjacent to `from`.
+    def forcedConnected(from : Region)(implicit game : Game) : $[Region] =
+        game.board.connected(from) ++ (forcedGroupMoves > 0).??(skipStep(from))
+
     // ── Areas ──────────────────────────────────────────────────────────────
     def eradicated(r : Region)(implicit game : Game) : Boolean = game.shaggaiEradicated.has(r)
     def wormAreas(implicit game : Game) : $[Region] = game.shaggaiWorms.values.toList
@@ -144,7 +160,7 @@ object ShaggaiExpansion extends Expansion {
         }
 
     // Appended to the prompt of a destination that costs a Unit.
-    def lossNote(skips : Boolean) : String = skips.??(" (one moving Unit is Eliminated)")
+    def lossNote(skips : Boolean) : String = skips.??(" (lose 1 moved Unit)")
 
     // Eliminate the Unit that pays for a crossing. Nothing protects it.
     private def sacrifice(self : Faction, u : UnitFigure)(implicit game : Game) {
@@ -545,6 +561,103 @@ object ShaggaiExpansion extends Expansion {
             sacrifice(self, game.unit(ur))
             Force(ScreamingDeadDoneAction(self.asInstanceOf[YS]))
 
+        // Pilgrimage moves a group too. It pays before Proselytize; the Unit still counts as moved.
+        case DCPilgrimageDestAction(self, prophet, dest) =>
+            game.shaggaiScreamers = $
+            game.shaggaiGroupSkipped = skipStep(game.unit(prophet).region).has(dest)
+            UnknownContinue
+
+        case DCPilgrimageUnitMoveAction(_, _, _, ur, _) =>
+            if (game.shaggaiGroupSkipped)
+                game.shaggaiScreamers :+= ur
+            UnknownContinue
+
+        case DCPilgrimageDoneAction(self, prophet, dest) if game.shaggaiGroupSkipped =>
+            Force(DCPilgrimageUnitContinueAction(self, prophet, dest, $))
+
+        case DCPilgrimageUnitContinueAction(self, prophet, dest, remaining) if game.shaggaiGroupSkipped && remaining.none =>
+            val movers = game.shaggaiScreamers./(game.unit(_))
+
+            if (movers.num > 1)
+                Ask(self).each(movers)(u => ShaggaiPilgrimageTransitAction(self, prophet, dest, u.ref))
+            else {
+                game.shaggaiGroupSkipped = false
+                movers.foreach(u => sacrifice(self, u))
+                Force(DCPilgrimageUnitContinueAction(self, prophet, dest, $))
+            }
+
+        case ShaggaiPilgrimageTransitAction(self, prophet, dest, ur) =>
+            game.shaggaiGroupSkipped = false
+            sacrifice(self, game.unit(ur))
+            Force(DCPilgrimageUnitContinueAction(self, prophet, dest, $))
+
+        // Tsunami and Manned Battlements pay when their action ends.
+        case TsunamiAction(_, eye, source, dest, extras) =>
+            game.shaggaiScreamers = eye +: extras
+            game.shaggaiGroupSkipped = skipStep(source).has(dest)
+            UnknownContinue
+
+        case MannedBattlementsDestAction(_, source, units, dest) =>
+            game.shaggaiScreamers = units
+            game.shaggaiGroupSkipped = FMExpansion.contiguousWallGroup(source).has(dest).not
+            UnknownContinue
+
+        case MannedBattlementsSeparatelyAction(_, _, units, _) =>
+            game.shaggaiScreamers = units
+            game.shaggaiGroupSkipped = false
+            UnknownContinue
+
+        case MannedBattlementsUnitMoveAction(_, source, _, _, _, dest) =>
+            if (FMExpansion.contiguousWallGroup(source).has(dest).not)
+                game.shaggaiGroupSkipped = true
+            UnknownContinue
+
+        // Forced group moves of other factions' Units: see forcedGroupMoves.
+        case GodOfForgetfulnessAction(self, d, r) if forcedGroupMoves == 2 && skipStep(r).has(d) =>
+            game.shaggaiScreamers = self.enemies./~(_.at(r).cultists)./(_.ref)
+            game.shaggaiGroupSkipped = true
+            UnknownContinue
+
+        case FatherDagonTsunamiTargetAction(_, r) if forcedGroupMoves == 2 =>
+            game.shaggaiScreamers = $
+            UnknownContinue
+
+        case MotherHydraAgonyStingTargetAction(_, r) if forcedGroupMoves == 2 =>
+            game.shaggaiScreamers = $
+            UnknownContinue
+
+        case ForcedCultistMoveProcessAction(_, from, remaining, oceanDest, _) if forcedGroupMoves == 2 && remaining.any =>
+            // A lone destination is taken without a menu; the others come through ForcedCultistMoveAction.
+            val dests = forcedConnected(from).%(r => (r.glyph == Ocean) == oceanDest)
+            if (dests.num == 1) {
+                game.shaggaiScreamers = game.shaggaiScreamers ++ remaining.head._2
+                if (skipStep(from).has(dests.head))
+                    game.shaggaiGroupSkipped = true
+            }
+            UnknownContinue
+
+        case ForcedCultistMoveAction(_, u, dest, _, _) if forcedGroupMoves == 2 && u != null =>
+            game.shaggaiScreamers = game.shaggaiScreamers :+ u
+            if (game.unitOpt(u).exists(x => skipStep(x.region).has(dest)))
+                game.shaggaiGroupSkipped = true
+            UnknownContinue
+
+        case EndAction(self) if game.shaggaiGroupSkipped =>
+            val movers = game.shaggaiScreamers./(game.unit(_)).%(_.region.inPlay)
+
+            if (movers.num > 1)
+                Ask(self).each(movers)(u => ShaggaiGroupTransitAction(self, u.ref))
+            else {
+                game.shaggaiGroupSkipped = false
+                movers.foreach(u => sacrifice(self, u))
+                Force(EndAction(self))
+            }
+
+        case ShaggaiGroupTransitAction(self, ur) =>
+            game.shaggaiGroupSkipped = false
+            sacrifice(self, game.unit(ur))
+            Force(EndAction(self))
+
         // ── Cosmic Power ───────────────────────────────────────────────────
         case ShaggaiPowerMainAction(self) =>
             Ask(self)
@@ -651,6 +764,9 @@ object ShaggaiBots {
         case MoveAction(f, u, from, to, _) => ShaggaiExpansion.skipOnly(f, u.uclass, from).has(to)
         case ScreamingDeadAction(_, o, r) => ShaggaiExpansion.skipStep(o).has(r)
         case TIScavengeMoveAction(from, to) => ShaggaiExpansion.skipStep(from).has(to)
+        case DCPilgrimageDestAction(_, prophet, dest) => ShaggaiExpansion.skipStep(game.unit(prophet).region).has(dest)
+        case TsunamiExtrasPickAction(_, _, source, dest, _, _) => ShaggaiExpansion.skipStep(source).has(dest)
+        case MannedBattlementsDestAction(_, source, _, dest) => FMExpansion.contiguousWallGroup(source).has(dest).not
         case DireYogFreeMoveAction(_, ur, d, _) => ShaggaiExpansion.skipStep(game.unit(ur).region).has(d)
         case AnimatedRushMoveAction(_, ur, d, _, _, _, _, _, _) => ShaggaiExpansion.skipStep(game.unit(ur).region).has(d)
         case _ => false
@@ -676,7 +792,7 @@ object ShaggaiBots {
             })
 
             val transit = actions.%(_.unwrap match {
-                case _ : ShaggaiTransitAction | _ : ShaggaiScreamTransitAction | _ : ShaggaiScavengeTransitAction => true
+                case _ : ShaggaiTransitAction | _ : ShaggaiScreamTransitAction | _ : ShaggaiScavengeTransitAction | _ : ShaggaiGroupTransitAction | _ : ShaggaiPilgrimageTransitAction => true
                 case _ => false
             })
 
@@ -696,6 +812,8 @@ object ShaggaiBots {
                     case ShaggaiTransitAction(_, ur) => unitValue(ur)
                     case ShaggaiScreamTransitAction(_, ur) => unitValue(ur)
                     case ShaggaiScavengeTransitAction(_, ur) => unitValue(ur)
+                    case ShaggaiGroupTransitAction(_, ur) => unitValue(ur)
+                    case ShaggaiPilgrimageTransitAction(_, _, _, ur) => unitValue(ur)
                     case _ => 0
                 }))
             else if (power.any)

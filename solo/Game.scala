@@ -1830,6 +1830,8 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
     var shaggaiScreamers : $[UnitRef] = $
     // Kept apart from shaggaiSkipped so that cancelling an Animated Rush can clear it.
     var shaggaiRushSkipped : Boolean = false
+    // Pilgrimage, Tsunami, Manned Battlements: the group (kept in shaggaiScreamers) skipped an Eradicated Area.
+    var shaggaiGroupSkipped : Boolean = false
 
     private implicit val game : Game = this
 
@@ -4279,7 +4281,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
         if (f.has(FatherDagon) && f.power >= 1 && f.allInPlay.%(_.uclass == FatherDagon).exists(u => ElderThingMindControl.suppresses(u)))
             + GroupAction("Tsunami".styled("nt") + " blocked by " + "Elder Thing".styled("nt"))
         else if (f.has(FatherDagon) && f.power >= 1 && !f.allInPlay.%(_.uclass == FatherDagon).exists(u => ElderThingMindControl.suppresses(u))) {
-            val landNearOcean = areas.%(r => r.glyph != Ocean && board.connected(r).exists(_.glyph == Ocean))
+            val landNearOcean = areas.%(r => r.glyph != Ocean && ShaggaiExpansion.forcedConnected(r)(this).exists(_.glyph == Ocean))
             if (landNearOcean.any)
                 + FatherDagonTsunamiMainAction(f)
         }
@@ -4330,7 +4332,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
             // SOURCE (pull cultists off the Moon) when BB is in the game — but Byatis
             // on the Moon may NOT pull cultists ONTO the Moon, so skip when br is Moon.
             $(f.goo(Byatis).region).nex.%(f.affords(1)).%(_ != BB.moon).foreach { br =>
-                (board.connected(br) ++ game.factions.has(BB).??($(BB.moon))).%(r => factionlike.but(f).exists(_.at(r).cultists.any)).some.foreach { l =>
+                (ShaggaiExpansion.forcedConnected(br)(this) ++ game.factions.has(BB).??($(BB.moon))).%(r => factionlike.but(f).exists(_.at(r).cultists.any)).some.foreach { l =>
                     + GodOfForgetfulnessMainAction(f, br, l)
                 }
             }
@@ -7022,10 +7024,9 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
                 .each(l3)(to => {
                     val viaCline = self == TB && TBExpansion.tbAbyssalClineSubterraneEdges(from, u.uclass).has(to)
                     MoveAction(self, u, from, to, adjustedCost).as(
-                        ConnectionGlyph(from, to) + to.toString, self.iced(to),
+                        ConnectionGlyph(from, to) + to.toString, self.iced(to) + ShaggaiExpansion.lossNote(shaggaiSkips.has(to)),
                         (isOffMapMove || viaCline || to == BB.moon || to.is[MantleHold]).?("").|( s"""<img class=direction src="${Overlays.imageSource("move-deg-" + direction(from, to))}" />""" ),
-                        (self == TB).??(TBExpansion.tbSubterraneTag(from, to, u.uclass)) +
-                        shaggaiSkips.has(to).??(" (one moving Unit is Eliminated)")
+                        (self == TB).??(TBExpansion.tbSubterraneTag(from, to, u.uclass))
                     )("Move", u, (cost == 0).??("for free"), "from", from, "to")
                 })
                 .cancelIf(cost > 0)

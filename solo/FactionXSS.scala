@@ -558,7 +558,7 @@ object XSSExpansion extends Expansion {
             // a Sea Area with an adjacent Land Area.
             if (f.can(Tsunami) && f.power >= XSSValues.Tsunami_cost &&
                 f.onMap(EyeOfTheStorm).%(u => u.region.glyph == Ocean &&
-                    game.board.connected(u.region).%(_.glyph != Ocean).any).any)
+                    (game.board.connected(u.region) ++ ShaggaiExpansion.skipStep(u.region)).%(_.glyph != Ocean).any).any)
                 + TsunamiMainAction(f)
 
             game.neutralSpellbooks(f)
@@ -574,7 +574,7 @@ object XSSExpansion extends Expansion {
         case TsunamiMainAction(self) =>
             val eligibleEyes = self.onMap(EyeOfTheStorm).%(u =>
                 u.region.glyph == Ocean &&
-                game.board.connected(u.region).%(_.glyph != Ocean).any)
+                (game.board.connected(u.region) ++ ShaggaiExpansion.skipStep(u.region)).%(_.glyph != Ocean).any)
             if (eligibleEyes.num == 1)
                 Force(TsunamiDestPickAction(self, eligibleEyes.head.ref, eligibleEyes.head.region))
             else
@@ -586,7 +586,8 @@ object XSSExpansion extends Expansion {
                     .as(EyeOfTheStorm.styled(XSS) + " in " + game.unit(ur).region)).cancel
 
         case TsunamiDestPickAction(self, eye, source) =>
-            val landAreas = game.board.connected(source).%(_.glyph != Ocean)
+            val skips = ShaggaiExpansion.skipStep(source)
+            val landAreas = (game.board.connected(source) ++ skips).%(_.glyph != Ocean)
             if (landAreas.num == 1)
                 Force(TsunamiExtrasPickAction(self, eye, source, landAreas.head, $,
                     self.at(source).%(u => u.ref != eye)./(_.ref)))
@@ -594,7 +595,7 @@ object XSSExpansion extends Expansion {
                 Ask(self).each(landAreas)(r =>
                     TsunamiExtrasPickAction(self, eye, source, r, $,
                         self.at(source).%(u => u.ref != eye)./(_.ref))
-                        .as(r)).cancel
+                        .as(r, ShaggaiExpansion.lossNote(skips.has(r)))).cancel
 
         case TsunamiExtrasPickAction(self, eye, source, dest, picked, remaining) =>
             implicit val asking = Asking(self)
