@@ -244,7 +244,7 @@ object OWExpansion extends Expansion {
                     // Dread Curse of Azathoth targets enemy UNITS. A still-Building AN
                     // Cathedral is not a Unit, so a region whose only enemy presence is a
                     // dormant Cathedral is NOT a valid target (mirror AN.unitsAt below).
-                    val l = allAreas.%(f.affords(2)).%(r => f.enemies.exists(e => AN.unitsAt(e, r).any))
+                    val l = allAreas.%(f.affords(2)).%(r => f.enemies.exists(e => AN.unitsAt(e, r).any) || game.zoogsIn(r))
                     if (l.any)
                         + DreadCurseMainAction(f, n, l)
                 }
@@ -363,7 +363,7 @@ object OWExpansion extends Expansion {
                 // Dread Curse targets UNITS only: AN.unitsAt drops any AN Cathedral that is
                 // still a Building (no-op for every other figure), so a dormant Cathedral is
                 // never counted, targeted, or hit by the curse.
-                val e = self.enemies.%(f => AN.unitsAt(f, r).any).sortBy(f => -AN.unitsAt(f, r).sortBy(_.uclass.cost).take(k)./(_.uclass.cost).sum)
+                val e = (self.enemies ++ game.zoogsIn(r).$(ZoogFaction)).%(f => AN.unitsAt(f, r).any).sortBy(f => -AN.unitsAt(f, r).sortBy(_.uclass.cost).take(k)./(_.uclass.cost).sum)
 
                 val kva = e./~(f => k.times(f)).combinations(k).$.sortBy(_.distinct.num)
                 val pva = e./~(f => p.times(f)).combinations(p).$.sortBy(_.distinct.num)
@@ -407,7 +407,8 @@ object OWExpansion extends Expansion {
                 val rs = (k.count(f) - AN.unitsAt(f, r).%(_.health == Killed).num).times(Kill) ++ (p.count(f) - AN.unitsAt(f, r).%(_.health == Pained).num).times(Pain)
                 val us = AN.unitsAt(f, r).%(_.health == Alive)./(_.uclass).sortBy(_.cost)
                 val uu = (us.num > 1).?(us).|(us.take(1))
-                Ask(f).each(uu)(u => DreadCurseAssignAction(self, r, e, k, p, f, rs.first, u))
+                // Dreamlands: nobody plays the Zoogs, and they are all alike
+                Ask((f == ZoogFaction).?(self : Faction).|(f)).each((f == ZoogFaction).?(uu.take(1)).|(uu))(u => DreadCurseAssignAction(self, r, e, k, p, f, rs.first, u))
             }
             else {
                 // Opener Buff: Yog Curse Die — ES for each enemy GOO killed (not pained)
@@ -418,6 +419,13 @@ object OWExpansion extends Expansion {
                         self.log("gained", goosHit.num.es, "from", DreadCurse, "(GOO killed)")
                     }
                 }
+
+                // Dreamlands: a Pained Zoog is Eliminated. There is no Battle, so nothing is reflected.
+                if (e.has(ZoogFaction))
+                    ZoogFaction.at(r).%(_.health == Pained).foreach { u =>
+                        log(u, "was", "Eliminated".styled("kill"), "by a", Pain)
+                        game.eliminate(u)
+                    }
 
                 e.foreach { f =>
                     AN.unitsAt(f, r).%(_.health == Killed).foreach { u =>

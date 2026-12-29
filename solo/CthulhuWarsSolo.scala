@@ -47,6 +47,16 @@ object ShaggaiIcons {
     )
 }
 
+// Dreamlands map: the 4 clickable rules icons (overlay key -> asset id).
+object DreamlandsIcons {
+    val keys : $[(String, String)] = $(
+        ("DreamlandsTunnels", "dreamlands-tunnels-icon"),
+        ("DreamlandsCitadel", "dreamlands-citadel-icon"),
+        ("DreamlandsBhole", "dreamlands-bhole-icon"),
+        ("DreamlandsZoogs", "dreamlands-zoogs-icon")
+    )
+}
+
 // Side icons of the current map, shared by the draw code and the click hit-test.
 // Horizontal view: a grid of `columns` in the top-right corner (the top-left one holds the
 // ritual circle and game title). Vertical view: one column below the ritual circle.
@@ -59,10 +69,19 @@ object MapRuleIcons {
         if (board.isYuggothMap) YuggothIcons.keys
         else if (board.isPrimevalMap) PrimevalIcons.keys
         else if (board.isShaggaiMap) ShaggaiIcons.keys
+        else if (board.isDreamlandsMap) DreamlandsIcons.keys
         else $
 
-    // Top-left corner of icon i in map image coordinates (horizontal view)
-    def position(board : Board, mapWidth : Int, i : Int) : (Int, Int) = {
+    // Dreamlands uses the grid in both views: one row over the printed Underworld logo, beside
+    // the join. The usual places would cover a Start glyph (horizontal) or a Citadel (vertical).
+    def isGrid(board : Board, horizontal : Boolean) : Boolean = horizontal || board.isDreamlandsMap
+
+    // Top-left corner of icon i in map image coordinates (horizontal view, or any grid)
+    def position(board : Board, mapWidth : Int, i : Int) : (Int, Int) = if (board.isDreamlandsMap) {
+        // Portrait picture: 895 wide, Surface on top, Underworld from y = 895
+        if (mapWidth > 895) (560 + i * (size + gap), margin) else (490 + i * (size + gap), 895 + margin)
+    }
+    else {
         val columns = if (board.isPrimevalMap || board.isShaggaiMap) 2 else 3
         val left = mapWidth - margin - columns * size - (columns - 1) * gap
         (left + (i % columns) * (size + gap), margin + (i / columns) * (size + gap))
@@ -731,6 +750,10 @@ object CthulhuWarsSolo {
                 case Some(MapShaggai35) => Shaggai35
                 case Some(MapShaggai53) => Shaggai53
                 case Some(MapShaggai55) => Shaggai55
+                case Some(MapDreamlands33) => Dreamlands33
+                case Some(MapDreamlands35) => Dreamlands35
+                case Some(MapDreamlands53) => Dreamlands53
+                case Some(MapDreamlands55) => Dreamlands55
             }
 
             val track = seating.num @@ {
@@ -1063,10 +1086,10 @@ object CthulhuWarsSolo {
             // Round 8 Bug 53: shared GlyphPlacement engine. Used by findAnother (random
             // valid placement for unit layout) and findStaticGlyphPos (deterministic
             // position for dynamic-start faction glyphs — FB, TS, etc.).
-            // Library maps: separate placement bitmaps for vertical and horizontal orientations.
+            // Library and Dreamlands: separate placement bitmaps for vertical and horizontal orientations.
             // Create both up front; activeGlyphPlacer switches based on orientation in drawMap.
-            val glyphPlacerV = new GlyphPlacement(board.id)
-            val glyphPlacerH = if (board.isLibraryMap) new GlyphPlacement(board.id + "-h") else glyphPlacerV
+            val glyphPlacerV = new GlyphPlacement(board.id, board.isJoinedMap)
+            val glyphPlacerH = if (board.isJoinedMap) new GlyphPlacement(board.id + "-h", true) else glyphPlacerV
             var activeGlyphPlacer = glyphPlacerV
             def place = activeGlyphPlacer.place
             val findAnother = (x : Int, y : Int) => activeGlyphPlacer.findAnother(x, y)
@@ -1753,6 +1776,10 @@ object CthulhuWarsSolo {
                     // rendered with no sprite at all on the map; this restores it with real art.
                     case TheWatcherUnit => DrawRect("yuggoth-watcher", None, x - 64, y - 175, 129, 175)
 
+                    // Dreamlands neutral Units (DreamlandsExpansion.scala; art 94x150 and 53x70)
+                    case BholeUnit => DrawRect("n-bhole", None, x - 41, y - 122, 82, 130)
+                    case ZoogUnit  => DrawRect("n-zoog", None, x - 21, y - 50, 42, 56)
+
                     // Yuggoth Phase 3: Slime Mold — Monster-scale unit using sculpt art from guide.
                     // Bug fix: this used a fixed grey screen overlay regardless of owner, so a
                     // called/captured Slime Mold never showed as recolored to its controlling
@@ -1939,8 +1966,8 @@ object CthulhuWarsSolo {
                     oldGates = $
                 }
 
-                // Library maps: switch placement bitmap based on orientation
-                if (board.isLibraryMap) {
+                // Library and Dreamlands: switch placement bitmap based on orientation
+                if (board.isJoinedMap) {
                     val target = if (horizontal) glyphPlacerH else glyphPlacerV
                     if (activeGlyphPlacer ne target) {
                         activeGlyphPlacer = target
@@ -1948,20 +1975,20 @@ object CthulhuWarsSolo {
                     }
                 }
 
-                var mp = if (board.isLibraryMap && horizontal)
+                var mp = if (board.isJoinedMap && horizontal)
                     getAsset(board.id + "-h")
                 else
                     getAsset(board.id)
 
                 val gateXYO : Region => (Int, Int) =
-                    if (board.isLibraryMap && horizontal) board.gateXYOHorizontal
+                    if (board.isJoinedMap && horizontal) board.gateXYOHorizontal
                     else board.gateXYO
 
                 def gateXY(r : Region) =
-                    if (horizontal && !board.isLibraryMap)
+                    if (horizontal && !board.isJoinedMap)
                         gateXYO(r)
-                    else if (board.isLibraryMap) {
-                        // Library maps: both orientations use pre-joined images, no coord rotation
+                    else if (board.isJoinedMap) {
+                        // Library and Dreamlands: both orientations use pre-joined images, no coord rotation
                         val (x, y) = gateXYO(r)
                         (x, y)
                     }
@@ -1973,7 +2000,7 @@ object CthulhuWarsSolo {
                 def find(ox : Int, oy : Int) =
                     if (horizontal)
                         findAnother(ox, oy)
-                    else if (board.isLibraryMap)
+                    else if (board.isJoinedMap)
                         findAnother(ox, oy)
                     else {
                         val (x, y) = findAnother(oy, mp.height - ox)
@@ -2001,8 +2028,8 @@ object CthulhuWarsSolo {
                     g.translate(dw, dh)
                     g.drawImage(mp, 0, 0)
                 }
-                else if (board.isLibraryMap) {
-                    // Library maps: vertical image is pre-joined (Upper on top, Lower on bottom)
+                else if (board.isJoinedMap) {
+                    // Library and Dreamlands: vertical image is pre-joined (Library Upper / Dreamlands Surface on top)
                     // No rotation needed — draw directly, fitting to canvas
                     val dw = 12
                     val dh = 12
@@ -2588,7 +2615,7 @@ object CthulhuWarsSolo {
                                     dy += step
                                 }
                                 (bestX, bestY)
-                            } else if (!horizontal && !board.isLibraryMap) {
+                            } else if (!horizontal && !board.isJoinedMap) {
                                 // Portrait/mobile: rotate coords to original space, find glyph, rotate back.
                                 // [2026-05-23] Pass the canonical EarthRegionPalette color so
                                 // findStaticGlyphPos doesn't sample the bitmap at the rotated
@@ -2931,7 +2958,7 @@ object CthulhuWarsSolo {
                 // it only shows when cultists are present, unlike FB/TS/AN/OW which show always)
                 game.starting.get(DS).filter(_ => DS.cultists.any).foreach { r =>
                     val size = (60 * board.unitScale).toInt
-                    val (sx, sy) = if (!horizontal && !board.isLibraryMap) {
+                    val (sx, sy) = if (!horizontal && !board.isJoinedMap) {
                         // Parallel-guide Fix 24 partial: portrait Earth — pass canonical
                         // EarthRegionPalette color so findStaticGlyphPos doesn't sample the
                         // bitmap at the rotated gate XY (gap-pixel risk → wrong region).
@@ -3116,9 +3143,9 @@ object CthulhuWarsSolo {
                     }
                 }
 
-                // Map rules icons (Yuggoth, Primeval, Shaggai), stacked vertically like Library icons in portrait
+                // Map rules icons (Yuggoth, Primeval, Shaggai, Dreamlands), stacked vertically like Library icons in portrait
                 if (MapRuleIcons.keys(board).any) {
-                    if (horizontal) {
+                    if (MapRuleIcons.isGrid(board, horizontal)) {
                         // Horizontal: grid in a top corner (MapRuleIcons.position)
                         val size = MapRuleIcons.size
                         g.globalAlpha = 0.85
@@ -3150,7 +3177,7 @@ object CthulhuWarsSolo {
                         g.globalAlpha = 1.0
                     } else {
                         // Vertical: single column stacked below ritual circle, like Library
-                        val imgScale = turnedBoardScale(mp.width, mp.height, bitmap.width, bitmap.height)
+                        val imgScale = if (board.isJoinedMap) turnedBoardScale(mp.height, mp.width, bitmap.width, bitmap.height) else turnedBoardScale(mp.width, mp.height, bitmap.width, bitmap.height)
                         val size = MapRuleIcons.size * imgScale
                         val gap = MapRuleIcons.gap * imgScale
                         val (colCX, stackTopY) = libraryVerticalAnchor(bitmap.canvas, bitmap.width, bitmap.height, imgScale)
@@ -3396,8 +3423,8 @@ object CthulhuWarsSolo {
                 // Yuggoth has NO "-h" image (only Library ships a pre-joined horizontal
                 // image). getAsset(board.id + "-h") returned null -> mp.width threw a
                 // TypeError, killing the whole onclick (no overlay AND no map enlarge).
-                // Use the same image the draw code uses: board.id in both orientations.
-                val mp = getAsset(board.id)
+                // Use the same image the draw code uses: "-h" only for a joined map in landscape.
+                val mp = if (board.isJoinedMap && horizontal) getAsset(board.id + "-h") else getAsset(board.id)
                 val dw = 12
                 val dh = 12
                 val fitW = (dw + mp.width + dw) * canvas.height < canvas.width * (dh + mp.height + dh)
@@ -3411,7 +3438,7 @@ object CthulhuWarsSolo {
                 val gap = MapRuleIcons.gap
                 val iconSize = (size * imgScale).toInt
 
-                if (horizontal) {
+                if (MapRuleIcons.isGrid(board, horizontal)) {
                     MapRuleIcons.keys(board).zipWithIndex.foreach { case ((overlayKey, _), i) =>
                         val (ix, iy) = MapRuleIcons.position(board, mp.width, i)
                         val (ccx, ccy) = imgToCanvas(ix, iy)
@@ -3421,7 +3448,7 @@ object CthulhuWarsSolo {
                         }
                     }
                 } else {
-                    val scaleV = turnedBoardScale(mp.width, mp.height, canvas.width, canvas.height)
+                    val scaleV = if (board.isJoinedMap) turnedBoardScale(mp.height, mp.width, canvas.width, canvas.height) else turnedBoardScale(mp.width, mp.height, canvas.width, canvas.height)
                     val iconSizeV = (size * scaleV).toInt
                     val (colCX, stackTopY) = libraryVerticalAnchor(canvas, canvas.width, canvas.height, scaleV)
                     val iconX = (colCX - iconSizeV / 2).toInt

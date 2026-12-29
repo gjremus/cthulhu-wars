@@ -1723,7 +1723,7 @@ object FBExpansion extends Expansion {
             // game-level gate-gain sweep.
             val gateHere = game.gates.has(r)
             val noGateKeeper = game.factions.%(_.at(r).%(_.onGate).any).none
-            if (gateHere && noGateKeeper && game.glaciated(r).not) {
+            if (gateHere && noGateKeeper && game.gateUnheld(r).not) {
                 self.at(r).foreach(_.onGate = false)
                 placed.onGate = true
                 if (!self.gates.has(r)) {

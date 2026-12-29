@@ -185,15 +185,15 @@ class GameEvaluationAN(implicit game : Game) extends GameEvaluation(AN)(game) {
 
         a match {
             case StartingRegionAction(_, r) =>
-                val isWW = r.glyph == GlyphWW
-                val isOO = r.glyph == GlyphOO
-                val isAA = r.glyph == GlyphAA
-                val isNonGlyph = (r.glyph != GlyphWW && r.glyph != GlyphOO && r.glyph != GlyphAA)
+                val isWW = game.board.hasGlyph(r, GlyphWW)
+                val isOO = game.board.hasGlyph(r, GlyphOO)
+                val isAA = game.board.hasGlyph(r, GlyphAA)
+                val isNonGlyph = (game.board.hasGlyph(r, GlyphWW).not && game.board.hasGlyph(r, GlyphOO).not && game.board.hasGlyph(r, GlyphAA).not)
 
-                val nearWW = r.near.%(_.glyph == GlyphWW).any
-                val nearOO = r.near.%(_.glyph == GlyphOO).any
-                val nearAA = r.near.%(_.glyph == GlyphAA).any
-                val nearNonGlyph = r.near.exists(nr => nr.glyph != GlyphWW && nr.glyph != GlyphOO && nr.glyph != GlyphAA)
+                val nearWW = r.near.%(n => game.board.hasGlyph(n, GlyphWW)).any
+                val nearOO = r.near.%(n => game.board.hasGlyph(n, GlyphOO)).any
+                val nearAA = r.near.%(n => game.board.hasGlyph(n, GlyphAA)).any
+                val nearNonGlyph = r.near.exists(nr => game.board.hasGlyph(nr, GlyphWW).not && game.board.hasGlyph(nr, GlyphOO).not && game.board.hasGlyph(nr, GlyphAA).not)
 
                 val allGlyphsClose = (isNonGlyph && nearWW && nearOO && nearAA) || (isWW && nearOO && nearAA && nearNonGlyph) ||
                                      (isOO && nearWW && nearAA && nearNonGlyph) || (isAA && nearWW && nearOO && nearNonGlyph)
@@ -373,10 +373,10 @@ class GameEvaluationAN(implicit game : Game) extends GameEvaluation(AN)(game) {
 
                 active.none && power > 1 && d.allies.goos.any && d.foes(KingInYellow).any && d.foes(Hastur).none && d.str(YS) > d.allies(Acolyte).num + d.allies(UnMan).num |=> 1100000 -> "shield from kiy"
 
-                val destIsWW = d.glyph == GlyphWW
-                val destIsOO = d.glyph == GlyphOO
-                val destIsAA = d.glyph == GlyphAA
-                val destIsNonGlyph = (d.glyph != GlyphWW && d.glyph != GlyphOO && d.glyph != GlyphAA)
+                val destIsWW = game.board.hasGlyph(d, GlyphWW)
+                val destIsOO = game.board.hasGlyph(d, GlyphOO)
+                val destIsAA = game.board.hasGlyph(d, GlyphAA)
+                val destIsNonGlyph = (game.board.hasGlyph(d, GlyphWW).not && game.board.hasGlyph(d, GlyphOO).not && game.board.hasGlyph(d, GlyphAA).not)
 
                 val destHasNeededGlyph = (destIsWW && need(CathedralWW)) || (destIsOO && need(CathedralOO)) ||
                                          (destIsAA && need(CathedralAA)) || (destIsNonGlyph && need(CathedralNG))
@@ -464,15 +464,15 @@ class GameEvaluationAN(implicit game : Game) extends GameEvaluation(AN)(game) {
 
                 o.allies.monsterly.any && !d.allies.monsterly.any |=> -40 -> "don't forego protection wo reason"
 
-                val destIsWW = d.glyph == GlyphWW
-                val destIsOO = d.glyph == GlyphOO
-                val destIsAA = d.glyph == GlyphAA
-                val destIsNonGlyph = (d.glyph != GlyphWW && d.glyph != GlyphOO && d.glyph != GlyphAA)
+                val destIsWW = game.board.hasGlyph(d, GlyphWW)
+                val destIsOO = game.board.hasGlyph(d, GlyphOO)
+                val destIsAA = game.board.hasGlyph(d, GlyphAA)
+                val destIsNonGlyph = (game.board.hasGlyph(d, GlyphWW).not && game.board.hasGlyph(d, GlyphOO).not && game.board.hasGlyph(d, GlyphAA).not)
 
-                val origIsWW = o.glyph == GlyphWW
-                val origIsOO = o.glyph == GlyphOO
-                val origIsAA = o.glyph == GlyphAA
-                val origIsNonGlyph = (o.glyph != GlyphWW && o.glyph != GlyphOO && o.glyph != GlyphAA)
+                val origIsWW = game.board.hasGlyph(o, GlyphWW)
+                val origIsOO = game.board.hasGlyph(o, GlyphOO)
+                val origIsAA = game.board.hasGlyph(o, GlyphAA)
+                val origIsNonGlyph = (game.board.hasGlyph(o, GlyphWW).not && game.board.hasGlyph(o, GlyphOO).not && game.board.hasGlyph(o, GlyphAA).not)
 
                 val cultistGlyphs = self.cultists.map(_.region.glyph).toSet
                 val cultistAtWW = cultistGlyphs.contains(GlyphWW)
@@ -488,10 +488,10 @@ class GameEvaluationAN(implicit game : Game) extends GameEvaluation(AN)(game) {
                                          (destIsAA && need(CathedralAA) && !cultistAtAA) ||
                                          (destIsNonGlyph && need(CathedralNG) && !cultistAtNonGlyph)
 
-                val destIsNearNeededGlyph = (need(CathedralWW) && d.near.%(_.glyph == GlyphWW).any && !cultistAtWW) ||
-                                            (need(CathedralOO) && d.near.%(_.glyph == GlyphOO).any && !cultistAtOO) ||
-                                            (need(CathedralAA) && d.near.%(_.glyph == GlyphAA).any && !cultistAtAA) ||
-                                            (need(CathedralNG) && d.near.% { r => r.glyph != GlyphWW && r.glyph != GlyphOO && r.glyph != GlyphAA }.any && !cultistAtNonGlyph)
+                val destIsNearNeededGlyph = (need(CathedralWW) && d.near.%(n => game.board.hasGlyph(n, GlyphWW)).any && !cultistAtWW) ||
+                                            (need(CathedralOO) && d.near.%(n => game.board.hasGlyph(n, GlyphOO)).any && !cultistAtOO) ||
+                                            (need(CathedralAA) && d.near.%(n => game.board.hasGlyph(n, GlyphAA)).any && !cultistAtAA) ||
+                                            (need(CathedralNG) && d.near.% { r => game.board.hasGlyph(r, GlyphWW).not && game.board.hasGlyph(r, GlyphOO).not && game.board.hasGlyph(r, GlyphAA).not }.any && !cultistAtNonGlyph)
 
                 var wouldLeaveNeededGlyph = o.allies.cultists.num == 1 && origHasNeededGlyph
 
@@ -632,13 +632,13 @@ class GameEvaluationAN(implicit game : Game) extends GameEvaluation(AN)(game) {
 
             case BuildCathedralAction(_, r) =>
                 val expensiveCathedral = AN.cathedralCost(r) == 3
-                val nonGlyph = (r.glyph != GlyphWW && r.glyph != GlyphOO && r.glyph != GlyphAA)
-                val needGlyph = (r.glyph == GlyphWW && need(CathedralWW)) || (r.glyph == GlyphOO && need(CathedralOO)) ||
-                                (r.glyph == GlyphAA && need(CathedralAA)) || (nonGlyph && need(CathedralNG))
+                val nonGlyph = (game.board.hasGlyph(r, GlyphWW).not && game.board.hasGlyph(r, GlyphOO).not && game.board.hasGlyph(r, GlyphAA).not)
+                val needGlyph = (game.board.hasGlyph(r, GlyphWW) && need(CathedralWW)) || (game.board.hasGlyph(r, GlyphOO) && need(CathedralOO)) ||
+                                (game.board.hasGlyph(r, GlyphAA) && need(CathedralAA)) || (nonGlyph && need(CathedralNG))
 
-                r.glyph == GlyphWW && !need(CathedralWW) && (need(CathedralOO) || need(CathedralAA) || need(CathedralNG)) |=> -100000 -> "already have ww glyph"
-                r.glyph == GlyphOO && !need(CathedralOO) && (need(CathedralWW) || need(CathedralAA) || need(CathedralNG)) |=> -100000 -> "already have oo glyph"
-                r.glyph == GlyphAA && !need(CathedralAA) && (need(CathedralWW) || need(CathedralOO) || need(CathedralNG)) |=> -100000 -> "already have aa glyph"
+                game.board.hasGlyph(r, GlyphWW) && !need(CathedralWW) && (need(CathedralOO) || need(CathedralAA) || need(CathedralNG)) |=> -100000 -> "already have ww glyph"
+                game.board.hasGlyph(r, GlyphOO) && !need(CathedralOO) && (need(CathedralWW) || need(CathedralAA) || need(CathedralNG)) |=> -100000 -> "already have oo glyph"
+                game.board.hasGlyph(r, GlyphAA) && !need(CathedralAA) && (need(CathedralWW) || need(CathedralOO) || need(CathedralNG)) |=> -100000 -> "already have aa glyph"
                 nonGlyph && !need(CathedralNG) && (need(CathedralWW) || need(CathedralOO) || need(CathedralAA))           |=> -100000 -> "already have non glyph"
                 !need(CathedralWW) && !need(CathedralOO) && !need(CathedralAA) && !need(CathedralNG) |=> 400 -> "have all cathedral spellbooks"
 
@@ -681,10 +681,10 @@ class GameEvaluationAN(implicit game : Game) extends GameEvaluation(AN)(game) {
                 true |=> -10 -> "base"
 
                 // Flags for origin region (o).
-                val origIsWW = o.glyph == GlyphWW
-                val origIsOO = o.glyph == GlyphOO
-                val origIsAA = o.glyph == GlyphAA
-                val origIsNonGlyph = (o.glyph != GlyphWW && o.glyph != GlyphOO && o.glyph != GlyphAA)
+                val origIsWW = game.board.hasGlyph(o, GlyphWW)
+                val origIsOO = game.board.hasGlyph(o, GlyphOO)
+                val origIsAA = game.board.hasGlyph(o, GlyphAA)
+                val origIsNonGlyph = (game.board.hasGlyph(o, GlyphWW).not && game.board.hasGlyph(o, GlyphOO).not && game.board.hasGlyph(o, GlyphAA).not)
                 val origIsOcean = o.glyph == Ocean
 
                 val cultistGlyphs = self.cultists.map(_.region.glyph).toSet
@@ -728,10 +728,10 @@ class GameEvaluationAN(implicit game : Game) extends GameEvaluation(AN)(game) {
                 var needMonsterToRaidGate = false
 
                 areas.foreach { r =>
-                    val destIsWW = r.glyph == GlyphWW
-                    val destIsOO = r.glyph == GlyphOO
-                    val destIsAA = r.glyph == GlyphAA
-                    val destIsNonGlyph = (r.glyph != GlyphWW && r.glyph != GlyphOO && r.glyph != GlyphAA)
+                    val destIsWW = game.board.hasGlyph(r, GlyphWW)
+                    val destIsOO = game.board.hasGlyph(r, GlyphOO)
+                    val destIsAA = game.board.hasGlyph(r, GlyphAA)
+                    val destIsNonGlyph = (game.board.hasGlyph(r, GlyphWW).not && game.board.hasGlyph(r, GlyphOO).not && game.board.hasGlyph(r, GlyphAA).not)
                     val destIsOcean = r.glyph == Ocean
 
                     val destHasNeededGlyph = (destIsWW && need(CathedralWW) && !cultistAtWW) ||
@@ -885,10 +885,10 @@ class GameEvaluationAN(implicit game : Game) extends GameEvaluation(AN)(game) {
                 val brainlessIsolatedReanimatedInOrig = o.allies.monsterly.%(_.canMove).any
 
                 // Flags for destination region (d).
-                val destIsWW = d.glyph == GlyphWW
-                val destIsOO = d.glyph == GlyphOO
-                val destIsAA = d.glyph == GlyphAA
-                val destIsNonGlyph = (d.glyph != GlyphWW && d.glyph != GlyphOO && d.glyph != GlyphAA)
+                val destIsWW = game.board.hasGlyph(d, GlyphWW)
+                val destIsOO = game.board.hasGlyph(d, GlyphOO)
+                val destIsAA = game.board.hasGlyph(d, GlyphAA)
+                val destIsNonGlyph = (game.board.hasGlyph(d, GlyphWW).not && game.board.hasGlyph(d, GlyphOO).not && game.board.hasGlyph(d, GlyphAA).not)
 
                 val cultistGlyphs = self.cultists.map(_.region.glyph).toSet
                 val cultistAtWW = cultistGlyphs.contains(GlyphWW)

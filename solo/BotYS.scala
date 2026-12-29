@@ -24,13 +24,13 @@ class GameEvaluationYS(implicit game : Game) extends GameEvaluation(YS)(game) {
         def hasCultistAround2(r : Region) = self.pool(Acolyte).any || r.near012.%(n => n.allies.cultists.num > n.ownGate.??(1)).any
 
         def needRegion(r : Region) {
-            need(DesecrateWW) && r.glyph == GlyphWW |=> 25 -> "need desecrate ww"
-            need(DesecrateAA) && r.glyph == GlyphAA |=> 25 -> "need desecrate aa"
-            need(DesecrateOO) && r.glyph == GlyphOO |=> 25 -> "need desecrate oo"
+            need(DesecrateWW) && game.board.hasGlyph(r, GlyphWW) |=> 25 -> "need desecrate ww"
+            need(DesecrateAA) && game.board.hasGlyph(r, GlyphAA) |=> 25 -> "need desecrate aa"
+            need(DesecrateOO) && game.board.hasGlyph(r, GlyphOO) |=> 25 -> "need desecrate oo"
 
-            need(DesecrateWW) && r.near.%(_.glyph == GlyphWW).any |=> 20 -> "need desecrate ww near"
-            need(DesecrateAA) && r.near.%(_.glyph == GlyphAA).any |=> 20 -> "need desecrate aa near"
-            need(DesecrateOO) && r.near.%(_.glyph == GlyphOO).any |=> 20 -> "need desecrate oo near"
+            need(DesecrateWW) && r.near.%(n => game.board.hasGlyph(n, GlyphWW)).any |=> 20 -> "need desecrate ww near"
+            need(DesecrateAA) && r.near.%(n => game.board.hasGlyph(n, GlyphAA)).any |=> 20 -> "need desecrate aa near"
+            need(DesecrateOO) && r.near.%(n => game.board.hasGlyph(n, GlyphOO)).any |=> 20 -> "need desecrate oo near"
 
             !have(KingInYellow) && r.noGate |=> 30 -> "need kiy no gate"
         }
@@ -458,28 +458,28 @@ class GameEvaluationYS(implicit game : Game) extends GameEvaluation(YS)(game) {
                 power == 1 && d.allies.none && o.allies(Undead).num < 2 |=> -2000 -> "wait no undead"
 
                 val cost = if (have(Hastur) && have(ThirdEye)) 1 else 2
-                d.glyph == GlyphWW && self.needs(DesecrateWW) && !need(AwakenHastur) |=> 450 -> "desecrate ww"
-                d.glyph == GlyphAA && self.needs(DesecrateAA) && !need(AwakenHastur) |=> 450 -> "desecrate aa"
-                d.glyph == GlyphOO && self.needs(DesecrateOO) && !need(AwakenHastur) |=> 450 -> "desecrate oo"
+                game.board.hasGlyph(d, GlyphWW) && self.needs(DesecrateWW) && !need(AwakenHastur) |=> 450 -> "desecrate ww"
+                game.board.hasGlyph(d, GlyphAA) && self.needs(DesecrateAA) && !need(AwakenHastur) |=> 450 -> "desecrate aa"
+                game.board.hasGlyph(d, GlyphOO) && self.needs(DesecrateOO) && !need(AwakenHastur) |=> 450 -> "desecrate oo"
 
-                d.glyph == GlyphWW && self.needs(DesecrateWW) && power > cost && numSB == 5 |=> 1250 -> "desecrate ww last"
-                d.glyph == GlyphAA && self.needs(DesecrateAA) && power > cost && numSB == 5 |=> 1250 -> "desecrate aa last"
-                d.glyph == GlyphOO && self.needs(DesecrateOO) && power > cost && numSB == 5 |=> 1250 -> "desecrate oo last"
+                game.board.hasGlyph(d, GlyphWW) && self.needs(DesecrateWW) && power > cost && numSB == 5 |=> 1250 -> "desecrate ww last"
+                game.board.hasGlyph(d, GlyphAA) && self.needs(DesecrateAA) && power > cost && numSB == 5 |=> 1250 -> "desecrate aa last"
+                game.board.hasGlyph(d, GlyphOO) && self.needs(DesecrateOO) && power > cost && numSB == 5 |=> 1250 -> "desecrate oo last"
 
-                d.glyph == GlyphWW && self.needs(DesecrateWW) && numSB == 5 && (self.realDoom >= 24 || game.desecrated.num > 10) |=> 7500 -> "desecrate ww super last"
-                d.glyph == GlyphAA && self.needs(DesecrateAA) && numSB == 5 && (self.realDoom >= 24 || game.desecrated.num > 10) |=> 7500 -> "desecrate aa super last"
-                d.glyph == GlyphOO && self.needs(DesecrateOO) && numSB == 5 && (self.realDoom >= 24 || game.desecrated.num > 10) |=> 7500 -> "desecrate oo super last"
+                game.board.hasGlyph(d, GlyphWW) && self.needs(DesecrateWW) && numSB == 5 && (self.realDoom >= 24 || game.desecrated.num > 10) |=> 7500 -> "desecrate ww super last"
+                game.board.hasGlyph(d, GlyphAA) && self.needs(DesecrateAA) && numSB == 5 && (self.realDoom >= 24 || game.desecrated.num > 10) |=> 7500 -> "desecrate aa super last"
+                game.board.hasGlyph(d, GlyphOO) && self.needs(DesecrateOO) && numSB == 5 && (self.realDoom >= 24 || game.desecrated.num > 10) |=> 7500 -> "desecrate oo super last"
 
                 o.desecrated && !d.desecrated |=> 120 -> "already desecated origin"
                 d.desecrated && !o.desecrated |=> -120 -> "already desecated dest"
 
-                need(DesecrateWW) && d.near.%(_.glyph == GlyphWW).any && o.near.%(_.glyph == GlyphWW).none && !need(AwakenHastur) |=> 170 -> "closer to ww"
-                need(DesecrateAA) && d.near.%(_.glyph == GlyphWW).any && o.near.%(_.glyph == GlyphAA).none && !need(AwakenHastur) |=> 170 -> "closer to aa"
-                need(DesecrateOO) && d.near.%(_.glyph == GlyphWW).any && o.near.%(_.glyph == GlyphOO).none && !need(AwakenHastur) |=> 170 -> "closer to oo"
+                need(DesecrateWW) && d.near.%(n => game.board.hasGlyph(n, GlyphWW)).any && o.near.%(n => game.board.hasGlyph(n, GlyphWW)).none && !need(AwakenHastur) |=> 170 -> "closer to ww"
+                need(DesecrateAA) && d.near.%(n => game.board.hasGlyph(n, GlyphWW)).any && o.near.%(n => game.board.hasGlyph(n, GlyphAA)).none && !need(AwakenHastur) |=> 170 -> "closer to aa"
+                need(DesecrateOO) && d.near.%(n => game.board.hasGlyph(n, GlyphWW)).any && o.near.%(n => game.board.hasGlyph(n, GlyphOO)).none && !need(AwakenHastur) |=> 170 -> "closer to oo"
 
-                need(DesecrateWW) && d.near.%(_.glyph == GlyphWW).any && o.near.%(_.glyph == GlyphWW).none && numSB == 5 && (self.realDoom >= 24 || game.desecrated.num > 10) |=> 6500 -> "near desecrate ww super last"
-                need(DesecrateAA) && d.near.%(_.glyph == GlyphAA).any && o.near.%(_.glyph == GlyphAA).none && numSB == 5 && (self.realDoom >= 24 || game.desecrated.num > 10) |=> 6500 -> "near desecrate aa super last"
-                need(DesecrateOO) && d.near.%(_.glyph == GlyphOO).any && o.near.%(_.glyph == GlyphOO).none && numSB == 5 && (self.realDoom >= 24 || game.desecrated.num > 10) |=> 6500 -> "near desecrate oo super last"
+                need(DesecrateWW) && d.near.%(n => game.board.hasGlyph(n, GlyphWW)).any && o.near.%(n => game.board.hasGlyph(n, GlyphWW)).none && numSB == 5 && (self.realDoom >= 24 || game.desecrated.num > 10) |=> 6500 -> "near desecrate ww super last"
+                need(DesecrateAA) && d.near.%(n => game.board.hasGlyph(n, GlyphAA)).any && o.near.%(n => game.board.hasGlyph(n, GlyphAA)).none && numSB == 5 && (self.realDoom >= 24 || game.desecrated.num > 10) |=> 6500 -> "near desecrate aa super last"
+                need(DesecrateOO) && d.near.%(n => game.board.hasGlyph(n, GlyphOO)).any && o.near.%(n => game.board.hasGlyph(n, GlyphOO)).none && numSB == 5 && (self.realDoom >= 24 || game.desecrated.num > 10) |=> 6500 -> "near desecrate oo super last"
 
                 d.allies(Undead).num >= 4 |=> 320 -> "gather the band 4"
                 d.allies(Undead).num == 3 |=> 300 -> "gather the band 3"
@@ -699,9 +699,9 @@ class GameEvaluationYS(implicit game : Game) extends GameEvaluation(YS)(game) {
                 r.allies.num == 3 |=> 300 -> "3 allies"
                 r.allies.num == 2 |=> 200 -> "2 allies"
 
-                power > 4 && r.glyph == GlyphWW && need(DesecrateWW) && self.numSB >= 5 && (r.allies(Hastur).any || r.allies.num > 3) |=> 100000 -> "need kiy desecrate ww"
-                power > 4 && r.glyph == GlyphAA && need(DesecrateAA) && self.numSB >= 5 && (r.allies(Hastur).any || r.allies.num > 3) |=> 100000 -> "need kiy desecrate aa"
-                power > 4 && r.glyph == GlyphOO && need(DesecrateOO) && self.numSB >= 5 && (r.allies(Hastur).any || r.allies.num > 3) |=> 100800 -> "need kiy desecrate oo"
+                power > 4 && game.board.hasGlyph(r, GlyphWW) && need(DesecrateWW) && self.numSB >= 5 && (r.allies(Hastur).any || r.allies.num > 3) |=> 100000 -> "need kiy desecrate ww"
+                power > 4 && game.board.hasGlyph(r, GlyphAA) && need(DesecrateAA) && self.numSB >= 5 && (r.allies(Hastur).any || r.allies.num > 3) |=> 100000 -> "need kiy desecrate aa"
+                power > 4 && game.board.hasGlyph(r, GlyphOO) && need(DesecrateOO) && self.numSB >= 5 && (r.allies(Hastur).any || r.allies.num > 3) |=> 100800 -> "need kiy desecrate oo"
 
                 r.allies(Hastur).any && r.allies.notGOOs.num < 2 && canStrikeCC(r) |=> -6000 -> "nya can crush"
                 r.allies(Hastur).none && r.allies.notGOOs.num < 4 && canStrikeCC(r) |=> -6000 -> "nya can crush"
@@ -783,21 +783,21 @@ class GameEvaluationYS(implicit game : Game) extends GameEvaluation(YS)(game) {
                 impunity && self.pool.cultists.none && !r.freeGate && !h && n == 2 |=> 15000 -> "impunity desecrate"
                 impunity && self.pool.cultists.none && !r.freeGate && !h && n == 1 |=>  5000 -> "impunity desecrate"
 
-                r.glyph == GlyphWW && need(DesecrateWW) && self.numSB >= 4 |=> 800 -> "need desecrate ww"
-                r.glyph == GlyphAA && need(DesecrateAA) && self.numSB >= 4 |=> 800 -> "need desecrate aa"
-                r.glyph == GlyphOO && need(DesecrateOO) && self.numSB >= 4 |=> 800 -> "need desecrate oo"
+                game.board.hasGlyph(r, GlyphWW) && need(DesecrateWW) && self.numSB >= 4 |=> 800 -> "need desecrate ww"
+                game.board.hasGlyph(r, GlyphAA) && need(DesecrateAA) && self.numSB >= 4 |=> 800 -> "need desecrate aa"
+                game.board.hasGlyph(r, GlyphOO) && need(DesecrateOO) && self.numSB >= 4 |=> 800 -> "need desecrate oo"
 
-                r.glyph != GlyphWW && need(DesecrateWW) && game.desecrated.num == 11 |=> -1000000 -> "dont waste last desecrate"
-                r.glyph != GlyphAA && need(DesecrateAA) && game.desecrated.num == 11 |=> -1000000 -> "dont waste last desecrate"
-                r.glyph != GlyphOO && need(DesecrateOO) && game.desecrated.num == 11 |=> -1000000 -> "dont waste last desecrate"
+                game.board.hasGlyph(r, GlyphWW).not && need(DesecrateWW) && game.desecrated.num == 11 |=> -1000000 -> "dont waste last desecrate"
+                game.board.hasGlyph(r, GlyphAA).not && need(DesecrateAA) && game.desecrated.num == 11 |=> -1000000 -> "dont waste last desecrate"
+                game.board.hasGlyph(r, GlyphOO).not && need(DesecrateOO) && game.desecrated.num == 11 |=> -1000000 -> "dont waste last desecrate"
 
-                need(DesecrateWW) && r.glyph == GlyphWW && numSB == 5 && (self.realDoom >= 24 || game.desecrated.num > 10) |=> 75000 -> "desecrate ww super last"
-                need(DesecrateAA) && r.glyph == GlyphAA && numSB == 5 && (self.realDoom >= 24 || game.desecrated.num > 10) |=> 75000 -> "desecrate aa super last"
-                need(DesecrateOO) && r.glyph == GlyphOO && numSB == 5 && (self.realDoom >= 24 || game.desecrated.num > 10) |=> 75000 -> "desecrate oo super last"
+                need(DesecrateWW) && game.board.hasGlyph(r, GlyphWW) && numSB == 5 && (self.realDoom >= 24 || game.desecrated.num > 10) |=> 75000 -> "desecrate ww super last"
+                need(DesecrateAA) && game.board.hasGlyph(r, GlyphAA) && numSB == 5 && (self.realDoom >= 24 || game.desecrated.num > 10) |=> 75000 -> "desecrate aa super last"
+                need(DesecrateOO) && game.board.hasGlyph(r, GlyphOO) && numSB == 5 && (self.realDoom >= 24 || game.desecrated.num > 10) |=> 75000 -> "desecrate oo super last"
 
-                need(DesecrateWW) && r.glyph == GlyphWW && numSB == 5 |=> 7500 -> "desecrate ww last"
-                need(DesecrateAA) && r.glyph == GlyphAA && numSB == 5 |=> 7500 -> "desecrate aa last"
-                need(DesecrateOO) && r.glyph == GlyphOO && numSB == 5 |=> 7500 -> "desecrate oo last"
+                need(DesecrateWW) && game.board.hasGlyph(r, GlyphWW) && numSB == 5 |=> 7500 -> "desecrate ww last"
+                need(DesecrateAA) && game.board.hasGlyph(r, GlyphAA) && numSB == 5 |=> 7500 -> "desecrate aa last"
+                need(DesecrateOO) && game.board.hasGlyph(r, GlyphOO) && numSB == 5 |=> 7500 -> "desecrate oo last"
 
                 r.allies(Hastur).any && r.allies.num < 3 && active.%(_.allSB).any |=> 8000 -> "shield hastur"
 
@@ -865,9 +865,9 @@ class GameEvaluationYS(implicit game : Game) extends GameEvaluation(YS)(game) {
                 count == 2 |=> -4000 -> "dont bother"
                 true |=> -1000 -> "nead reason"
 
-                power > 1 && need(DesecrateWW) && d.glyph == GlyphWW && numSB == 5 && d.allies.num < 3 && count > 2 && (self.realDoom >= 24 || game.desecrated.num > 10) && (d.allies(KingInYellow).any || (!have(KingInYellow) && d.noGate)) |=> 80000 -> "shriek desecrate ww super last"
-                power > 1 && need(DesecrateAA) && d.glyph == GlyphAA && numSB == 5 && d.allies.num < 3 && count > 2 && (self.realDoom >= 24 || game.desecrated.num > 10) && (d.allies(KingInYellow).any || (!have(KingInYellow) && d.noGate)) |=> 80000 -> "shriek desecrate aa super last"
-                power > 1 && need(DesecrateOO) && d.glyph == GlyphOO && numSB == 5 && d.allies.num < 3 && count > 2 && (self.realDoom >= 24 || game.desecrated.num > 10) && (d.allies(KingInYellow).any || (!have(KingInYellow) && d.noGate)) |=> 80000 -> "shriek desecrate oo super last"
+                power > 1 && need(DesecrateWW) && game.board.hasGlyph(d, GlyphWW) && numSB == 5 && d.allies.num < 3 && count > 2 && (self.realDoom >= 24 || game.desecrated.num > 10) && (d.allies(KingInYellow).any || (!have(KingInYellow) && d.noGate)) |=> 80000 -> "shriek desecrate ww super last"
+                power > 1 && need(DesecrateAA) && game.board.hasGlyph(d, GlyphAA) && numSB == 5 && d.allies.num < 3 && count > 2 && (self.realDoom >= 24 || game.desecrated.num > 10) && (d.allies(KingInYellow).any || (!have(KingInYellow) && d.noGate)) |=> 80000 -> "shriek desecrate aa super last"
+                power > 1 && need(DesecrateOO) && game.board.hasGlyph(d, GlyphOO) && numSB == 5 && d.allies.num < 3 && count > 2 && (self.realDoom >= 24 || game.desecrated.num > 10) && (d.allies(KingInYellow).any || (!have(KingInYellow) && d.noGate)) |=> 80000 -> "shriek desecrate oo super last"
 
                 d.allies.num == 1 |=> 10 -> "allies 1"
                 d.allies.num == 2 |=> 10 -> "allies 2"

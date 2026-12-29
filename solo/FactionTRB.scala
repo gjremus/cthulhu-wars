@@ -558,15 +558,15 @@ object TRBExpansion extends Expansion {
 
         // SBR 1 — White Rider: Control a Gate in Dragon Glyph (GlyphOO) area
         f.satisfyIf(TRBWhiteRiderReq, TRBWhiteRiderReq.text,
-            game.board.regions.exists(r => r.glyph == GlyphOO && f.gates.contains(r)))
+            game.board.regions.exists(r => game.board.hasGlyph(r, GlyphOO) && f.gates.contains(r)))
 
         // SBR 2 — Red Rider: Control a Gate in Thorn Glyph (GlyphWW) area
         f.satisfyIf(TRBRedRiderReq, TRBRedRiderReq.text,
-            game.board.regions.exists(r => r.glyph == GlyphWW && f.gates.contains(r)))
+            game.board.regions.exists(r => game.board.hasGlyph(r, GlyphWW) && f.gates.contains(r)))
 
         // SBR 3 — Black Rider: Control a Gate in Chevron Glyph (GlyphAA) area
         f.satisfyIf(TRBBlackRiderReq, TRBBlackRiderReq.text,
-            game.board.regions.exists(r => r.glyph == GlyphAA && f.gates.contains(r)))
+            game.board.regions.exists(r => game.board.hasGlyph(r, GlyphAA) && f.gates.contains(r)))
 
         // SBR 4 — Pale Rider: Any player performs a Ritual of Annihilation. Was never
         // granted (2026-12-25 fix). Every ritual that records into ritualHistory (standard

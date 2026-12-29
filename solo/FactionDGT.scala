@@ -574,15 +574,15 @@ object DGTExpansion extends Expansion {
 
         // SBR 1 — White Rider: Control a Gate in Dragon Glyph (GlyphOO) area
         f.satisfyIf(WhiteRiderReq, WhiteRiderReq.text,
-            game.board.regions.exists(r => r.glyph == GlyphOO && f.gates.contains(r)))
+            game.board.regions.exists(r => game.board.hasGlyph(r, GlyphOO) && f.gates.contains(r)))
 
         // SBR 2 — Red Rider: Control a Gate in Thorn Glyph (GlyphWW) area
         f.satisfyIf(RedRiderReq, RedRiderReq.text,
-            game.board.regions.exists(r => r.glyph == GlyphWW && f.gates.contains(r)))
+            game.board.regions.exists(r => game.board.hasGlyph(r, GlyphWW) && f.gates.contains(r)))
 
         // SBR 3 — Black Rider: Control a Gate in Chevron Glyph (GlyphAA) area
         f.satisfyIf(BlackRiderReq, BlackRiderReq.text,
-            game.board.regions.exists(r => r.glyph == GlyphAA && f.gates.contains(r)))
+            game.board.regions.exists(r => game.board.hasGlyph(r, GlyphAA) && f.gates.contains(r)))
     }
 
     // ── GOD'S HAND: DGT units in Death's area can't be eliminated ──────────

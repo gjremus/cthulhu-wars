@@ -239,15 +239,15 @@ class GameEvaluationTB(implicit game : Game) extends GameEvaluation(TB)(game) {
                 // Setup; any leftover Tentacles go on a playing faction's Start Area,
                 // but never on Great Cthulhu's Start Area.
                 case TBSetupPlaceTentacleInAction(_, r, _) =>
-                    val isGlyphArea = r.glyph == GlyphAA || r.glyph == GlyphOO || r.glyph == GlyphWW
+                    val isGlyphArea = game.board.hasGlyph(r, GlyphAA) || game.board.hasGlyph(r, GlyphOO) || game.board.hasGlyph(r, GlyphWW)
                     val startRegions = game.factions./~(fac => game.starting.get(fac))
                     val isAnyStart = startRegions.has(r)
                     val isGCStart = game.starting.get(GC).contains(r)
                     val farFromStart = startRegions./(sr => game.board.distance(r, sr)).minOr(0)
                     val adjacentToPlaced = self.all(Tentacle)./(_.region).exists(_.connected.has(r))
-                    r.glyph == GlyphAA && !isAnyStart               |=> (1300 + farFromStart) -> "setup: /^\\ glyph area, not a start area"
-                    r.glyph == GlyphOO && !isAnyStart               |=> (1200 + farFromStart) -> "setup: (*) glyph area, not a start area"
-                    r.glyph == GlyphWW && !isAnyStart               |=> (1100 + farFromStart) -> "setup: ||| glyph area, not a start area"
+                    game.board.hasGlyph(r, GlyphAA) && !isAnyStart               |=> (1300 + farFromStart) -> "setup: /^\\ glyph area, not a start area"
+                    game.board.hasGlyph(r, GlyphOO) && !isAnyStart               |=> (1200 + farFromStart) -> "setup: (*) glyph area, not a start area"
+                    game.board.hasGlyph(r, GlyphWW) && !isAnyStart               |=> (1100 + farFromStart) -> "setup: ||| glyph area, not a start area"
                     !isGlyphArea && adjacentToPlaced && !isAnyStart |=> (500 + farFromStart)  -> "setup: cluster near placed tentacles"
                     isAnyStart && !isGCStart                        |=> 100 -> "setup: leftover tentacle on faction start area"
                     isGCStart                                       |=> -500 -> "setup: avoid Great Cthulhu's start area"
@@ -358,7 +358,7 @@ class GameEvaluationTB(implicit game : Game) extends GameEvaluation(TB)(game) {
                     // only apply while that SBR is still outstanding, so it no longer
                     // fights the earlier trigger the creator asked for.
                     (u.goo || u.is(ShuddeMellSegment)) && numSB < 4 && self.needs(RemoveGatePlaceChthonianReq) &&
-                        (to.glyph == GlyphAA || to.glyph == GlyphOO || to.glyph == GlyphWW) |=> -1000 -> "move part to glyph area (three-glyphs SBR deprioritized until remove-gate-place-chthonian satisfied, creator priority 2026-11-09, narrowed 2026-11-10)"
+                        (game.board.hasGlyph(to, GlyphAA) || game.board.hasGlyph(to, GlyphOO) || game.board.hasGlyph(to, GlyphWW)) |=> -1000 -> "move part to glyph area (three-glyphs SBR deprioritized until remove-gate-place-chthonian satisfied, creator priority 2026-11-09, narrowed 2026-11-10)"
                     // 2026-11-10 fix (creator report, game "Lunacy for Space", rowId 985):
                     // this used to reward a move onto ANY of the three glyph types with
                     // the same flat score, with no check of which glyph type(s) the
@@ -405,7 +405,7 @@ class GameEvaluationTB(implicit game : Game) extends GameEvaluation(TB)(game) {
                     (u.goo || u.is(ShuddeMellSegment)) && (!self.needs(RemoveGatePlaceChthonianReq) || sbReqsDoneExclGlyphs >= 4) && {
                         val otherGlyphsCovered = (self.all(ShuddeMellHead) ++ self.all(ShuddeMellSegment))
                             .%(_.ref != u)./(_.region.glyph).distinct
-                        (to.glyph == GlyphAA || to.glyph == GlyphOO || to.glyph == GlyphWW) && to.glyph != from.glyph && !otherGlyphsCovered.has(to.glyph)
+                        (game.board.hasGlyph(to, GlyphAA) || game.board.hasGlyph(to, GlyphOO) || game.board.hasGlyph(to, GlyphWW)) && to.glyph != from.glyph && !otherGlyphsCovered.has(to.glyph)
                     } |=> 1900 -> "move part to still-needed glyph area (three-glyphs SBR, creator priority 2026-11-09, glyph-coverage fix 2026-11-10, early-trigger widening 2026-11-10, same-glyph-waste fix 2026-11-11, 0/1-segment gap fix 2026-11-12)"
                     // 2026-11-10 creator priority (game "Catastrophe through
                     // Blindness", rowId 987): a gate-holding Cadavolyte was moved

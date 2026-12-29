@@ -462,7 +462,7 @@ object TTExpansion extends Expansion {
             val startArea = game.starting.get(f)
             // On library maps, Primeval and Shaggai (Tcho-Tcho guide, requirement 4),
             // any controlled gate qualifies; otherwise start area only
-            val removeGateEligible = if (game.board.isLibraryMap || game.board.isPrimevalMap || game.board.isShaggaiMap) f.gates.any else startArea.exists(r => f.gates.has(r))
+            val removeGateEligible = if (game.board.isLibraryMap || game.board.isPrimevalMap || game.board.isShaggaiMap || game.board.isDreamlandsMap) f.gates.any else startArea.exists(r => f.gates.has(r))
             if (f.needs(TTRemoveControlledGate) && removeGateEligible)
                 + TTRemoveGateMainAction(f)
 
@@ -566,7 +566,7 @@ object TTExpansion extends Expansion {
 
         // REMOVE GATE (SBR #4)
         case TTRemoveGateMainAction(self) =>
-            val eligible = if (game.board.isLibraryMap || game.board.isPrimevalMap || game.board.isShaggaiMap) self.gates else game.starting.get(self).toList.%(r => self.gates.has(r))
+            val eligible = if (game.board.isLibraryMap || game.board.isPrimevalMap || game.board.isShaggaiMap || game.board.isDreamlandsMap) self.gates else game.starting.get(self).toList.%(r => self.gates.has(r))
             Ask(self).each(eligible)(r => TTRemoveGateAction(self, r)).cancel
 
         case TTRemoveGateAction(self, r) =>

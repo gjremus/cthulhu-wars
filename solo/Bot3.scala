@@ -53,7 +53,7 @@ case class Bot3(faction : Faction) {
         askE(Explode.explode(game, actions), error)
 
     def askE(all : $[Action], error : Double)(implicit game : Game) : Action = {
-        val actions = ShaggaiBots.adjust(PrimevalBots.adjust(all))
+        val actions = DreamlandsBots.adjust(ShaggaiBots.adjust(PrimevalBots.adjust(all)))
 
         if (actions.num == 1)
             return actions.head
@@ -106,7 +106,7 @@ case class Bot3(faction : Faction) {
             def ownGate = _factionGatesSet.getOrElse(self, Set.empty).contains(r)
             def enemyGate = others.exists(f => _factionGatesSet.getOrElse(f, Set.empty).contains(r))
             def chaosGate = game.chaosGateRegions.has(r)
-            def freeGate = gate && !ownGate && !enemyGate && !game.glaciated(r)
+            def freeGate = gate && !ownGate && !enemyGate && !game.gateUnheld(r)
             def controllers : $[UnitFigure] = (ownGate || enemyGate).??(owner.at(r).%(_.canControlGate))
             def owner = game.factions.%(_.gates.has(r)).single.get
             def capturers = allies.goos.none.??(others.%(f => _at(f, r).goos.any || (allies.monsterly.none && _at(f, r).monsterly.%(_.canCapture).any)))
@@ -499,13 +499,13 @@ case class Bot3(faction : Faction) {
                     self.all(KingInYellow).single.get.friends(Undead).num == 1 |=> 300 -> "screaming 2"
                     self.all(KingInYellow).single.get.friends(Undead).num == 0 |=> 200 -> "screaming 1"
 
-                    r.glyph == GlyphAA && self.needs(DesecrateAA) |=> 20 -> "king scream to aa"
-                    r.glyph == GlyphWW && self.needs(DesecrateWW) |=> 20 -> "king scream to ww"
-                    r.glyph == GlyphOO && self.needs(DesecrateOO) |=> 20 -> "king scream to oo"
+                    game.board.hasGlyph(r, GlyphAA) && self.needs(DesecrateAA) |=> 20 -> "king scream to aa"
+                    game.board.hasGlyph(r, GlyphWW) && self.needs(DesecrateWW) |=> 20 -> "king scream to ww"
+                    game.board.hasGlyph(r, GlyphOO) && self.needs(DesecrateOO) |=> 20 -> "king scream to oo"
 
-                    self.needs(DesecrateAA) && r.connected.%(_.glyph == GlyphAA).any |=> 10 -> "king scream nearer to aa"
-                    self.needs(DesecrateWW) && r.connected.%(_.glyph == GlyphWW).any |=> 10 -> "king scream nearer to ww"
-                    self.needs(DesecrateOO) && r.connected.%(_.glyph == GlyphOO).any |=> 10 -> "king scream nearer to oo"
+                    self.needs(DesecrateAA) && r.connected.%(n => game.board.hasGlyph(n, GlyphAA)).any |=> 10 -> "king scream nearer to aa"
+                    self.needs(DesecrateWW) && r.connected.%(n => game.board.hasGlyph(n, GlyphWW)).any |=> 10 -> "king scream nearer to ww"
+                    self.needs(DesecrateOO) && r.connected.%(n => game.board.hasGlyph(n, GlyphOO)).any |=> 10 -> "king scream nearer to oo"
 
                     self.has(Hastur) && self.has(ThirdEye) |=> 200 -> "desecrate++"
 

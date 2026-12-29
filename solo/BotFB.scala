@@ -1357,7 +1357,7 @@ class GameEvaluationFB(implicit game : Game) extends GameEvaluation(FB)(game) {
                 (firstAP && land && r.empty && distFromFoes >= 2) |=> (5500 + distFromFoes * 300) -> "AP1: empty land far from foes"
                 (!firstAP && self.gates.num < 3 && land && r.empty && distFromFoes >= 2) |=> (5200 + distFromFoes * 300) -> "later AP: empty land far from foes (gates<3)"
                 // Glyph region boost: regions with a starting glyph are strategically valuable
-                val hasGlyph = r.glyph == GlyphAA || r.glyph == GlyphOO || r.glyph == GlyphWW
+                val hasGlyph = game.board.hasGlyph(r, GlyphAA) || game.board.hasGlyph(r, GlyphOO) || game.board.hasGlyph(r, GlyphWW)
                 (hasGlyph && land && r.empty) |=> 150 -> "glyph region boost"
 
                 // AP1 faction adjacency scoring: prefer fewer adjacent factions, avoid dangerous ones

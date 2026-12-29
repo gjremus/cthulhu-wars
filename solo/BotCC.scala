@@ -866,9 +866,9 @@ class GameEvaluationCC(implicit game : Game) extends GameEvaluation(CC)(game) {
 
                         r.gateOf(YS) |=> -300 -> "dont send kiy to own gate"
                         r.desecrated |=> 200 -> "send kiy where already desecrated"
-                        r.glyph == GlyphWW && YS.needs(DesecrateWW) |=> -200 -> "dont sent for spellbook"
-                        r.glyph == GlyphAA && YS.needs(DesecrateAA) |=> -200 -> "dont sent for spellbook"
-                        r.glyph == GlyphOO && YS.needs(DesecrateOO) |=> -200 -> "dont sent for spellbook"
+                        game.board.hasGlyph(r, GlyphWW) && YS.needs(DesecrateWW) |=> -200 -> "dont sent for spellbook"
+                        game.board.hasGlyph(r, GlyphAA) && YS.needs(DesecrateAA) |=> -200 -> "dont sent for spellbook"
+                        game.board.hasGlyph(r, GlyphOO) && YS.needs(DesecrateOO) |=> -200 -> "dont sent for spellbook"
                         r.gate |=> -100 -> "dont send kiy to gate"
 
                         game.cathedrals.contains(r) && AN.has(UnholyGround) && r.str(AN) > 0 |=> 50000 -> "send kiy to unholy ground"
@@ -886,9 +886,9 @@ class GameEvaluationCC(implicit game : Game) extends GameEvaluation(CC)(game) {
 
                         r.gateOf(YS) |=> -300 -> "dont send has to own gate"
                         r.desecrated && r.of(YS).none |=> -1000 -> "dont send for feast"
-                        r.glyph == GlyphWW && YS.needs(DesecrateWW) |=> -200 -> "dont sent for spellbook"
-                        r.glyph == GlyphAA && YS.needs(DesecrateAA) |=> -200 -> "dont sent for spellbook"
-                        r.glyph == GlyphOO && YS.needs(DesecrateOO) |=> -200 -> "dont sent for spellbook"
+                        game.board.hasGlyph(r, GlyphWW) && YS.needs(DesecrateWW) |=> -200 -> "dont sent for spellbook"
+                        game.board.hasGlyph(r, GlyphAA) && YS.needs(DesecrateAA) |=> -200 -> "dont sent for spellbook"
+                        game.board.hasGlyph(r, GlyphOO) && YS.needs(DesecrateOO) |=> -200 -> "dont sent for spellbook"
                         r.gate |=> -100 -> "dont send has to gate"
 
                         game.cathedrals.contains(r) && AN.has(UnholyGround) && r.str(AN) > 0 |=> 50000 -> "send has to unholy ground"
@@ -898,9 +898,9 @@ class GameEvaluationCC(implicit game : Game) extends GameEvaluation(CC)(game) {
                         r.of(YS).goos(Hastur).any |=> -200 -> "dont send ys to has"
                         r.ownGate |=> -1500 -> "dont send ys to own gate"
                         r.desecrated && r.of(YS).none |=> -1000 -> "dont send for feast"
-                        r.glyph == GlyphWW && YS.needs(DesecrateWW) |=> -200 -> "dont sent for spellbook"
-                        r.glyph == GlyphAA && YS.needs(DesecrateAA) |=> -200 -> "dont sent for spellbook"
-                        r.glyph == GlyphOO && YS.needs(DesecrateOO) |=> -200 -> "dont sent for spellbook"
+                        game.board.hasGlyph(r, GlyphWW) && YS.needs(DesecrateWW) |=> -200 -> "dont sent for spellbook"
+                        game.board.hasGlyph(r, GlyphAA) && YS.needs(DesecrateAA) |=> -200 -> "dont sent for spellbook"
+                        game.board.hasGlyph(r, GlyphOO) && YS.needs(DesecrateOO) |=> -200 -> "dont sent for spellbook"
                         r.gate && r.allies.any |=> -100 -> "dont send ys to gate"
                         r.of(YS).any |=> -r.of(YS).num*100 -> "disperse ys"
 
@@ -911,9 +911,9 @@ class GameEvaluationCC(implicit game : Game) extends GameEvaluation(CC)(game) {
                             r.of(YS).goos(Hastur).any |=> -200 -> "dont send ys to has"
                             r.ownGate |=> -1500 -> "dont send ys to own gate"
                             r.desecrated && r.of(YS).none |=> -1000 -> "dont send for feast"
-                            r.glyph == GlyphWW && YS.needs(DesecrateWW) |=> -200 -> "dont sent for spellbook"
-                            r.glyph == GlyphAA && YS.needs(DesecrateAA) |=> -200 -> "dont sent for spellbook"
-                            r.glyph == GlyphOO && YS.needs(DesecrateOO) |=> -200 -> "dont sent for spellbook"
+                            game.board.hasGlyph(r, GlyphWW) && YS.needs(DesecrateWW) |=> -200 -> "dont sent for spellbook"
+                            game.board.hasGlyph(r, GlyphAA) && YS.needs(DesecrateAA) |=> -200 -> "dont sent for spellbook"
+                            game.board.hasGlyph(r, GlyphOO) && YS.needs(DesecrateOO) |=> -200 -> "dont sent for spellbook"
                             r.gate && r.allies.any |=> -100 -> "dont send ys to gate"
                             r.of(YS).any |=> -r.of(YS).num*100 -> "disperse ys"
                         }

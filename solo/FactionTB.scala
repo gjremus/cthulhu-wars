@@ -400,9 +400,9 @@ object TBExpansion extends Expansion {
         // SBR-6: Shudde M'ell Parts simultaneously in Glyph Areas /^\ and (*) and ||| (§3.12.6)
         // Uses the same glyph-area definitions as Yellow Sign's Desecrate requirements.
         val partRegions = (f.all(ShuddeMellHead) ++ f.all(ShuddeMellSegment))./(_.region).distinct
-        val hasAA = partRegions.exists(_.glyph == GlyphAA)
-        val hasOO = partRegions.exists(_.glyph == GlyphOO)
-        val hasWW = partRegions.exists(_.glyph == GlyphWW)
+        val hasAA = partRegions.exists(r => game.board.hasGlyph(r, GlyphAA))
+        val hasOO = partRegions.exists(r => game.board.hasGlyph(r, GlyphOO))
+        val hasWW = partRegions.exists(r => game.board.hasGlyph(r, GlyphWW))
         f.satisfyIf(ShuddeMellInThreeGlyphsReq, ShuddeMellInThreeGlyphsReq.text, hasAA && hasOO && hasWW)
     }
 

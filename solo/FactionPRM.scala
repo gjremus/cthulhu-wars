@@ -309,13 +309,13 @@ object PRMExpansion extends Expansion {
             case SetupFactionsAction if !game.starting.contains(PRM) =>
                 // Primeval / Yuggoth: game.factions is still empty during setup, so look at game.setup
                 // (DS holds a placeholder until it decides)
-                val newMap = game.board.isPrimevalMap || game.board.isYuggothMap || game.board.isShaggaiMap
+                val newMap = game.board.isPrimevalMap || game.board.isYuggothMap || game.board.isShaggaiMap || game.board.isDreamlandsMap
                 val others = if (newMap) game.setup.%(fx => fx != DS || game.dsStartingDecided) else game.factions
                 val otherStarts = others.but(PRM)./~(fx => game.starting.get(fx).toList)
                 val seaAreas = game.board.regions.%(_.glyph == Ocean)
                 // Primeval / Yuggoth: PRM picks before the fixed Start Areas are filled, and some of
                 // them are Ocean, so keep those off the menu (two Factions would share one Area)
-                val fixedStarts : $[Region] = if (game.board.isPrimevalMap || game.board.isYuggothMap || game.board.isShaggaiMap) game.setup.but(PRM)./~{ fx => val l = game.board.starting(fx); (l.num == 1).??(l) } else $
+                val fixedStarts : $[Region] = if (game.board.isPrimevalMap || game.board.isYuggothMap || game.board.isShaggaiMap || game.board.isDreamlandsMap) game.setup.but(PRM)./~{ fx => val l = game.board.starting(fx); (l.num == 1).??(l) } else $
                 val emptySeaAreas = seaAreas.diff(fixedStarts).%(r => !otherStarts.contains(r) && game.board.connected(r).%(otherStarts.contains).none)
 
                 implicit val asking = Asking(PRM)

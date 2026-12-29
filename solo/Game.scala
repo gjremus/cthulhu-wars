@@ -165,6 +165,8 @@ trait Board {
     // An Area may have a printed engine glyph besides its own (a Sea with a thorn on Dreamlands 33 and 35).
     def extraGlyphs(r : Region) : $[Glyph] = $
     def hasGlyph(r : Region, g : Glyph) : Boolean = r.glyph == g || extraGlyphs(r).has(g)
+    // The one glyph an Area counts as where a rule sorts Areas by glyph: the extra printed one wins over the Sea.
+    def glyphKind(r : Region) : Glyph = extraGlyphs(r).headOption.getOrElse(r.glyph)
     // Yuggoth Phase 2 (The Watcher): Green Pyramid Areas (incl. The Watcher's Postern)
     // for this board variant, and the die-roll number printed on each that matches the
     // Watcher-Awaken check (Section 1.7/I6 of the Yuggoth Map Creation Guide — a plain
@@ -1901,6 +1903,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
         board.isLibraryMap.$(LibraryExpansion) ++
         board.isYuggothMap.$(YuggothExpansion) ++
         board.isPrimevalMap.$(PrimevalExpansion) ++
+        board.isDreamlandsMap.$(DreamlandsExpansion) ++
         $(this)
 
     val players = setup./(f => f -> new Player(f)).toMap
@@ -1926,6 +1929,13 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
         neutrals += TheWatcherFaction -> new Player(TheWatcherFaction)
         neutrals += SlimeMoldFaction -> new Player(SlimeMoldFaction)
     }
+
+    // Dreamlands: the Bhole and the Zoogs (DreamlandsExpansion). They have no Power.
+    if (board.isDreamlandsMap)
+        $(BholeFaction, ZoogFaction).foreach { f =>
+            neutrals += f -> new Player(f)
+            neutrals(f).power = 0
+        }
 
     // Yuggoth Phase 2 — The Watcher's persistent state. ALL of it lives here on Game
     // (never on a MapExpansion singleton) so undo/redo/replay stay correct per the
@@ -2840,7 +2850,8 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
 
     // Primeval: a Lord's Shadow under a Glacier is Abandoned too (owner ruling 2026-12-28).
     // An Area holding both a Gate and a Shadow is listed twice, once for each.
-    def abandonedGates = gates.%(g => builtGateHeld(g).not) ++ tiLordsShadowRegions.%(glaciated)
+    // Dreamlands: so is a Lord's Shadow in an Area with Zoogs.
+    def abandonedGates = gates.%(g => builtGateHeld(g).not) ++ tiLordsShadowRegions.%(shadowUnheld)
 
     def eliminate(u : UnitFigure) {
         // Dunwich Lavinia "Bride of the Old Ones": while protected (shared an Area with a
@@ -2998,7 +3009,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
     // Shadow / TI is not in the game. `gates.has(r)` marks a real BUILT gate (Shadows
     // are never added to game.gates), so it never self-references TI's default control.
     def tiShadowController(r : Region) : |[Faction] =
-        if (!factions.has(TI) || !tiLordsShadowRegions.has(r) || glaciated(r)) None
+        if (!factions.has(TI) || !tiLordsShadowRegions.has(r) || shadowUnheld(r)) None
         else {
             val builtGate = if (gates.has(r)) factions.find(e => e.at(r).%(_.onGate).any) else None
             val yog       = factions.find(e => e.unitGate.exists(_.region == r))
@@ -3051,6 +3062,9 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
                 // Only an Invasion-Controlled Shadow pays, and nobody Controls one under a Glacier
                 if (glaciated(r))
                     TI.log("lost a", "Lord's Shadow".styled(TI), "in", r, "to", byLabel, "— it was under a", "Glacier".styled("lb"), "so no", "Elder Signs".styled("es"), "gained")
+                else
+                if (shadowUnheld(r))
+                    TI.log("lost a", "Lord's Shadow".styled(TI), "in", r, "to", byLabel, "— nobody Controlled it among the", "Zoogs".styled("nt") + ",", "so no", "Elder Signs".styled("es"), "gained")
                 else
                 if (craterRule && controller.exists(_ != TI)) {
                     TI.log("lost a", "Lord's Shadow".styled(TI), "in", r, "to", byLabel, "— it was Controlled by", controller.get, "so no", "Elder Signs".styled("es"), "gained")
@@ -3151,6 +3165,10 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
         if (board.isPrimevalMap)
             glaciers.foreach(stripGlaciatedGate)
 
+        // Dreamlands safety net: nobody holds a Gate in an Area with Zoogs.
+        if (board.isDreamlandsMap)
+            DreamlandsExpansion.stripZoogGates()
+
         factions.foreach { f =>
             f.gates.foreach { r =>
                 // Bubastis Moon Gate: control cannot be seized/lost per the Moon Tile rule
@@ -3182,6 +3200,13 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
     // ── PRIMEVAL: GLACIERS ──
     def glaciersOn : Boolean = board.isPrimevalMap && options.has(PrimevalNoGlaciers).not
     def glaciated(r : Region) : Boolean = board.isPrimevalMap && glaciers.has(r)
+
+    // ── DREAMLANDS: ZOOGS ──
+    def zoogsIn(r : Region) : Boolean = board.isDreamlandsMap && ZoogFaction.at(r).any
+
+    // Nobody can Control the built Gate (or the Lord's Shadow) here. Yog-Sothoth still Controls himself.
+    def gateUnheld(r : Region) : Boolean = glaciated(r) || zoogsIn(r)
+    def shadowUnheld(r : Region) : Boolean = glaciated(r) || (zoogsIn(r) && DreamlandsExpansion.zoogsCoverShadows)
 
     // A Gate under a Glacier stays on the map (so it counts as Abandoned at Gather Power)
     // but nobody Controls it. A Chaos Gate is first exchanged for a normal Gate. Yog-Sothoth
@@ -3221,7 +3246,9 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
 
         val ice : $[String] = if (glaciated(r)) $("The Glacier") else $()
 
-        library ++ sp ++ ice
+        val zoogs : $[String] = if (zoogsIn(r)) $("The Zoogs") else $()
+
+        library ++ sp ++ ice ++ zoogs
     }
 
     def triggers() {
@@ -3559,7 +3586,13 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
             println("[OOT-SAVE] action=" + action.getClass.getSimpleName + " savedAsk=" + currentAsk.|(continue).getClass.getSimpleName + " gp=" + gatherPowerPhase + " dp=" + doomPhase)
         }
 
-        val result = resolveForces(action, internalPerform(action, NoVoid))
+        val resolved = resolveForces(action, internalPerform(action, NoVoid))
+
+        // Dreamlands: the four-Citadel win ends the game at once.
+        val result = resolved match {
+            case GameOver(_) => resolved
+            case _ => DreamlandsExpansion.citadelWin.|(resolved)
+        }
 
         if (action.isRecorded && action.is[OutOfTurn].not)
             continue = result
@@ -3661,6 +3694,9 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
     }
 
     def internalPerform(action : Action, soft : VoidGuard) : Continue = {
+        // Dreamlands: Control may have changed in the step before this one.
+        DreamlandsExpansion.citadelWin.foreach(c => return c)
+
         if (action == OutOfTurnReturn) {
             // Prefer the menu saved when the recorded out-of-turn action started: the
             // chain's forced award actions overwrite `continue`, so after a reload/replay
@@ -3761,7 +3797,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
         // menu option is meaningless for BB and was offered redundantly. Suppress
         // for BB always, regardless of board state.
         if (f == BB) return
-        if (gates.nex.%(r => game.chaosGateRegions.has(r).not || f == DS).exists(r => builtGateHeld(r).not && glaciated(r).not && f.at(r).exists(_.canControlGate))
+        if (gates.nex.%(r => game.chaosGateRegions.has(r).not || f == DS).exists(r => builtGateHeld(r).not && gateUnheld(r).not && f.at(r).exists(_.canControlGate))
             || f.gates.nex.exists(r => f.at(r).%(_.canControlGate)./(_.uclass).distinct.diff(f.commands.has(HighPriestGatesSkip).$(HighPriest)).num > 1)
             || (f.commands.has(GateDiplomacyPrompt) && f.gates.nex.any)
             || (f.commands.has(GateDiplomacyOnlyManual) && f.gates.nex.any)
@@ -3867,7 +3903,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
         // The Invasion can never Build Gates (designer bug r_NFqmcqWz) — covers the
         // normal TI menu and forced paths such as PRM Speak Reality "Build Gate".
         if (factions.has(TI) && f == TI) return
-        areas.nex.%(f.affords(3 - f.has(UmrAtTawil).??(1))).%!(gates.has).%(r => f.at(r).%(_.canControlGate).any).some.foreach { r =>
+        areas.nex.%(f.affords(3 - f.has(UmrAtTawil).??(1))).%!(gates.has).%(r => f.at(r).%(_.canControlGate).any).%(r => zoogsIn(r).not || DreamlandsExpansion.buildAmongZoogs).some.foreach { r =>
             + BuildGateMainAction(f, r)
         }
     }
@@ -4730,8 +4766,10 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
                 if (allAreas.any) allAreas else board.regions.diff(enemyStarts)
             }
             else {
-                val base = board.starting(f).diff(starting.values.$)
-                if (base.any) base else board.starting(f)
+                // Dreamlands: The Ancients may not set up in a Citadel Area.
+                val all = if (f == AN && board.isDreamlandsMap) board.starting(f).diff(DreamlandsExpansion.citadels) else board.starting(f)
+                val base = all.diff(starting.values.$)
+                if (base.any) base else all
             }
 
             Ask(f).each(legalAreas)(r => StartingRegionAction(f, r).as(r)(f, "starts in"))
@@ -5097,7 +5135,8 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
                 SWExpansion.returnMummified()
 
             factions.foreach { f =>
-                val captured = factions./~(_.at(f.prison))
+                // Dreamlands: a Zoog caught with Capture Monster goes back out of play too.
+                val captured = factions./~(_.at(f.prison)) ++ board.isDreamlandsMap.??(ZoogFaction.at(f.prison))
 
                 if (captured.any) {
                     captured.foreach(eliminate)
@@ -5873,6 +5912,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
                     else if (board.isYuggothMap) WatcherDoomPhaseCheckAction(afterDecayAndWake)
                     else if (glaciersOn) PrimevalDoomAction(afterDecayAndWake)
                     else if (board.isShaggaiMap) ShaggaiDoomAction(afterDecayAndWake)
+                    else if (board.isDreamlandsMap) DreamlandsDoomAction(afterDecayAndWake)
                     else afterDecayAndWake
 
                 // Bokrug: Ghosts of Ib + Doom that Came to Sarnath fire after moonbeast return (only if Bokrug is in game)

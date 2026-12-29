@@ -614,7 +614,7 @@ object Overlays {
     // single-method bytecode limit once the Dunwich cases were added, so the
     // Dunwich (Whateley Clan + Dire Yog-Sothoth) overlays live in their own
     // method and info() delegates to it first.
-    def info(s : $[Any]) : |[String] = { val d = infoDunwich(s); if (d.any) d else { val c = infoCats(s); if (c.any) c else { val fm = infoFM(s); if (fm.any) fm else { val g = infoDGT(s); if (g.any) g else { val y = infoYuggoth(s); if (y.any) y else { val p = infoPrimeval(s); if (p.any) p else { val sh = infoShaggai(s); if (sh.any) sh else infoMain(s) } } } } } } }
+    def info(s : $[Any]) : |[String] = { val d = infoDunwich(s); if (d.any) d else { val c = infoCats(s); if (c.any) c else { val fm = infoFM(s); if (fm.any) fm else { val g = infoDGT(s); if (g.any) g else { val y = infoYuggoth(s); if (y.any) y else { val p = infoPrimeval(s); if (p.any) p else { val sh = infoShaggai(s); if (sh.any) sh else { val dl = infoDreamlands(s); if (dl.any) dl else infoMain(s) } } } } } } } }
 
     // Yuggoth map rules icons live in their own method (kept out of infoMain's giant
     // match — adding them inline pushed that generated method past the JVM's 64KB
@@ -747,6 +747,52 @@ object Overlays {
             "<div class='p bt white-glow'>If the Ancients faction is in play, they may not set up in an Area with a Glacier Glyph.</div>" +
             "<div class='p bt white-glow'>All areas with \"Ocean\" in their names are considered ocean Areas, and no others.</div>" +
             "<div class='p bt white-glow'>The Primeval Map can be played without the Glacier mechanic.</div>", "20vh")
+
+        case _ => ""
+    }).but("")
+
+    // Dreamlands map rules icons (own method for the same 64KB reason as infoYuggoth).
+    // Text is the designer map's four overlays with the corrections of the map audit.
+    def infoDreamlands(s : $[Any]) : |[String] = (s @@ {
+        case $("DreamlandsTunnels", _ : Boolean) => yuggothIconOverlay("Tunnels", "dreamlands-tunnels-icon",
+            "<div class='p bt white-glow'>The Surface and Underworld Maps are not connected geographically, and do not have wraparound. Both maps are flat: Units cannot move from one edge to another.</div>" +
+            "<div class='p bt white-glow'>There are four Tunnel Glyphs on each map, marked \"A\", \"B\", \"C\", and \"D\". An Area with one of these Glyphs is considered adjacent for all purposes to the Area on the other board with an identical Glyph. Tunnels are the primary means of traveling from one map to the other, but Movement-type abilities like Avatar, Seek and Destroy, Submerge, and Horror Steed allow free movement between both boards.</div>" +
+            "<div class='p bt white-glow'>A Pained Unit in a Tunnel Area can Retreat through the Tunnel, for example from Zura to the Ruins of Karoth.</div>" +
+            "<div class='p bt white-glow'>If the Ancients faction is in play, they may set up in an Area with a Tunnel Glyph.</div>" +
+            "<div class='p bt white-glow'>All Areas with \"Sea\" in their names, or in parentheses after their names, are considered ocean Areas, and no others.</div>", "20vh")
+
+        case $("DreamlandsCitadel", _ : Boolean) => yuggothIconOverlay("Citadels", "dreamlands-citadel-icon",
+            "<div class='p bt white-glow'>Each map contains four Citadel Glyphs labeled \"1–2\", \"3\", \"4\", and \"5–6\". As an alternate victory condition, if a single player Controls Gates on all four Citadel Areas of a single map, they immediately win, regardless of Spellbooks or Doom. This victory condition is not triggered if the player only controls four Citadel Areas across both boards, or if they only control four Gates across three Citadel Areas by using abilities like The Key and the Gate.</div>" +
+            "<div class='p bt white-glow'>Otherwise the game ends as normal, at 30 Doom or Instant Death.</div>" +
+            "<div class='p bt white-glow'>If the Opener of the Way faction is in play, Yog-Sothoth in a Citadel Area counts as Controlling a Gate there, even if another Faction Controls the normal Gate in that Area. Opener of the Way can therefore win with Yog-Sothoth in one Citadel Area and 3 normal Gates in the other 3.</div>" +
+            "<div class='p bt white-glow'>If the Ancients faction is in play, they may not set up in an Area with a Citadel Glyph.</div>" +
+            "<div class='p bt white-glow'>The Invasion: a Lord's Shadow you Control counts as a Controlled Gate in its Area.</div>", "20vh")
+
+        case $("DreamlandsBhole", _ : Boolean) => yuggothIconOverlay("The Bhole", "dreamlands-bhole-icon",
+            "<div class='p bt white-glow'><b>Terror — Cost 0 — Combat 6</b></div>" +
+            "<div class='p bt white-glow'>At the start of the game, place the Bhole in the Vale of Pnath on the Underworld map.</div>" +
+            "<div class='p bt white-glow'>The Bhole is a non-player Terror Unit which is considered to have 0 Cost and no Spellbooks, Doom, Power, or any other normal features of a Faction for any purposes. It may not be targeted by any Spellbooks or Abilities.</div>" +
+            "<div class='h2 black-border'><span class='lb inline-block'>Activation (end of each Doom Phase)</span></div>" +
+            "<div class='p bt white-glow'>At the end of each Doom Phase (after everyone has had a chance to perform a Ritual of Annihilation), check for the Bhole's Activation and Attack.</div>" +
+            "<div class='p bt white-glow'>If it is in an Area containing a Gate, it destroys the Gate and Eliminates any Controlling Unit. This Elimination counts as an enemy Eliminating your Unit (activating abilities like Passion). If it is in an Area without a Gate, roll a six-sided die and Move the Bhole to the Underworld Citadel whose label matches the die result, even if there is no Gate there, then destroy any Gates present and Eliminate their Controlling Units. The Bhole does not affect anything else in its Area.</div>" +
+            "<div class='p bt white-glow'>If the Opener of the Way faction is in play, the Bhole Eliminates Yog-Sothoth if it attacks his Area, as well as destroying any normal Gate there.</div>" +
+            "<div class='h2 black-border'><span class='lb inline-block'>Battling the Bhole</span></div>" +
+            "<div class='p bt white-glow'>Any player may start a Battle against the Bhole. A single Kill Kills it. A Pain always sends it to the Vale of Pnath, ignoring normal Pain rules; if the Bhole is already there, ignore the Pain. It cannot be Eliminated by being surrounded, and Madness cannot send it elsewhere. Units who Battled the Bhole cannot be Pained to its Area, or to the Vale of Pnath if the Bhole is Pained. If the Bhole is Killed, a new Bhole reappears in the Vale of Pnath at the end of the Doom Phase, destroying any Gates present there and Eliminating their Controlling Units. A new Bhole does not roll to Move in the Doom Phase it reappears.</div>" +
+            "<div class='p bt white-glow'>Spellbooks and abilities used in the Battle can only affect your own Units. For example, Howl and Demand Sacrifice do not work on the Bhole.</div>" +
+            "<div class='p bt white-glow'>The Invasion: if the Bhole destroys an Invasion-Controlled Lord's Shadow, the Invasion gains 2 Elder Signs instead of any other reward or effect.</div>", "10vh")
+
+        case $("DreamlandsZoogs", _ : Boolean) => yuggothIconOverlay("Zoogs", "dreamlands-zoogs-icon",
+            "<div class='p bt white-glow'><b>Monster — Cost 0 — Combat 0</b></div>" +
+            "<div class='p bt white-glow'>The 6 Zoogs start out of play, next to the Surface map, and only appear on Surface Citadels.</div>" +
+            "<div class='p bt white-glow'>The Zoogs are non-player Monster Units which are considered to have 0 Cost and no Spellbooks, Doom, Power, or any other normal features of a Faction for any purposes. They may be targeted by any Spellbooks or Abilities that target or reference Monsters without requiring a faction be named.</div>" +
+            "<div class='p bt white-glow'>If the Black Goat faction is in play, Avatar may be used on Zoogs despite the Spellbook requiring an enemy faction be named.</div>" +
+            "<div class='h2 black-border'><span class='lb inline-block'>Activation (end of each Doom Phase, after the Bhole)</span></div>" +
+            "<div class='p bt white-glow'>At the end of each Doom Phase, after rolling for the Bhole, check for the Zoogs' Activation and Attack. Roll 1 die for every Zoog that is not in play (6 dice in the first Doom Phase), then place each of these Zoogs on the Citadel matching their die result. When a Zoog appears on a Citadel containing a Controlled Gate, the Gate's Controller must immediately Abandon that Gate. Zoogs already on the Map stay where they are and are not rolled for. Units may not Control Gates in Areas with Zoogs.</div>" +
+            "<div class='p bt white-glow'>If the Opener of the Way faction is in play, Yog-Sothoth's Control of itself is not affected by the presence of Zoogs. It still counts as a Controlled Gate in a Citadel Area with Zoogs.</div>" +
+            "<div class='h2 black-border'><span class='lb inline-block'>Battling Zoogs</span></div>" +
+            "<div class='p bt white-glow'>Any player may initiate a Battle against Zoogs. Each Kill result will Kill a Zoog. Each Pain result will Eliminate a Zoog, which does not count as a Kill, and will also Pain one of the attacking Faction's Units. Kill results are applied before Pain results, as normal. Units who Battled Zoogs cannot be Pained to Areas containing Zoogs. If a Zoog is Moved to a non-Citadel Area, such as by Howl or Avatar, it is Eliminated. Howl does this without reflecting a Pain.</div>" +
+            "<div class='p bt white-glow'>All Killed and Eliminated Zoogs return in the next Doom Phase.</div>" +
+            "<div class='p bt white-glow'>If the Black Goat faction is in play, using Necrophagy against a Zoog will result in the reflected Pains being applied to Black Goat itself, rather than the participants of the Battle.</div>", "10vh")
 
         case _ => ""
     }).but("")

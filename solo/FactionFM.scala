@@ -228,7 +228,7 @@ object FMExpansion extends Expansion {
         f.satisfyIf(HymnOfSufferingReq, HymnOfSufferingReq.text, totalCombat >= FMValues.HymnOfSufferingReq_combat)
 
         val wallRegions = FM.units.filter(u => u.uclass == ScreamingWall && u.region.onMap).map(_.region)
-        val distinctGlyphs = wallRegions.map(_.glyph).%(g => g == GlyphAA || g == GlyphOO || g == GlyphWW).distinct
+        val distinctGlyphs = wallRegions.map(game.board.glyphKind).%(g => g == GlyphAA || g == GlyphOO || g == GlyphWW).distinct
         f.satisfyIf(TerrifyingShriekReq, TerrifyingShriekReq.text, distinctGlyphs.num >= FMValues.TerrifyingShriekReq_glyphs)
 
         // TendonFlayingReq is NOT auto-satisfied by having enough walls in play.
@@ -242,7 +242,7 @@ object FMExpansion extends Expansion {
     def perform(action : Action, soft : VoidGuard)(implicit game : Game) = action @@ {
 
         case StartingRegionAction(f : FM.type, r) =>
-            if (r.glyph == GlyphWW || r.glyph == GlyphOO) {
+            if (game.board.hasGlyph(r, GlyphWW) || game.board.hasGlyph(r, GlyphOO)) {
                 (1 to FMValues.ScreamingWall_setupCount).foreach { _ =>
                     if (f.pool.%(_.uclass == ScreamingWall).any && !hasScreamingWall(r)) {
                         f.place(ScreamingWall, r)

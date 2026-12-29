@@ -34,7 +34,7 @@ import util.canvas._
 //       val (glyphX, glyphY) = placer.findStaticGlyphPos(px, py, halfGlyph = 33)
 //       fixed +:= DrawItem(r, NEW_FACTION, FactionGlyph, Alive, $, glyphX, glyphY)
 //   }
-class GlyphPlacement(boardId : String) {
+class GlyphPlacement(boardId : String, isJoinedBitmap : Boolean) {
     private val mplace : html.Image = dom.document.getElementById(boardId + "-place").asInstanceOf[html.Image]
     private val placeb = new Bitmap(mplace.width, mplace.height)
     placeb.context.drawImage(mplace, 0, 0)
@@ -53,14 +53,13 @@ class GlyphPlacement(boardId : String) {
     // Vertical images split top/bottom (by Y); horizontal images split left/right (by X).
     val isHorizontal : Boolean = placeb.width > placeb.height
     // The half-split below exists ONLY to avoid cross-floor color collisions on the
-    // Library joined bitmaps (upper/lower floors are stacked into one image and can
-    // reuse colors). On the Earth maps it wrongly confines any region that straddles
+    // joined bitmaps (Library floors and Dreamlands halves are stacked into one image and
+    // can reuse colors on the Library). On the Earth maps it wrongly confines any region that straddles
     // the bitmap centerline — e.g. Arctic Ocean, which spans the entire top of the map
     // — to a single half, bunching all of that region's units to one side (right in
     // horizontal view, bottom after the 90° rotate to vertical). Restrict the split to
-    // the joined Library bitmaps; everywhere else search the full bitmap (the color
+    // the joined bitmaps (Board.isJoinedMap); everywhere else search the full bitmap (the color
     // match on `p` already confines the result to the exact region).
-    private val isJoinedBitmap : Boolean = boardId.startsWith("library")
     def findAnother(x : Int, y : Int) : (Int, Int) = {
         if (x < 0 || x >= placeb.width || y < 0 || y >= placeb.height)
             return (x, y)

@@ -467,7 +467,8 @@ object SLExpansion extends Expansion {
             self.power -= 1
 
             // Earth Cats (BB) cannot be captured (task 3.6.2)
-            Ask(f).each(f.at(r).monsters.%(_.uclass != EarthCat).sortBy(_.uclass.cost))(u => CaptureMonsterUnitAction(self, r, u.faction, u.uclass))
+            // Dreamlands: nobody plays the Zoogs, so Sleeper picks (they are all alike)
+            Ask((f == ZoogFaction).?(self : Faction).|(f)).each(f.at(r).monsters.%(_.uclass != EarthCat).sortBy(_.uclass.cost))(u => CaptureMonsterUnitAction(self, r, u.faction, u.uclass))
 
         case CaptureMonsterUnitAction(self, r, f, uc) =>
             val m = f.at(r).one(uc)

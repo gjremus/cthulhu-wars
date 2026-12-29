@@ -193,7 +193,7 @@ object ANExpansion extends Expansion {
             game.builds(f)
 
             if (game.cathedrals.num < 4)
-                areas.%(r => game.cathedrals.forall(_.glyph != r.glyph)).%(r => f.at(r).%(_.canControlGate).any).%(r => f.affords(AN.cathedralCost(r))(r)).some.foreach { l =>
+                areas.%(r => game.cathedrals.forall(c => game.board.glyphKind(c) != game.board.glyphKind(r))).%(r => f.at(r).%(_.canControlGate).any).%(r => f.affords(AN.cathedralCost(r))(r)).some.foreach { l =>
                      + BuildCathedralMainAction(f, l)
                 }
 
@@ -231,7 +231,7 @@ object ANExpansion extends Expansion {
             game.cathedrals :+= r
             self.place(Cathedral, r)
             self.log("built a cathedral in", r)
-            r.glyph match {
+            game.board.glyphKind(r) match {
                 case GlyphAA => self.satisfy(CathedralAA, "Cathedral in /^\\ ".trim)
                 case GlyphOO => self.satisfy(CathedralOO, "Cathedral in (*)")
                 case GlyphWW => self.satisfy(CathedralWW, "Cathedral in |||")

@@ -258,7 +258,7 @@ object YSExpansion extends Expansion {
                     self.log("gained", 1.es, "using", ThirdEye)
                     self.takeES(1)
                 }
-                r.glyph match {
+                game.board.glyphKind(r) match {
                     case GlyphAA => self.satisfy(DesecrateAA, "Desecrated /^\\ ".trim)
                     case GlyphOO => self.satisfy(DesecrateOO, "Desecrated (*)")
                     case GlyphWW => self.satisfy(DesecrateWW, "Desecrated |||")

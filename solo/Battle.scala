@@ -535,6 +535,22 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
         sides.foreach(_.forces :-= u)
     }
 
+    // Dreamlands. The Bhole and the Zoogs are nobody's enemy and nobody plays them, so
+    // nothing may ask them, pay them or take them over.
+    def versusBhole(s : Faction) : Boolean = s.opponent == BholeFaction
+    def versusZoogs(s : Faction) : Boolean = s.opponent == ZoogFaction
+    def versusWild(s : Faction) : Boolean = DreamlandsExpansion.wild(s.opponent)
+    // Who answers for a side: whoever is Battling the Zoogs answers for them.
+    def answers(s : Faction) : Faction = if (s == ZoogFaction) s.opponent else s
+    // The Bhole took a Pain: it goes to the Vale of Pnath, so its opponent may not retreat there.
+    var bholePained : Boolean = false
+    // Pains the Zoogs took, and how many of these go back to their opponent. The rest go to the
+    // Ghouls that came with Necrophagy when The Black Goat is not a side of this Battle.
+    var zoogPainsTaken : Int = 0
+    var zoogPainsReflected : Int = 0
+    var zoogGhouls : $[UnitRef] = $
+    var zoogGhoulPains : Int = 0
+
     var eliminated : $[UnitFigure] = $
     var eliminatedByDice : $[UnitFigure] = $
     // Yuggoth Phase 2 (The Watcher): kills already landed on it THIS Battle instance —
@@ -737,6 +753,8 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             println("TRACE_VERM after eliminate: ref=" + unit.ref + " region=" + unit.region + " health=" + unit.health + " tagEliminated=" + unit.tag(Eliminated))
             return
         }
+        if (unit.uclass == BholeUnit)
+            bholePained = true
          unit.health = unit.health match {
             case Killed => log("ERROR - Assign PAIN to KILLED"); Pained
             case Spared(_) => log("ERROR - Assign PAIN to SPARED"); Killed
@@ -783,6 +801,10 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             return jump(PostBattlePhase)
         }
 
+        // Dreamlands: the Bhole and the Zoogs have nothing to do before a Battle.
+        if (DreamlandsExpansion.wild(s))
+            return jump(next)
+
         var options : $[FactionAction] = $
 
         // Elder Thing Mind Control: suppress Devour if Cthulhu shares area with enemy Elder Thing
@@ -810,7 +832,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
         if (s.can(Invisibility) && s.forces(FlyingPolyp).not(Invised).any)
             options :+= InvisibilityPreBattleAction(s)
 
-        if (s.can(DemandSacrifice) && s.tag(DemandSacrifice).not && s.opponent.tag(KillsArePains).not && s.opponent != TheWatcherFaction)
+        if (s.can(DemandSacrifice) && s.tag(DemandSacrifice).not && s.opponent.tag(KillsArePains).not && s.opponent != TheWatcherFaction && versusWild(s).not)
             if (game.options.has(DemandTsathoggua).?(s.forces(Tsathoggua).any).|(s.has(Tsathoggua)))
                 options :+= DemandSacrificePreBattleAction(s)
 
@@ -880,7 +902,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
         // enemy Unit is present; FBE picks an enemy UnitClass, and if a Unit of
         // that type is Killed this battle, a Fungal Thrall is placed Post-Battle
         // (see PostBattlePhase handler below).
-        if (s == FBE && s.can(Shapestealing) && !fbeGrinningGhoulsOffered && s.opponent.forces.any) {
+        if (s == FBE && s.can(Shapestealing) && !fbeGrinningGhoulsOffered && s.opponent.forces.any && versusBhole(s).not) {
             fbeGrinningGhoulsOffered = true
             options :+= GrinningGhoulsPreBattleAction(FBE)
             options :+= GrinningGhoulsSkipAction(FBE)
@@ -1062,6 +1084,12 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             return DelayedContinue(100, Then(BattleProceedAction(next)))
         }
 
+        // Dreamlands: Zoogs are all alike, so there is nothing to choose.
+        if (s == ZoogFaction) {
+            s.forces.%(u => canAssignKills(u) > 0).take(kills - assigned).foreach(assignKill)
+            return DelayedContinue(100, Then(BattleProceedAction(next)))
+        }
+
         val f = assigner(s)
 
         if (f != s && assigned == 0 && s.real)
@@ -1070,15 +1098,42 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
         return DelayedContinue(50, Ask(f, s.forces.%(u => canAssignKills(u) > 0).sortP./(u => AssignKillAction(f, kills - assigned, s, u))))
     }
 
+    // Dreamlands: each Pain Eliminates a Zoog, which is not a Kill, and Pains the other side.
+    // Pains added by Necrophagy are reflected onto The Black Goat.
+    def painZoogs(pains : Int, next : BattlePhase) : Continue = {
+        val hit = ZoogFaction.forces.%(_.health == Alive).take(pains - zoogPainsTaken)
+
+        if (hit.none)
+            return BattleProceedAction(next)
+
+        zoogPainsTaken += hit.num
+
+        val direct = min(hit.num, pains - zoogGhouls.num)
+        zoogPainsReflected += direct
+        zoogGhoulPains += hit.num - direct
+
+        log(hit.num.styled("highlight"), "Zoog".s(hit.num).styled("nt"), (hit.num == 1).?("was").|("were"), "Eliminated".styled("kill"), "by", Pain.toString + ",", "reflecting", hit.num.styled("highlight"), "Pain".s(hit.num).styled("pain"))
+
+        hit.foreach { u =>
+            exempt(u)
+            game.eliminate(u)
+        }
+
+        DelayedContinue(100, Then(BattleProceedAction(next)))
+    }
+
     def assignPains(s : Faction, next : BattlePhase) : Continue = {
         if (s == TB && tbAutotomyUsed)
             return BattleProceedAction(next)
 
         // CS Insanity fold: when armed, add this side's own unassignable Pain overflow to its pool
         // so it assigns those reflected Pains to units of its choice (retreat via normal phase).
-        val pains = s.opponent.rolls.count(_ == Pain) + csInsanityPainFoldArmed.??(csInsanityFoldedPains(s)) + (s == XSS).??(xssThunderclapPains)
+        val pains = s.opponent.rolls.count(_ == Pain) + csInsanityPainFoldArmed.??(csInsanityFoldedPains(s)) + (s == XSS).??(xssThunderclapPains) + versusZoogs(s).??(zoogPainsReflected)
         val assigned = s.forces./(assignedPains).sum + (s == CS).??(csVermiculitePainsConverted)
         val canAssign = s.forces./(canAssignPains).sum
+
+        if (s == ZoogFaction)
+            return painZoogs(pains, next)
 
         if (pains <= assigned)
             return BattleProceedAction(next)
@@ -1116,7 +1171,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
         if (!(factions.has(CS) && CS.can(Insanity) && csInsanityMeteorOrGlobulePresent)) return
 
         $(attacker, defender).foreach { roller =>
-            if (roller != CS) {
+            if (roller != CS && DreamlandsExpansion.wild(roller).not) {
                 val rolled = roller.rolls.count(_ == (if (isKill) Kill else Pain))
                 val capacity =
                     if (isKill) roller.opponent.forces./(canAssignKills).sum
@@ -1152,7 +1207,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
         if (!(factions.has(CS) && CS.can(Insanity) && csInsanityMeteorOrGlobulePresent)) return
 
         $(attacker, defender).foreach { roller =>
-            if (roller != CS) {
+            if (roller != CS && DreamlandsExpansion.wild(roller).not) {
                 val rolled = roller.rolls.count(_ == (if (isKill) Kill else Pain))
                 val landed =
                     if (isKill) roller.opponent.forces./(assignedKills).sum
@@ -1214,6 +1269,33 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
 
         if (refugees.none)
             return proceed()
+
+        // Dreamlands: a Pain always sends the Bhole to the Vale of Pnath, whatever is there and
+        // whoever has Madness. If it is already there, the Pain is ignored.
+        if (s == BholeFaction) {
+            val home = game.board.bholeStartArea.get
+            refugees.foreach { u =>
+                if (u.region == home) {
+                    u.health = Alive
+                    log(u, "ignored the", Pain, "in", home)
+                }
+                else {
+                    retreat(u, home)
+                    log(u, "went back to", home)
+                }
+            }
+            return proceed()
+        }
+
+        // Dreamlands: a Zoog left Pained by an ability (Fire Vampires).
+        if (s == ZoogFaction) {
+            refugees.foreach { u =>
+                log(u, "was", "Eliminated".styled("kill"), "by a", Pain)
+                exempt(u)
+                game.eliminate(u)
+            }
+            return proceed()
+        }
 
         // Crawling Chaos Madness: when an enemy controls the retreat of TB's own
         // pained units, TB decides whether the enemy may use Subterrane (the Mantle /
@@ -1309,7 +1391,8 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
 
         // Xyrious Storm v18: Whirlwind's Land-to-Sea retreat expansion is gone
         // (the spellbook became Katabatic Winds, an Ongoing 0-Power trigger).
-        val destinations = (standardDest ++ moonDest ++ moonRetreatDests).distinct
+        // Dreamlands: not to the Vale of Pnath if the Bhole is Pained there as well.
+        val destinations = (standardDest ++ moonDest ++ moonRetreatDests).distinct.%!(r => bholePained && game.board.bholeStartArea.has(r))
 
         // DGT White Rider: enemy units in Pestilence's Area cannot retreat out
         val dgtRetreatBlocked = if (game.setup.has(DGT) && s != DGT && DGT.has(WhiteRider)) {
@@ -1959,7 +2042,8 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
         if (bbSide.forces.%(_.uclass == Bastet).not(Zeroed).any) {
             bbSide.rolls :+= Kill
             log(Bastet.styled(BB) + ": " + BB.full + " gains 1", "Kill".styled("kill"))
-            val enemyHadKill = bbSide.opponent.rolls.has(Kill)
+            val enemyHadKill = bbSide.opponent.rolls.has(Kill) && versusBhole(bbSide).not
+            if (enemyHadKill)
             bbSide.opponent.rolls = bbSide.opponent.rolls.diff($(Kill))
             if (enemyHadKill) {
                 log(Bastet.styled(BB) + ": " + bbSide.opponent.full + " loses 1", "Kill".styled("kill"))
@@ -2144,12 +2228,12 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                         log(s, "Snakebite".styled("nt"), "blocked by", "Elder Thing".styled("nt"))
                     if (s.loyaltyCards.has(YigCard) && !s.allInPlay.%(_.uclass == Yig).exists(u => ElderThingMindControl.suppresses(u))) {
                         val killedCultists = s.forces.%(u => u.uclass.utype == Cultist && u.health == Killed)
-                        if (killedCultists.any) {
+                        if (killedCultists.any && versusBhole(s).not) {
                             val enemy = s.opponent
                             val eligible = enemy.forces.%(u => canAssignKills(u) > 0)
                             if (eligible.any) {
                                 log(Yig.styled(s), "Snakebite".styled("nt") + ": poisoned cultist killed,", enemy.full, "receives 1 extra", "Kill".styled("kill"))
-                                if (eligible.num == 1) {
+                                if (eligible.num == 1 || versusZoogs(s)) {
                                     // Only one target — auto-assign
                                     assignKill(eligible.head)
                                     log(eligible.head.uclass.styled(enemy), "was", "killed".styled("kill"), "by", "Snakebite".styled("nt"))
@@ -2240,7 +2324,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             case YgolonacOrificesPhase =>
                 sides.foreach { s =>
                     val killed = s.forces(Ygolonac).%(_.health == Killed)
-                    if (killed.any) {
+                    if (killed.any && versusWild(s).not) {
                         if (killed.exists(u => ElderThingMindControl.suppresses(u))) {
                             log(s, "Orifices".styled("nt"), "blocked by", "Elder Thing".styled("nt"))
                         } else {
@@ -2283,7 +2367,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 sides.foreach { s =>
                     if (s.forces.exists(_.uclass == BloatedWoman) && s.forces(BloatedWoman).exists(u => ElderThingMindControl.suppresses(u)))
                         log(s, "Velvet Fan".styled("nt"), "blocked by", "Elder Thing".styled("nt"))
-                    if (s.forces.exists(_.uclass == BloatedWoman) && !s.forces(BloatedWoman).exists(u => ElderThingMindControl.suppresses(u))) {
+                    if (versusWild(s).not && s.forces.exists(_.uclass == BloatedWoman) && !s.forces(BloatedWoman).exists(u => ElderThingMindControl.suppresses(u))) {
                         // Card: "choose one Killed or Eliminated enemy Monster or Cultist" — NOT Terror
                         // Check forces (Killed) AND eliminated list (Eliminated by Devour/Abduct/etc.)
                         val killedInForces = s.opponent.forces.%(u => u.health == Killed && (u.uclass.utype == Monster || u.uclass.utype == Cultist))
@@ -2303,7 +2387,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 sides.foreach { s =>
                     if (s.forces.exists(_.uclass == Cthugha) && s.forces(Cthugha).exists(u => ElderThingMindControl.suppresses(u)))
                         log(s, "Fire Vampires".styled("nt"), "blocked by", "Elder Thing".styled("nt"))
-                    if (s.forces.exists(_.uclass == Cthugha) && !s.forces(Cthugha).exists(u => ElderThingMindControl.suppresses(u)) && !fireVampiresUsed.has(s)) {
+                    if (versusBhole(s).not && s.forces.exists(_.uclass == Cthugha) && !s.forces(Cthugha).exists(u => ElderThingMindControl.suppresses(u)) && !fireVampiresUsed.has(s)) {
                         val killed = s.opponent.forces.%(_.health == Killed)
                         if (killed.any) {
                             return Ask(s)
@@ -2381,7 +2465,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
 
                 if (dustToDustProcessed.isEmpty && !dustActionInLog) {
                     sides.foreach { s =>
-                        if (s.forces.exists(_.uclass == QuachilUttaus)) {
+                        if (s.forces.exists(_.uclass == QuachilUttaus) && versusWild(s).not) {
                             val quOwner = s
                             val killedEnemies = s.opponent.forces.%(u => u.health == Killed)
                             if (killedEnemies.any) {
@@ -2437,7 +2521,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 // the removal loop below so tormented units simply survive. In the same window
                 // we queue Transference: if the enemy killed any of the owner's own units,
                 // ownership moves to that enemy at end of Action (last qualifying battle wins).
-                if (game.tiFuryActive && sides.has(game.tiFuryOwnerF)) {
+                if (game.tiFuryActive && sides.has(game.tiFuryOwnerF) && versusWild(game.tiFuryOwnerF).not) {
                     val owner = game.tiFuryOwnerF
                     val enemy = owner.opponent
 
@@ -2507,6 +2591,12 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                         s.remove(Berserkergang)
                         val targets = s.opponent.forces.vulnerable
                         if (targets.any)
+                            if (versusZoogs(s)) {
+                                val l = targets.take(count)
+                                log(l./(_.short).mkString(", "), "eliminated with", Berserkergang)
+                                l.foreach(eliminate)
+                            }
+                            else
                             if (count >= targets.num) {
                                 log(targets./(_.short).mkString(", ") + (targets.num > 1).?(" were ").|(" was ") + "eliminated with", Berserkergang)
                                 targets.foreach(eliminate)
@@ -2578,7 +2668,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 // is computed against un-pained opponent forces. After XSS resolves, battle
                 // continues to AssignDefenderPains. Pained XSS units retreat in the normal
                 // retreat phase. ES check is independent (PostBattlePhase).
-                if (factions.has(XSS) && sides.has(XSS) && !XSS.oncePerAction.has(DistantThunderclap)) {
+                if (factions.has(XSS) && sides.has(XSS) && !XSS.oncePerAction.has(DistantThunderclap) && versusWild(XSS).not) {
                     val xssSide = if (attacker == XSS) attackers else defenders
                     val opponentSide = if (attacker == XSS) defenders else attackers
                     val opponent = if (attacker == XSS) defender else attacker
@@ -2636,11 +2726,12 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 // Standard CW pain-assignment order (per-battle order set at the kill
                 // phase). XSS no longer reorders this: Precipitation was replaced by
                 // Condensation in the v18 designer update (2026-11-19).
-                val painFirst = if (assignAttackerFirst) attacker else defender
+                // Zoogs first: their Pains are reflected onto the other side.
+                val painFirst = if (sides.has(ZoogFaction)) ZoogFaction else if (assignAttackerFirst) attacker else defender
                 assignPains(painFirst, AssignAttackerPains)
 
             case AssignAttackerPains =>
-                val painFirst = if (assignAttackerFirst) attacker else defender
+                val painFirst = if (sides.has(ZoogFaction)) ZoogFaction else if (assignAttackerFirst) attacker else defender
                 val painSecond = if (painFirst == attacker) defender else attacker
                 assignPains(painSecond, AllPainsAssignedPhase)
 
@@ -2743,7 +2834,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 // Sphinx Worshippers (SW) — Kidnap (UFA, Post-Battle): Two-menu flow.
                 // This phase runs BEFORE retreat, so kidnapped units can be marked and protected
                 // from paining out.
-                if (factions.has(SW) && sides.has(SW) && !SW.oncePerAction.has(Kidnap)) {
+                if (factions.has(SW) && sides.has(SW) && !SW.oncePerAction.has(Kidnap) && versusWild(SW).not) {
                     val swSide = if (attacker == SW) attackers else defenders
                     val enemy = if (attacker == SW) defender else attacker
                     val enemySide = if (attacker == SW) defenders else attackers
@@ -2816,6 +2907,25 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                         }
                     }
                     csInsanityReflectedRetreatUnits = $
+                }
+
+                // Dreamlands: Pains the Zoogs reflected onto Ghouls that came with Necrophagy.
+                while (zoogGhoulPains > 0 && zoogGhouls.any) {
+                    val u = game.unit(zoogGhouls.head)
+                    zoogGhouls = zoogGhouls.drop(1)
+                    zoogGhoulPains -= 1
+
+                    if (u.region == arena) {
+                        val l = arena.connectedForRetreat.%(r => game.zoogsIn(r).not)
+
+                        if (l.any) {
+                            val chooser = factions.%(_.can(Madness)).starting.|(u.faction)
+                            return Ask(chooser).each(l)(r => DreamlandsGhoulRetreatAction(chooser, u, r).as(r)("Retreat", u, "to"))
+                        }
+
+                        log(u, "had nowhere to retreat and was", "Eliminated".styled("kill"))
+                        game.eliminate(u)
+                    }
                 }
 
                 game.checkGatesLost()
@@ -2899,7 +3009,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 // a lost unit class; enemy must Eliminate one of that class from anywhere on the map.
                 // CRIT-3: Predator is OPTIONAL ("may select") — present a Use/Skip pair so BB can decline.
                 // Mirrors the Zagazig/Savagery pre-battle Use/Skip pattern (Battle.scala:506-512).
-                if (factions.has(BB) && BB.can(Predator) && sides.has(BB) && !BB.oncePerAction.has(Predator)) {
+                if (factions.has(BB) && BB.can(Predator) && sides.has(BB) && !BB.oncePerAction.has(Predator) && versusWild(BB).not) {
                     val bbSide = if (attacker == BB) attackers else defenders
                     val bbHadUranus = (bbSide.forces ++ eliminated ++ exempted).%(u => u.faction == BB && u.uclass == CatFromUranus).any
                     if (bbHadUranus) {
@@ -3072,7 +3182,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 // In a battle with Pharoah Kephren: replace one killed/eliminated enemy Cultist
                 // with a Hybrid Mummy from the pool, OR take one killed/eliminated enemy Monster
                 // as an SW-controlled mummified monster.
-                if (factions.has(SW) && SW.can(ConvertTheFaithless) && sides.has(SW) && !SW.oncePerAction.has(ConvertTheFaithless)) {
+                if (factions.has(SW) && SW.can(ConvertTheFaithless) && sides.has(SW) && !SW.oncePerAction.has(ConvertTheFaithless) && versusWild(SW).not) {
                     val swSide = if (attacker == SW) attackers else defenders
                     val kephrenHere = (swSide.forces ++ eliminated.%(_.faction == SW)).%(_.uclass == PharoahKephren).any
                     val enemy = if (attacker == SW) defender else attacker
@@ -3223,7 +3333,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 if (factions.has(CS) && CS.can(SpectralCollapse) && !CS.oncePerAction.has(SpectralCollapse) &&
                     CS.at(arena).%(_.uclass == LuminousGlobule).not(Zeroed).any && eliminated.any) {
                     CS.oncePerAction :+= SpectralCollapse
-                    val queue = $(CS) ++ $(attacker, defender).%(_ != CS)
+                    val queue = $(CS) ++ $(attacker, defender).%(_ != CS).%!(DreamlandsExpansion.wild)
                     if (queue.any)
                         return Ask(queue.head)
                             .add(CSSpectralCollapseUseAction(queue.head, arena, queue.tail))
@@ -3697,7 +3807,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             // trigger and persist; Pains were just computed above. The reflected results then fold
             // into each side's normal player-driven assignment. Deterministic on live and replay.
             $(attacker, defender).foreach { roller =>
-                if (roller != CS) {
+                if (roller != CS && DreamlandsExpansion.wild(roller).not) {
                     val k = csInsanityFoldedKills(roller)
                     val p = csInsanityFoldedPains(roller)
                     if (k > 0 || p > 0) {
@@ -3994,7 +4104,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
 
         // DEVOUR
         case DevourPreBattleAction(self) =>
-            Ask(self.opponent).each(self.opponent.forces.vulnerable.sortP)(u => DevourAction(self.opponent, u).as(u.ref.full)(Devour))
+            Ask(answers(self.opponent)).each(self.opponent.forces.vulnerable.sortP)(u => DevourAction(self.opponent, u).as(u.ref.full)(Devour))
 
         case DevourAction(self, u) =>
             u.faction.opponent.add(Devour)
@@ -4024,7 +4134,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
         // ABDUCT
         case AbductPreBattleAction(self) =>
             val u = self.forces(Nightgaunt).head
-            Ask(self.opponent).each(self.opponent.forces.vulnerable)(t => AbductAction(self.opponent, u, t))
+            Ask(answers(self.opponent)).each(self.opponent.forces.vulnerable)(t => AbductAction(self.opponent, u, t))
 
         case AbductAction(self, u, t) =>
             eliminateBy(u, u.faction)
@@ -4357,7 +4467,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             Ask(e.real.?(e).|(self)).each(e.forces.%(_.canBeMoved))(u => HowlUnitAction(e, u).as(u)("Retreat unit from", Howl))
 
         case HowlUnitAction(self, u) =>
-            Ask(self).each(arena.connectedForRetreat)(r => HowlAction(self, u, r).as(r)("Retreat", u.ref.full, "to"))
+            Ask(answers(self)).each(arena.connectedForRetreat)(r => HowlAction(self, u, r).as(r)("Retreat", u.ref.full, "to"))
 
         case HowlAction(self, u, r) =>
             self.forces :-= u
@@ -4366,6 +4476,9 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             game.fbSuppressCGForPlacement = false
             u.onGate = false
             log(u, "was howled to", r)
+            // Dreamlands: a Zoog outside the Citadels is Eliminated, without reflecting a Pain
+            DreamlandsExpansion.cullZoogs()
+            DreamlandsExpansion.stripZoogGates()
             // Chronophage: Howl forced `self` (the enemy) to move its own unit pre-battle, so
             // arm the Hound-join offer for that faction. `self` is a battle side (the Howler's
             // opponent). No-op unless it owns the Hound card with a Hound in a Gate area.
@@ -4391,10 +4504,10 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             if (dests.none) {
                 // The ability is still spent even when the unit has nowhere to go.
                 FM.oncePerAction :+= TerrifyingShriek
-                Ask(self).add(EliminateNoWayAction(self, u).as(u)("Nowhere to retreat, a terrified unit is eliminated"))
+                Ask(answers(self)).add(EliminateNoWayAction(self, u).as(u)("Nowhere to retreat, a terrified unit is eliminated"))
             }
             else
-                Ask(self).each(dests)(r => TerrifyingShriekRetreatAction(self, u, r).as(r)("Retreat", u.ref.full, "to"))
+                Ask(answers(self)).each(dests)(r => TerrifyingShriekRetreatAction(self, u, r).as(r)("Retreat", u.ref.full, "to"))
 
         case TerrifyingShriekRetreatAction(self, u, r) =>
             self.forces :-= u
@@ -4403,6 +4516,8 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             game.fbSuppressCGForPlacement = false
             u.onGate = false
             log(self, TerrifyingShriek.styled(FM) + ":", u, "was terrified and retreated to", r)
+            DreamlandsExpansion.cullZoogs()
+            DreamlandsExpansion.stripZoogGates()
             FM.oncePerAction :+= TerrifyingShriek
             proceed()
 
@@ -4441,6 +4556,8 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             game.fbSuppressCGForPlacement = false
             exempt(u)
             sides.foreach(_.rolls :+= Pain)
+            if (sides.has(ZoogFaction) && sides.has(self).not)
+                zoogGhouls :+= u.ref
             log(u, "came from", "" + r + ",", "causing additonal", Pain, "to both sides")
 
             // Chronophage: Necrophagy moved a Ghoul into the arena. Per owner direction the
@@ -4640,7 +4757,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
         case TTTerrorPreBattleAction(self) =>
             val n = (self : Side).forces(ProtoShoggoth).not(Zeroed).num
             Ask(self)
-                .add(TTTerrorReduceEnemyAction(self, n))
+                .when(versusBhole(self).not)(TTTerrorReduceEnemyAction(self, n))
                 .add(TTTerrorBoostOwnAction(self, n))
 
         case TTTerrorReduceEnemyAction(self, n) =>
