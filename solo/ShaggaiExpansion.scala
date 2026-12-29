@@ -345,14 +345,14 @@ object ShaggaiExpansion extends Expansion {
     private def freeAwakenCost(f : Faction, uc : UnitClass)(implicit game : Game) : |[Int] = {
         def gated = f.gates.any
         uc match {
-            case Cthulhu => |(f.needs(AwakenCthulhu).?(10).|(4))
+            case Cthulhu => |(game.neverAwakened(f, AwakenCthulhu).?(10).|(4))
             case Nyarlathotep => gated.?(10)
             case ShubNiggurath => (gated && f.units.%(u => u.uclass.utype == Cultist && u.region.onMapOrMoon).num + MindParasite.heldFrom(f).num >= 2).?(8)
             case KingInYellow => f.units.%(_.region.onMapOrMoon).any.?(4)
             case Hastur => f.units.%(u => u.uclass == KingInYellow && u.region.onMapOrMoon).any.?(10)
-            case Tsathoggua => f.units.%(u => u.uclass == FormlessSpawn && u.region.onMapOrMoon).any.?((f.has(Immortal) && f.needs(AwakenTsathoggua).not).?(4).|(8))
+            case Tsathoggua => f.units.%(u => u.uclass == FormlessSpawn && u.region.onMapOrMoon).any.?((f.has(Immortal) && game.neverAwakened(f, AwakenTsathoggua).not).?(4).|(8))
             case RhanTegoth => |(6)
-            case Ithaqua => f.needs(AwakenRhanTegoth).not.?(6)
+            case Ithaqua => game.neverAwakened(f, AwakenRhanTegoth).not.?(6)
             case UbboSathla => f.all(HighPriest).onMap.any.?(6)
             case YgolonacDC => |(f.spellbooks.num)
             case Bastet => $(EarthCat, CatFromMars, CatFromSaturn, CatFromUranus).forall(c => f.all(c).any).?(6)
@@ -438,7 +438,17 @@ object ShaggaiExpansion extends Expansion {
         }
     }
 
+    // Requirements the engine reads as "this one has been Awakened before".
+    private lazy val awakenings : $[(Requirement, UnitClass)] = $(
+        (AwakenCthulhu, Cthulhu), (AwakenTsathoggua, Tsathoggua), (AwakenRhanTegoth, RhanTegoth),
+        (AwakenAvatarThesis, AvatarThesis), (AwakenAvatarAntithesis, AvatarAntithesis)
+    )
+
     override def afterAction()(implicit game : Game) {
+        // Skipped with Cosmic Power, and now really Awakened.
+        if (game.shaggaiNotAwakened.any)
+            game.shaggaiNotAwakened = game.shaggaiNotAwakened.%!{ case (f, rq) => awakenings.exists { case (q, uc) => q == rq && f.allInPlay.%(_.uclass == uc).any } }
+
         verify()
     }
 
@@ -687,6 +697,8 @@ object ShaggaiExpansion extends Expansion {
             val rq = self.unfulfilled(n)
             self.payPower(6, "on Cosmic Power")
             self.unfulfilled = self.unfulfilled.but(rq)
+            if (awakenings.exists(_._1 == rq))
+                game.shaggaiNotAwakened :+= (self, rq)
             self.log("used", "Cosmic Power".styled("nt"), "instead of the requirement", rq.text.styled(self))
             CheckSpellbooksAction(EndAction(self))
 

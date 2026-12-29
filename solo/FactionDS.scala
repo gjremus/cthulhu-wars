@@ -857,11 +857,11 @@ case object DS extends Faction { f =>
 
         // AvatarAntithesis: requires AvatarThesis already awakened; costs 8 - azathothTrack
         case AvatarAntithesis =>
-            (f.needs(AwakenAvatarThesis).not && f.at(r, LarvaAntithesis).any).?((8 - game.azathothTrack).max(0))
+            (game.neverAwakened(f, AwakenAvatarThesis).not && f.at(r, LarvaAntithesis).any).?((8 - game.azathothTrack).max(0))
 
         // AvatarSynthesis: requires both prior awakenings; costs 8
         case AvatarSynthesis =>
-            (f.needs(AwakenAvatarThesis).not && f.needs(AwakenAvatarAntithesis).not && f.at(r, LarvaSynthesis).any).?(8)
+            (game.neverAwakened(f, AwakenAvatarThesis).not && game.neverAwakened(f, AwakenAvatarAntithesis).not && f.at(r, LarvaSynthesis).any).?(8)
 
         case _ => None
     }

@@ -56,7 +56,7 @@ case object WW extends Faction { f =>
 
     override def awakenCost(u : UnitClass, r : Region)(implicit game : Game) = u @@ {
         case RhanTegoth => game.board.starting(f).has(r).?(6)
-        case Ithaqua => (game.board.starting(f).has(r) && game.allGates.has(r) && f.needs(AwakenRhanTegoth).not).?(6)
+        case Ithaqua => (game.board.starting(f).has(r) && game.allGates.has(r) && game.neverAwakened(f, AwakenRhanTegoth).not).?(6)
     }
 
     override def summonCost(u : UnitClass, r : Region)(implicit game : Game) = u @@ {

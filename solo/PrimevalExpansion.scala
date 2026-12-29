@@ -20,9 +20,15 @@ import html._
 
 case class PrimevalDoomAction(then : ForcedAction) extends ForcedAction
 case class PrimevalGlacierMenuAction(self : Faction, left : Int, then : ForcedAction) extends ForcedAction with Soft
-case class PrimevalGlacierAction(self : Faction, r : Region, left : Int, then : ForcedAction) extends BaseFactionAction("Place a " + "Glacier".styled("lb") + " in", "" + r)
+case class PrimevalGlacierAction(self : Faction, r : Region, left : Int, then : ForcedAction) extends BaseFactionAction(
+    implicit g => "Place " + (if (left > 1) "the first of " + left + " Glaciers".styled("lb") else "a " + "Glacier".styled("lb")) + " in",
+    implicit g => r + PrimevalExpansion.coverNote(r))
 
 object PrimevalExpansion extends Expansion {
+    // Whose Gate (or Lord's Shadow) the Glacier would cover.
+    def coverNote(r : Region)(implicit game : Game) : String =
+        game.factions.%(_.gates.has(r)).starting./(f => " (covers " + f + " Gate)").|(game.gates.has(r).??(" (covers an Abandoned Gate)"))
+
     def eligible(implicit game : Game) : $[Region] = game.board.glacierAreas.%(r => game.glaciers.has(r).not)
 
     // The Start Area a faction really has. None for Daemon Sultan before it first places

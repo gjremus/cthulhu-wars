@@ -61,7 +61,7 @@ case object SL extends Faction { f =>
         6.times(Acolyte)
 
     override def awakenCost(u : UnitClass, r : Region)(implicit game : Game) = u match {
-        case Tsathoggua => (f.at(r, FormlessSpawn).any).?((f.has(Immortal) && f.needs(AwakenTsathoggua).not).?(4).|(8))
+        case Tsathoggua => (f.at(r, FormlessSpawn).any).?((f.has(Immortal) && game.neverAwakened(f, AwakenTsathoggua).not).?(4).|(8))
         case _ => None
     }
 

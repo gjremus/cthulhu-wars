@@ -1739,7 +1739,7 @@ case class BuildGateMainAction(self : Faction, l : $[Region]) extends OptionFact
 case class BuildGateAction(self : Faction, r : Region) extends BaseFactionAction(implicit g => {
     val baseCost = 3 - self.has(UmrAtTawil).??(1)
     "Build gate" + g.forNPowerWithTax(r, self, baseCost) + " in"
-}, r)
+}, implicit g => r + g.newGateNote(r))
 
 case class CaptureMainAction(self : Faction, l : $[Region], effect : |[Spellbook]) extends OptionFactionAction("Capture") with MainQuestion with Soft
 case class CaptureAction(self : Faction, r : Region, f : Faction, effect : |[Spellbook]) extends ForcedAction
@@ -1832,6 +1832,15 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
     var shaggaiRushSkipped : Boolean = false
     // Pilgrimage, Tsunami, Manned Battlements: the group (kept in shaggaiScreamers) skipped an Eradicated Area.
     var shaggaiGroupSkipped : Boolean = false
+    // "Awaken X" requirements skipped with Cosmic Power while X has never been Awakened.
+    var shaggaiNotAwakened : $[(Faction, Requirement)] = $
+
+    // An open "Awaken X" requirement is how the engine knows X was never Awakened. Cosmic Power
+    // closes the requirement without an Awakening, so prices must ask this instead of needs().
+    def neverAwakened(f : Faction, rq : Requirement) : Boolean = {
+        implicit val game : Game = this
+        f.needs(rq) || shaggaiNotAwakened.has((f, rq))
+    }
 
     private implicit val game : Game = this
 
@@ -3208,6 +3217,15 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
 
     // Nobody can Control the built Gate (or the Lord's Shadow) here. Yog-Sothoth still Controls himself.
     def gateUnheld(r : Region) : Boolean = glaciated(r) || zoogsIn(r)
+    // Said beside the Area in Build Gate: a new Gate here would not be Controlled.
+    def newGateNote(r : Region) : String =
+        if (glaciated(r)) " (under a " + "Glacier".styled("lb") + ", no Control)"
+        else
+        if (zoogsIn(r)) " (" + "Zoogs".styled("nt") + ", no Control)"
+        else
+        if (board.isDreamlandsMap && BholeFaction.at(r).any) " (the " + "Bhole".styled("nt") + " is here)"
+        else ""
+
     def shadowUnheld(r : Region) : Boolean = glaciated(r) || (zoogsIn(r) && DreamlandsExpansion.zoogsCoverShadows)
 
     // A Gate under a Glacier stays on the map (so it counts as Abandoned at Gather Power)

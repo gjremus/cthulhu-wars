@@ -57,7 +57,7 @@ case object GC extends Faction { f =>
         6.times(Acolyte)
 
     override def awakenCost(u : UnitClass, r : Region)(implicit game : Game) = u match {
-        case Cthulhu => (r == game.starting(f) && game.gates.has(r)).?(f.needs(AwakenCthulhu).?(10).|(4))
+        case Cthulhu => (r == game.starting(f) && game.gates.has(r)).?(game.neverAwakened(f, AwakenCthulhu).?(10).|(4))
         case _ => None
     }
 
