@@ -4407,7 +4407,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
         // FactionSW.scala, gated the same way). Only offered here for non-SW factions to avoid
         // double-offering SW the same menu twice in one turn.
         if (factions.has(SW) && f != SW && SW.has(BottomlessPit) && swHunger > 0) {
-            val pitRegions = SWExpansion.bottomlessPitRegions.%(r => factions.but(f).exists(e => e.at(r).%(_.uclass.utype == Monster).not(Zeroed).any))
+            val pitRegions = SWExpansion.bottomlessPitRegions.%(r => zoogsIn(r) || factions.but(f).exists(e => e.at(r).%(_.uclass.utype == Monster).not(Zeroed).any))
             if (f.power >= SWValues.BottomlessPit_cost && pitRegions.any)
                 + SWBottomlessPitMainAction(f, pitRegions)
         }

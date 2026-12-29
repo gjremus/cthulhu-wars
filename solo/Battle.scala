@@ -3706,6 +3706,9 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             // log stay in sync (mirrors QuachilDustToDustESAction / HarbingerESAction).
             self.takeES(e)
             log(Dhole.styled(self), "Planetary Destruction".styled("nt") + ":", self.full, "gained", e.es)
+            // Dreamlands: the Bhole and the Zoogs have no Doom or Power to gain.
+            if (DreamlandsExpansion.wild(opponent))
+                return proceed()
             // Mandatory: owner chooses what the enemy gains; enemy gains it.
             Ask(self)
                 .add(DholePlanetaryDestructionDoomAction(self, opponent))

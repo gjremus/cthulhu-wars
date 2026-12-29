@@ -253,7 +253,9 @@ object SWExpansion extends Expansion {
     // but still owned by the enemy) is a valid target; self's own monsters are not.
     def bottomlessPitTargets(self : Faction, r : Region)(implicit game : Game) : $[UnitFigure] =
         game.factions./~(e => e.at(r).%(u => u.uclass.utype == Monster &&
-            game.swControlledOriginalFaction.getOrElse(u.ref, u.faction) != self).not(Zeroed))
+            game.swControlledOriginalFaction.getOrElse(u.ref, u.faction) != self).not(Zeroed)) ++
+        // Dreamlands: Zoogs are Monsters nobody owns
+        game.zoogsIn(r).??(ZoogFaction.at(r).not(Zeroed))
 
     // ── Units controlled by SW taken from another faction ────────────────────
     // Kidnap (UFA) and Convert the faithless (SB) both move an enemy figure under SW

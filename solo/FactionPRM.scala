@@ -446,7 +446,9 @@ object PRMExpansion extends Expansion {
             case ZealousSparkMainAction(f) =>
                 if (f.doom >= PRMValues.ZealousSpark_doomCost) {
                     // Find ALL monsters on the map (any faction)
-                    val allMonsters = game.factions./~(fx => fx.allInPlay.%(_.uclass.utype == Monster)./(_.ref))
+                    val allMonsters = game.factions./~(fx => fx.allInPlay.%(_.uclass.utype == Monster)./(_.ref)) ++
+                        // Dreamlands: Zoogs too (outside the Citadels they are Eliminated)
+                        game.board.isDreamlandsMap.??(ZoogFaction.units.%(_.region.onMap)./(_.ref))
                     if (allMonsters.none) {
                         f.log("No Monsters on the map")
                         EndAction(f)
