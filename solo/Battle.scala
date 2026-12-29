@@ -544,6 +544,8 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
     def answers(s : Faction) : Faction = if (s == ZoogFaction) s.opponent else s
     // The Bhole took a Pain: it goes to the Vale of Pnath, so its opponent may not retreat there.
     var bholePained : Boolean = false
+    // Sphinx Worshippers: Pains on the Hybrid Mummy Eliminated for Mummies Curse
+    var swMummyPains : Int = 0
     // Pains the Zoogs took, and how many of these go back to their opponent. The rest go to the
     // Ghouls that came with Necrophagy when The Black Goat is not a side of this Battle.
     var zoogPainsTaken : Int = 0
@@ -936,7 +938,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
         // Offer if SW has the SB and has a Hybrid Mummy in this battle. Using it sets
         // game.swLifeFromDeathUsedThisBattle, which blocks Mummies Curse later in THIS same
         // battle (design's explicit mutual exclusion) — cleared at battle-end.
-        if (s == SW && s.can(MummiesCurse) && s.forces.%(_.uclass == HybridMummy).any)
+        if (s == SW && s.can(MummiesCurse) && !game.swLifeFromDeathUsedThisBattle && s.forces.%(_.uclass == HybridMummy).any)
             options :+= SWLifeFromDeathMainAction(SW)
 
         // Cat from Mercury — Needs Affection (Pre-Battle): if a Cat from Mercury is in battle,
@@ -1129,7 +1131,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
         // CS Insanity fold: when armed, add this side's own unassignable Pain overflow to its pool
         // so it assigns those reflected Pains to units of its choice (retreat via normal phase).
         val pains = s.opponent.rolls.count(_ == Pain) + csInsanityPainFoldArmed.??(csInsanityFoldedPains(s)) + (s == XSS).??(xssThunderclapPains) + versusZoogs(s).??(zoogPainsReflected)
-        val assigned = s.forces./(assignedPains).sum + (s == CS).??(csVermiculitePainsConverted)
+        val assigned = s.forces./(assignedPains).sum + (s == CS).??(csVermiculitePainsConverted) + (s == SW).??(swMummyPains)
         val canAssign = s.forces./(canAssignPains).sum
 
         if (s == ZoogFaction)
@@ -2736,6 +2738,18 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 assignPains(painSecond, AllPainsAssignedPhase)
 
             case AllPainsAssignedPhase =>
+                // Sphinx Worshippers (SW) — Mummies Curse (side A of the dual-power SB6). Offered once
+                // all Pains are assigned and before anyone retreats: a unit that retreated is no longer
+                // Pained, and the added Pains still have to be assigned. Not after Life from Death.
+                if (factions.has(SW) && sides.has(SW) && SW.can(MummiesCurse) && !game.swLifeFromDeathUsedThisBattle && !SW.oncePerAction.has(MummiesCurse) &&
+                    game.nextReplayActionHint.forall(_.startsWith("SWMummiesCurse"))) {
+                    val painedMummies = SW.forces.%(u => u.uclass == HybridMummy && u.health == Pained)./(_.ref)
+                    if (painedMummies.any) {
+                        SW.oncePerAction :+= MummiesCurse
+                        return Ask(SW).each(painedMummies)(m => SWMummiesCurseAction(SW, m)).add(SWMummiesCurseSkipAction(SW))
+                    }
+                }
+
                 sides.foreach { s =>
                     s.forces.foreach(u => u.health match {
                         case DoubleHP(Alive, Alive) =>
@@ -3162,20 +3176,6 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                         SWExpansion.gainHunger(SWValues.Hunger_killedGain, BlackSphinx.name + " killed")
                     else if (bsPained)
                         SWExpansion.gainHunger(SWValues.Hunger_painedGain, BlackSphinx.name + " pained")
-                }
-
-                // Sphinx Worshippers (SW) — Mummies Curse (Post-Battle, side A of the dual-power
-                // SB6). Offer if SW has the SB, has a currently-Pained Hybrid Mummy in this
-                // battle, and Life from Death was NOT used earlier in this same battle (the
-                // design's explicit same-battle mutual exclusion; the flag is cleared at
-                // battle-end below).
-                if (factions.has(SW) && SW.can(MummiesCurse) && sides.has(SW) && !game.swLifeFromDeathUsedThisBattle && !SW.oncePerAction.has(MummiesCurse)) {
-                    val swSide = if (attacker == SW) attackers else defenders
-                    val painedMummies = swSide.forces.%(u => u.uclass == HybridMummy && u.health == Pained)./(_.ref)
-                    if (painedMummies.any) {
-                        SW.oncePerAction :+= MummiesCurse
-                        return Ask(SW).each(painedMummies)(m => SWMummiesCurseAction(SW, m)).add(SWMummiesCurseSkipAction(SW))
-                    }
                 }
 
                 // Sphinx Worshippers (SW) — Convert the faithless (Post-Battle SB, design v75).
@@ -5056,6 +5056,29 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             proceed()
 
         case SWKidnapSkipAction(self, _) =>
+            proceed()
+
+        // Sphinx Worshippers (SW) — the other Battle choices resume the same way
+        case SWMummiesCurseAction(self, _) =>
+            // the added Pains are assigned like rolled ones
+            jump(AssignDefenderPains)
+
+        case SWMummiesCurseSkipAction(self) =>
+            proceed()
+
+        case SWLifeFromDeathAction(self, _) =>
+            proceed()
+
+        case SWLifeFromDeathSkipAction(self) =>
+            proceed()
+
+        case SWConvertCultistAction(self, _) =>
+            proceed()
+
+        case SWConvertMonsterAction(self, _) =>
+            proceed()
+
+        case SWConvertSkipAction(self) =>
             proceed()
 
     }

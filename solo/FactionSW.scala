@@ -653,6 +653,8 @@ object SWExpansion extends Expansion {
             implicit val battle = game.battle.get
             val u = game.unit(mummy)
             self.log("Mummies Curse".styled(SW) + ": eliminated", HybridMummy.styled(SW), "for", SWValues.MummiesCurse_pains.toString.styled("pain") + " Pains")
+            // Its own Pain stays spent, so the enemy's roll doesn't Pain another unit instead
+            battle.swMummyPains += battle.assignedPains(u)
             battle.eliminateBy(u, self)
             self.rolls ++= SWValues.MummiesCurse_pains.times(Pain)
             UnknownContinue
@@ -669,11 +671,17 @@ object SWExpansion extends Expansion {
                 Ask(self).each(mummies)(m => SWLifeFromDeathAction(self, m)).add(SWLifeFromDeathSkipAction(self))
 
         case SWLifeFromDeathAction(self, mummy) =>
+            implicit val battle = game.battle.get
             val u = game.unit(mummy)
             val r = u.region
             self.log("Life from Death".styled(SW) + ": replaced", HybridMummy.styled(SW), "with", SWValues.LifeFromDeath_cultists, Acolyte.plural, "in", r)
+            // Replaced, not Killed: the Mummy leaves the Battle and the Acolytes join it
+            battle.exempt(u)
             game.eliminate(u)
-            1.to(SWValues.LifeFromDeath_cultists).foreach(_ => if (self.pool.%(_.uclass == Acolyte).any) self.place(Acolyte, r))
+            1.to(SWValues.LifeFromDeath_cultists).foreach(_ => self.pool(Acolyte).starting.foreach { a =>
+                self.place(Acolyte, r)
+                self.forces :+= a
+            })
             game.swLifeFromDeathUsedThisBattle = true
             UnknownContinue
 
