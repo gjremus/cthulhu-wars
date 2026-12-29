@@ -519,6 +519,8 @@ class GameEvaluationOW(implicit game : Game) extends GameEvaluation(OW)(game) {
                 val v3 = others./(_.at(r)./(_.uclass.cost).sorted.take(3).sum).max
 
                 val v = n match {
+                    // 6 with the Yog Curse Die variant (3 Abominations, 2 Spawn and Yog-Sothoth)
+                    case _ if n >= 6 => v1 * 402 + v2 * 263 + v3 * 54
                     case 5 => v1 * 402 + v2 * 196 + v3 * 32
                     case 4 => v1 * 386 + v2 * 132 + v3 * 15
                     case 3 => v1 * 347 + v2 *  74 + v3 *  4
