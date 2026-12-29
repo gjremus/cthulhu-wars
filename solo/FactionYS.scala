@@ -191,7 +191,7 @@ object YSExpansion extends Expansion {
                 // the Moon to any affordable area (the Moon is adjacent to all regions);
                 // board.connected(Moon) is empty, so use all areas in that case.
                 val dests = if (o == BB.moon) areas.%(f.affords(1))
-                            else game.board.connected(o).%(f.affords(1))
+                            else (game.board.connected(o) ++ ShaggaiExpansion.skipOnly(f, KingInYellow, o)).%(f.affords(1))
                 dests.some.foreach { l =>
                     + ScreamingDeadMainAction(f, o, l)
                 }

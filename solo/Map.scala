@@ -756,7 +756,7 @@ object EarthRegionPalette {
         )
     }
     def get(boardId : String, r : Region) : Option[Int] =
-        byBoard.get(boardId).flatMap(_.get(r)).orElse(YuggothRegionPalette.get(boardId, r)).orElse(PrimevalRegionPalette.get(boardId, r))
+        byBoard.get(boardId).flatMap(_.get(r)).orElse(YuggothRegionPalette.get(boardId, r)).orElse(PrimevalRegionPalette.get(boardId, r)).orElse(ShaggaiRegionPalette.get(boardId, r))
 }
 
 
@@ -2275,6 +2275,595 @@ object PrimevalRegionPalette {
             "prim35" -> prim35,
             "prim53" -> prim53,
             "prim55" -> prim55
+        )
+    }
+    def get(boardId : String, r : Region) : Option[Int] =
+        byBoard.get(boardId).flatMap(_.get(r))
+}
+
+object Shaggai33 extends Board {
+    val id = "shaggai33"
+    val name = "Shaggai Map (3 players)"
+    override val isShaggaiMap = true
+
+    val UpperPole = Area("Upper Pole", GlyphWW)
+    val PitsofAzathoth = Area("Pits of Azathoth", GlyphWW)
+    val TheWormThatGnawsintheNight = Area("The Worm That Gnaws in the Night", GlyphWW)
+    val OceanBeltGuyot = Area("Ocean Belt: Guyot", Ocean)
+    val LowerPole = Area("Lower Pole", GlyphWW)
+    val KorvazEmbassy = Area("Korvaz Embassy", GlyphOO)
+    val OceanBeltRed = Area("Ocean Belt: Red", Ocean)
+    val OceanBeltOrange = Area("Ocean Belt: Orange", Ocean)
+    val HaddathicResidue = Area("Haddathic Residue", GlyphOO)
+    val OceanBeltYellow = Area("Ocean Belt: Yellow", Ocean)
+    val SpiresofGhroth = Area("Spires of Ghroth", GlyphAA)
+    val OceanBeltViolet = Area("Ocean Belt: Violet", Ocean)
+    val OceanBeltBlue = Area("Ocean Belt: Blue", Ocean)
+    val CityofDoom = Area("City of Doom", GlyphAA)
+    val OceanBeltGreen = Area("Ocean Belt: Green", Ocean)
+
+    val regions = $(UpperPole, PitsofAzathoth, TheWormThatGnawsintheNight, OceanBeltGuyot, LowerPole, KorvazEmbassy, OceanBeltRed, OceanBeltOrange, HaddathicResidue, OceanBeltYellow, SpiresofGhroth, OceanBeltViolet, OceanBeltBlue, CityofDoom, OceanBeltGreen)
+    val nonFactionRegions = $(PitsofAzathoth, TheWormThatGnawsintheNight, OceanBeltGuyot, OceanBeltRed, OceanBeltOrange, OceanBeltViolet, OceanBeltBlue, CityofDoom)
+    val west = $(UpperPole, PitsofAzathoth, TheWormThatGnawsintheNight, OceanBeltGuyot, LowerPole, KorvazEmbassy, OceanBeltRed, OceanBeltOrange, HaddathicResidue, OceanBeltYellow)
+    val east = $(SpiresofGhroth, OceanBeltViolet, OceanBeltBlue, CityofDoom, OceanBeltGreen)
+    // The Worm That Gnaws in the Night: the first Worm of Ghroth starts here
+    override def wormStartArea : |[Region] = |(TheWormThatGnawsintheNight)
+
+    def connected(region : Region) = region match {
+        case UpperPole => $(PitsofAzathoth, KorvazEmbassy, SpiresofGhroth)
+        case PitsofAzathoth => $(UpperPole, TheWormThatGnawsintheNight, KorvazEmbassy, OceanBeltRed, SpiresofGhroth, OceanBeltViolet)
+        case TheWormThatGnawsintheNight => $(PitsofAzathoth, OceanBeltGuyot, OceanBeltRed, OceanBeltOrange, OceanBeltViolet, OceanBeltBlue)
+        case OceanBeltGuyot => $(TheWormThatGnawsintheNight, LowerPole, OceanBeltOrange, HaddathicResidue, OceanBeltBlue, CityofDoom)
+        case LowerPole => $(OceanBeltGuyot, HaddathicResidue, CityofDoom)
+        case KorvazEmbassy => $(UpperPole, PitsofAzathoth, OceanBeltRed, SpiresofGhroth)
+        case OceanBeltRed => $(PitsofAzathoth, TheWormThatGnawsintheNight, KorvazEmbassy, OceanBeltOrange, OceanBeltYellow)
+        case OceanBeltOrange => $(TheWormThatGnawsintheNight, OceanBeltGuyot, OceanBeltRed, HaddathicResidue, OceanBeltYellow)
+        case HaddathicResidue => $(OceanBeltGuyot, LowerPole, OceanBeltOrange, CityofDoom, OceanBeltGreen)
+        case OceanBeltYellow => $(OceanBeltRed, OceanBeltOrange, SpiresofGhroth, OceanBeltGreen)
+        case SpiresofGhroth => $(UpperPole, PitsofAzathoth, KorvazEmbassy, OceanBeltYellow, OceanBeltViolet)
+        case OceanBeltViolet => $(PitsofAzathoth, TheWormThatGnawsintheNight, SpiresofGhroth, OceanBeltBlue, OceanBeltGreen)
+        case OceanBeltBlue => $(TheWormThatGnawsintheNight, OceanBeltGuyot, OceanBeltViolet, CityofDoom, OceanBeltGreen)
+        case CityofDoom => $(OceanBeltGuyot, LowerPole, HaddathicResidue, OceanBeltBlue)
+        case OceanBeltGreen => $(HaddathicResidue, OceanBeltYellow, OceanBeltViolet, OceanBeltBlue)
+        case _ : MoonHold => $()
+        case _ : MantleHold => $()
+        case _ : FactionRegion => $()
+    }
+
+    def distance(a : Region, b : Region) =
+        if (a == b) 0
+        else if (connected(a).contains(b)) 1
+        else if (connected(a)./~(connected).contains(b)) 2
+        else if (connected(a)./~(connected)./~(connected).contains(b)) 3
+        else 4
+
+    def starting(faction : Faction) = faction match {
+        case GC => $(OceanBeltGreen)
+        case CC => $(HaddathicResidue)
+        case BG => $(SpiresofGhroth)
+        case YS => $(OceanBeltYellow)
+        case SL => $(KorvazEmbassy)
+        case WW => $(UpperPole, LowerPole)
+        case OW => regions
+        // Ancients may not set up in the Worm Area
+        case AN => nonFactionRegions.but(TheWormThatGnawsintheNight)
+        case CS => regions
+        case PRM => regions.%(_.glyph == Ocean)
+        case TS => nonFactionRegions.%(_.glyph == Ocean)
+        case FB => regions
+        case DS => $()
+        case BB => $()
+        case TT => starting(GC) ++ starting(CC) ++ starting(BG) ++ starting(YS) ++ starting(SL) ++ starting(WW)
+        case DC => $()
+        case FBE => regions
+        case FM => regions.%(r => r.glyph == GlyphWW || r.glyph == GlyphOO)
+        case SW => regions.%(_.glyph != Ocean)
+        case XSS => $()
+        case DGT => regions
+        case TRB => { val ng = regions.%(r => r.glyph == NoGlyph || r.glyph == Ocean); if (ng.any) ng else regions }
+        case TB => $()
+        case TI => $()
+    }
+
+    def gateXYO(r : Region) : (Int, Int) = r match {
+        case UpperPole => (893, 80)
+        case PitsofAzathoth => (863, 269)
+        case TheWormThatGnawsintheNight => (887, 443)
+        case OceanBeltGuyot => (857, 608)
+        case LowerPole => (890, 773)
+        case KorvazEmbassy => (584, 167)
+        case OceanBeltRed => (581, 338)
+        case OceanBeltOrange => (581, 509)
+        case HaddathicResidue => (575, 686)
+        case OceanBeltYellow => (287, 425)
+        case SpiresofGhroth => (1175, 167)
+        case OceanBeltViolet => (1175, 335)
+        case OceanBeltBlue => (1178, 509)
+        case CityofDoom => (1181, 686)
+        case OceanBeltGreen => (1472, 422)
+        case _ => throw new Error("Unknown region " + r)
+    }
+}
+
+object Shaggai35 extends Board {
+    val id = "shaggai35"
+    val name = "Shaggai Map (4 players, 3 West + 5 East)"
+    override val isShaggaiMap = true
+
+    val UpperPole = Area("Upper Pole", GlyphWW)
+    val PitsofAzathoth = Area("Pits of Azathoth", GlyphWW)
+    val TheWormThatGnawsintheNight = Area("The Worm That Gnaws in the Night", GlyphWW)
+    val OceanBeltGuyot = Area("Ocean Belt: Guyot", Ocean)
+    val LowerPole = Area("Lower Pole", GlyphWW)
+    val KorvazEmbassy = Area("Korvaz Embassy", GlyphOO)
+    val OceanBeltRed = Area("Ocean Belt: Red", Ocean)
+    val OceanBeltOrange = Area("Ocean Belt: Orange", Ocean)
+    val HaddathicResidue = Area("Haddathic Residue", GlyphOO)
+    val OceanBeltYellow = Area("Ocean Belt: Yellow", Ocean)
+    val Mondegreen = Area("Mondegreen", GlyphAA)
+    val OceanBeltViolet = Area("Ocean Belt: Violet", Ocean)
+    val OceanBeltBlue = Area("Ocean Belt: Blue", Ocean)
+    val NurseryWarrens = Area("Nursery Warrens", GlyphAA)
+    val Gaffely = Area("Gaffely", GlyphAA)
+    val OceanBeltIndigo = Area("Ocean Belt: Indigo", Ocean)
+    val TheDord = Area("The Dord", GlyphAA)
+    val CityofDoom = Area("City of Doom", GlyphAA)
+    val SpiresofGhroth = Area("Spires of Ghroth", GlyphAA)
+    val OceanBeltGreen = Area("Ocean Belt: Green", Ocean)
+
+    val regions = $(UpperPole, PitsofAzathoth, TheWormThatGnawsintheNight, OceanBeltGuyot, LowerPole, KorvazEmbassy, OceanBeltRed, OceanBeltOrange, HaddathicResidue, OceanBeltYellow, Mondegreen, OceanBeltViolet, OceanBeltBlue, NurseryWarrens, Gaffely, OceanBeltIndigo, TheDord, CityofDoom, SpiresofGhroth, OceanBeltGreen)
+    val nonFactionRegions = $(PitsofAzathoth, TheWormThatGnawsintheNight, OceanBeltGuyot, OceanBeltRed, OceanBeltOrange, Mondegreen, OceanBeltViolet, OceanBeltBlue, NurseryWarrens, OceanBeltIndigo, TheDord, CityofDoom, SpiresofGhroth)
+    val west = $(PitsofAzathoth, TheWormThatGnawsintheNight, OceanBeltGuyot, LowerPole, KorvazEmbassy, OceanBeltRed, OceanBeltOrange, HaddathicResidue, OceanBeltYellow)
+    val east = $(UpperPole, Mondegreen, OceanBeltViolet, OceanBeltBlue, NurseryWarrens, Gaffely, OceanBeltIndigo, TheDord, CityofDoom, SpiresofGhroth, OceanBeltGreen)
+    // The Worm That Gnaws in the Night: the first Worm of Ghroth starts here
+    override def wormStartArea : |[Region] = |(TheWormThatGnawsintheNight)
+
+    def connected(region : Region) = region match {
+        case UpperPole => $(PitsofAzathoth, KorvazEmbassy, Mondegreen)
+        case PitsofAzathoth => $(UpperPole, TheWormThatGnawsintheNight, KorvazEmbassy, OceanBeltRed, Mondegreen, OceanBeltViolet)
+        case TheWormThatGnawsintheNight => $(PitsofAzathoth, OceanBeltGuyot, OceanBeltRed, OceanBeltOrange, OceanBeltViolet, OceanBeltBlue)
+        case OceanBeltGuyot => $(TheWormThatGnawsintheNight, LowerPole, OceanBeltOrange, HaddathicResidue, OceanBeltBlue, NurseryWarrens)
+        case LowerPole => $(OceanBeltGuyot, HaddathicResidue, NurseryWarrens)
+        case KorvazEmbassy => $(UpperPole, PitsofAzathoth, OceanBeltRed, SpiresofGhroth)
+        case OceanBeltRed => $(PitsofAzathoth, TheWormThatGnawsintheNight, KorvazEmbassy, OceanBeltOrange, OceanBeltYellow)
+        case OceanBeltOrange => $(TheWormThatGnawsintheNight, OceanBeltGuyot, OceanBeltRed, HaddathicResidue, OceanBeltYellow)
+        case HaddathicResidue => $(OceanBeltGuyot, LowerPole, OceanBeltOrange, CityofDoom, OceanBeltGreen)
+        case OceanBeltYellow => $(OceanBeltRed, OceanBeltOrange, SpiresofGhroth, OceanBeltGreen)
+        case Mondegreen => $(UpperPole, PitsofAzathoth, OceanBeltViolet, Gaffely)
+        case OceanBeltViolet => $(PitsofAzathoth, TheWormThatGnawsintheNight, Mondegreen, OceanBeltBlue, Gaffely, OceanBeltIndigo)
+        case OceanBeltBlue => $(TheWormThatGnawsintheNight, OceanBeltGuyot, OceanBeltViolet, NurseryWarrens, OceanBeltIndigo, TheDord)
+        case NurseryWarrens => $(OceanBeltGuyot, LowerPole, OceanBeltBlue, TheDord, CityofDoom)
+        case Gaffely => $(Mondegreen, OceanBeltViolet, OceanBeltIndigo, SpiresofGhroth)
+        case OceanBeltIndigo => $(OceanBeltViolet, OceanBeltBlue, Gaffely, TheDord, SpiresofGhroth, OceanBeltGreen)
+        case TheDord => $(OceanBeltBlue, NurseryWarrens, OceanBeltIndigo, CityofDoom, OceanBeltGreen)
+        case CityofDoom => $(HaddathicResidue, NurseryWarrens, TheDord)
+        case SpiresofGhroth => $(KorvazEmbassy, OceanBeltYellow, Gaffely, OceanBeltIndigo, OceanBeltGreen)
+        case OceanBeltGreen => $(HaddathicResidue, OceanBeltYellow, OceanBeltIndigo, TheDord, SpiresofGhroth)
+        case _ : MoonHold => $()
+        case _ : MantleHold => $()
+        case _ : FactionRegion => $()
+    }
+
+    def distance(a : Region, b : Region) =
+        if (a == b) 0
+        else if (connected(a).contains(b)) 1
+        else if (connected(a)./~(connected).contains(b)) 2
+        else if (connected(a)./~(connected)./~(connected).contains(b)) 3
+        else 4
+
+    def starting(faction : Faction) = faction match {
+        case GC => $(OceanBeltGreen)
+        case CC => $(HaddathicResidue)
+        case BG => $(Gaffely)
+        case YS => $(OceanBeltYellow)
+        case SL => $(KorvazEmbassy)
+        case WW => $(UpperPole, LowerPole)
+        case OW => regions
+        // Ancients may not set up in the Worm Area
+        case AN => nonFactionRegions.but(TheWormThatGnawsintheNight)
+        case CS => regions
+        case PRM => regions.%(_.glyph == Ocean)
+        case TS => nonFactionRegions.%(_.glyph == Ocean)
+        case FB => regions
+        case DS => $()
+        case BB => $()
+        case TT => starting(GC) ++ starting(CC) ++ starting(BG) ++ starting(YS) ++ starting(SL) ++ starting(WW)
+        case DC => $()
+        case FBE => regions
+        case FM => regions.%(r => r.glyph == GlyphWW || r.glyph == GlyphOO)
+        case SW => regions.%(_.glyph != Ocean)
+        case XSS => $()
+        case DGT => regions
+        case TRB => { val ng = regions.%(r => r.glyph == NoGlyph || r.glyph == Ocean); if (ng.any) ng else regions }
+        case TB => $()
+        case TI => $()
+    }
+
+    def gateXYO(r : Region) : (Int, Int) = r match {
+        case UpperPole => (896, 83)
+        case PitsofAzathoth => (863, 275)
+        case TheWormThatGnawsintheNight => (863, 464)
+        case OceanBeltGuyot => (863, 605)
+        case LowerPole => (890, 770)
+        case KorvazEmbassy => (584, 167)
+        case OceanBeltRed => (581, 338)
+        case OceanBeltOrange => (581, 509)
+        case HaddathicResidue => (575, 686)
+        case OceanBeltYellow => (287, 425)
+        case Mondegreen => (1100, 170)
+        case OceanBeltViolet => (1091, 350)
+        case OceanBeltBlue => (1100, 521)
+        case NurseryWarrens => (1100, 695)
+        case Gaffely => (1316, 260)
+        case OceanBeltIndigo => (1313, 437)
+        case TheDord => (1313, 602)
+        case CityofDoom => (1307, 773)
+        case SpiresofGhroth => (1532, 347)
+        case OceanBeltGreen => (1517, 527)
+        case _ => throw new Error("Unknown region " + r)
+    }
+}
+
+object Shaggai53 extends Board {
+    val id = "shaggai53"
+    val name = "Shaggai Map (4 players, 5 West + 3 East)"
+    override val isShaggaiMap = true
+
+    val UpperPole = Area("Upper Pole", GlyphWW)
+    val PitsofAzathoth = Area("Pits of Azathoth", GlyphWW)
+    val TheWormThatGnawsintheNight = Area("The Worm That Gnaws in the Night", GlyphWW)
+    val OceanBeltGuyot = Area("Ocean Belt: Guyot", Ocean)
+    val LowerPole = Area("Lower Pole", GlyphAA)
+    val KorvazEmbassy = Area("Korvaz Embassy", GlyphOO)
+    val MoonLadder = Area("Moon Ladder", GlyphWW)
+    val OceanBeltTheBoil = Area("Ocean Belt: The Boil", Ocean)
+    val Fthag = Area("Fthag", GlyphAA)
+    val OceanBeltYellow = Area("Ocean Belt: Yellow", Ocean)
+    val HaddathicResidue = Area("Haddathic Residue", GlyphOO)
+    val PainEmporium = Area("Pain Emporium", GlyphWW)
+    val OceanBeltRed = Area("Ocean Belt: Red", Ocean)
+    val OceanBeltOrange = Area("Ocean Belt: Orange", Ocean)
+    val MagmaPools = Area("Magma Pools", GlyphAA)
+    val SpiresofGhroth = Area("Spires of Ghroth", GlyphAA)
+    val OceanBeltViolet = Area("Ocean Belt: Violet", Ocean)
+    val OceanBeltBlue = Area("Ocean Belt: Blue", Ocean)
+    val CityofDoom = Area("City of Doom", GlyphAA)
+    val OceanBeltGreen = Area("Ocean Belt: Green", Ocean)
+
+    val regions = $(UpperPole, PitsofAzathoth, TheWormThatGnawsintheNight, OceanBeltGuyot, LowerPole, KorvazEmbassy, MoonLadder, OceanBeltTheBoil, Fthag, OceanBeltYellow, HaddathicResidue, PainEmporium, OceanBeltRed, OceanBeltOrange, MagmaPools, SpiresofGhroth, OceanBeltViolet, OceanBeltBlue, CityofDoom, OceanBeltGreen)
+    val nonFactionRegions = $(PitsofAzathoth, TheWormThatGnawsintheNight, OceanBeltGuyot, MoonLadder, OceanBeltTheBoil, HaddathicResidue, PainEmporium, OceanBeltRed, OceanBeltOrange, MagmaPools, OceanBeltViolet, OceanBeltBlue, CityofDoom)
+    val west = $(KorvazEmbassy, MoonLadder, OceanBeltTheBoil, Fthag, OceanBeltYellow, HaddathicResidue, PainEmporium, OceanBeltRed, OceanBeltOrange, MagmaPools)
+    val east = $(UpperPole, PitsofAzathoth, TheWormThatGnawsintheNight, OceanBeltGuyot, LowerPole, SpiresofGhroth, OceanBeltViolet, OceanBeltBlue, CityofDoom, OceanBeltGreen)
+    // The Worm That Gnaws in the Night: the first Worm of Ghroth starts here
+    override def wormStartArea : |[Region] = |(TheWormThatGnawsintheNight)
+
+    def connected(region : Region) = region match {
+        case UpperPole => $(PitsofAzathoth, PainEmporium, SpiresofGhroth)
+        case PitsofAzathoth => $(UpperPole, TheWormThatGnawsintheNight, PainEmporium, OceanBeltRed, SpiresofGhroth, OceanBeltViolet)
+        case TheWormThatGnawsintheNight => $(PitsofAzathoth, OceanBeltGuyot, OceanBeltRed, OceanBeltOrange, OceanBeltViolet, OceanBeltBlue)
+        case OceanBeltGuyot => $(TheWormThatGnawsintheNight, LowerPole, OceanBeltOrange, MagmaPools, OceanBeltBlue, CityofDoom)
+        case LowerPole => $(OceanBeltGuyot, MagmaPools, CityofDoom)
+        case KorvazEmbassy => $(MoonLadder, PainEmporium, SpiresofGhroth)
+        case MoonLadder => $(KorvazEmbassy, OceanBeltTheBoil, OceanBeltYellow, PainEmporium, OceanBeltRed)
+        case OceanBeltTheBoil => $(MoonLadder, Fthag, OceanBeltYellow, HaddathicResidue, OceanBeltRed, OceanBeltOrange)
+        case Fthag => $(OceanBeltTheBoil, HaddathicResidue, OceanBeltOrange, MagmaPools)
+        case OceanBeltYellow => $(MoonLadder, OceanBeltTheBoil, HaddathicResidue, SpiresofGhroth, OceanBeltGreen)
+        case HaddathicResidue => $(OceanBeltTheBoil, Fthag, OceanBeltYellow, CityofDoom, OceanBeltGreen)
+        case PainEmporium => $(UpperPole, PitsofAzathoth, KorvazEmbassy, MoonLadder, OceanBeltRed)
+        case OceanBeltRed => $(PitsofAzathoth, TheWormThatGnawsintheNight, MoonLadder, OceanBeltTheBoil, PainEmporium, OceanBeltOrange)
+        case OceanBeltOrange => $(TheWormThatGnawsintheNight, OceanBeltGuyot, OceanBeltTheBoil, Fthag, OceanBeltRed, MagmaPools)
+        case MagmaPools => $(OceanBeltGuyot, LowerPole, Fthag, OceanBeltOrange)
+        case SpiresofGhroth => $(UpperPole, PitsofAzathoth, KorvazEmbassy, OceanBeltYellow, OceanBeltViolet)
+        case OceanBeltViolet => $(PitsofAzathoth, TheWormThatGnawsintheNight, SpiresofGhroth, OceanBeltBlue, OceanBeltGreen)
+        case OceanBeltBlue => $(TheWormThatGnawsintheNight, OceanBeltGuyot, OceanBeltViolet, CityofDoom, OceanBeltGreen)
+        case CityofDoom => $(OceanBeltGuyot, LowerPole, HaddathicResidue, OceanBeltBlue)
+        case OceanBeltGreen => $(OceanBeltYellow, HaddathicResidue, OceanBeltViolet, OceanBeltBlue)
+        case _ : MoonHold => $()
+        case _ : MantleHold => $()
+        case _ : FactionRegion => $()
+    }
+
+    def distance(a : Region, b : Region) =
+        if (a == b) 0
+        else if (connected(a).contains(b)) 1
+        else if (connected(a)./~(connected).contains(b)) 2
+        else if (connected(a)./~(connected)./~(connected).contains(b)) 3
+        else 4
+
+    def starting(faction : Faction) = faction match {
+        case GC => $(OceanBeltGreen)
+        case CC => $(Fthag)
+        case BG => $(SpiresofGhroth)
+        case YS => $(OceanBeltYellow)
+        case SL => $(KorvazEmbassy)
+        case WW => $(UpperPole, LowerPole)
+        case OW => regions
+        // Ancients may not set up in the Worm Area
+        case AN => nonFactionRegions.but(TheWormThatGnawsintheNight)
+        case CS => regions
+        case PRM => regions.%(_.glyph == Ocean)
+        case TS => nonFactionRegions.%(_.glyph == Ocean)
+        case FB => regions
+        case DS => $()
+        case BB => $()
+        case TT => starting(GC) ++ starting(CC) ++ starting(BG) ++ starting(YS) ++ starting(SL) ++ starting(WW)
+        case DC => $()
+        case FBE => regions
+        case FM => regions.%(r => r.glyph == GlyphWW || r.glyph == GlyphOO)
+        case SW => regions.%(_.glyph != Ocean)
+        case XSS => $()
+        case DGT => regions
+        case TRB => { val ng = regions.%(r => r.glyph == NoGlyph || r.glyph == Ocean); if (ng.any) ng else regions }
+        case TB => $()
+        case TI => $()
+    }
+
+    def gateXYO(r : Region) : (Int, Int) = r match {
+        case UpperPole => (902, 89)
+        case PitsofAzathoth => (917, 254)
+        case TheWormThatGnawsintheNight => (914, 425)
+        case OceanBeltGuyot => (923, 596)
+        case LowerPole => (896, 779)
+        case KorvazEmbassy => (485, 92)
+        case MoonLadder => (482, 251)
+        case OceanBeltTheBoil => (482, 434)
+        case Fthag => (497, 596)
+        case OceanBeltYellow => (287, 359)
+        case HaddathicResidue => (275, 515)
+        case PainEmporium => (698, 167)
+        case OceanBeltRed => (698, 341)
+        case OceanBeltOrange => (698, 524)
+        case MagmaPools => (695, 683)
+        case SpiresofGhroth => (1175, 167)
+        case OceanBeltViolet => (1175, 335)
+        case OceanBeltBlue => (1178, 509)
+        case CityofDoom => (1181, 686)
+        case OceanBeltGreen => (1472, 422)
+        case _ => throw new Error("Unknown region " + r)
+    }
+}
+
+object Shaggai55 extends Board {
+    val id = "shaggai55"
+    val name = "Shaggai Map (5 players)"
+    override val isShaggaiMap = true
+
+    val UpperPole = Area("Upper Pole", GlyphWW)
+    val PitsofAzathoth = Area("Pits of Azathoth", GlyphWW)
+    val TheWormThatGnawsintheNight = Area("The Worm That Gnaws in the Night", GlyphWW)
+    val OceanBeltGuyot = Area("Ocean Belt: Guyot", Ocean)
+    val LowerPole = Area("Lower Pole", GlyphAA)
+    val KorvazEmbassy = Area("Korvaz Embassy", GlyphOO)
+    val MoonLadder = Area("Moon Ladder", GlyphWW)
+    val OceanBeltTheBoil = Area("Ocean Belt: The Boil", Ocean)
+    val Fthag = Area("Fthag", GlyphAA)
+    val OceanBeltYellow = Area("Ocean Belt: Yellow", Ocean)
+    val HaddathicResidue = Area("Haddathic Residue", GlyphOO)
+    val PainEmporium = Area("Pain Emporium", GlyphWW)
+    val OceanBeltRed = Area("Ocean Belt: Red", Ocean)
+    val OceanBeltOrange = Area("Ocean Belt: Orange", Ocean)
+    val MagmaPools = Area("Magma Pools", GlyphAA)
+    val Mondegreen = Area("Mondegreen", GlyphAA)
+    val OceanBeltViolet = Area("Ocean Belt: Violet", Ocean)
+    val OceanBeltBlue = Area("Ocean Belt: Blue", Ocean)
+    val NurseryWarrens = Area("Nursery Warrens", GlyphAA)
+    val Gaffely = Area("Gaffely", GlyphAA)
+    val OceanBeltIndigo = Area("Ocean Belt: Indigo", Ocean)
+    val TheDord = Area("The Dord", GlyphAA)
+    val CityofDoom = Area("City of Doom", GlyphAA)
+    val SpiresofGhroth = Area("Spires of Ghroth", GlyphAA)
+    val OceanBeltGreen = Area("Ocean Belt: Green", Ocean)
+
+    val regions = $(UpperPole, PitsofAzathoth, TheWormThatGnawsintheNight, OceanBeltGuyot, LowerPole, KorvazEmbassy, MoonLadder, OceanBeltTheBoil, Fthag, OceanBeltYellow, HaddathicResidue, PainEmporium, OceanBeltRed, OceanBeltOrange, MagmaPools, Mondegreen, OceanBeltViolet, OceanBeltBlue, NurseryWarrens, Gaffely, OceanBeltIndigo, TheDord, CityofDoom, SpiresofGhroth, OceanBeltGreen)
+    val nonFactionRegions = $(PitsofAzathoth, TheWormThatGnawsintheNight, OceanBeltGuyot, MoonLadder, OceanBeltTheBoil, HaddathicResidue, PainEmporium, OceanBeltRed, OceanBeltOrange, MagmaPools, Mondegreen, OceanBeltViolet, OceanBeltBlue, NurseryWarrens, OceanBeltIndigo, TheDord, CityofDoom, SpiresofGhroth)
+    val west = $(OceanBeltGuyot, KorvazEmbassy, MoonLadder, OceanBeltTheBoil, Fthag, OceanBeltYellow, HaddathicResidue, PainEmporium, OceanBeltRed, OceanBeltOrange, MagmaPools)
+    val east = $(UpperPole, PitsofAzathoth, TheWormThatGnawsintheNight, LowerPole, Mondegreen, OceanBeltViolet, OceanBeltBlue, NurseryWarrens, Gaffely, OceanBeltIndigo, TheDord, CityofDoom, SpiresofGhroth, OceanBeltGreen)
+    // The Worm That Gnaws in the Night: the first Worm of Ghroth starts here
+    override def wormStartArea : |[Region] = |(TheWormThatGnawsintheNight)
+
+    def connected(region : Region) = region match {
+        case UpperPole => $(PitsofAzathoth, PainEmporium, Mondegreen)
+        case PitsofAzathoth => $(UpperPole, TheWormThatGnawsintheNight, PainEmporium, OceanBeltRed, Mondegreen, OceanBeltViolet)
+        case TheWormThatGnawsintheNight => $(PitsofAzathoth, OceanBeltGuyot, OceanBeltRed, OceanBeltOrange, OceanBeltViolet, OceanBeltBlue)
+        case OceanBeltGuyot => $(TheWormThatGnawsintheNight, LowerPole, OceanBeltOrange, MagmaPools, OceanBeltBlue, NurseryWarrens)
+        case LowerPole => $(OceanBeltGuyot, MagmaPools, NurseryWarrens)
+        case KorvazEmbassy => $(MoonLadder, PainEmporium, SpiresofGhroth)
+        case MoonLadder => $(KorvazEmbassy, OceanBeltTheBoil, OceanBeltYellow, PainEmporium, OceanBeltRed)
+        case OceanBeltTheBoil => $(MoonLadder, Fthag, OceanBeltYellow, HaddathicResidue, OceanBeltRed, OceanBeltOrange)
+        case Fthag => $(OceanBeltTheBoil, HaddathicResidue, OceanBeltOrange, MagmaPools)
+        case OceanBeltYellow => $(MoonLadder, OceanBeltTheBoil, HaddathicResidue, SpiresofGhroth, OceanBeltGreen)
+        case HaddathicResidue => $(OceanBeltTheBoil, Fthag, OceanBeltYellow, CityofDoom, OceanBeltGreen)
+        case PainEmporium => $(UpperPole, PitsofAzathoth, KorvazEmbassy, MoonLadder, OceanBeltRed)
+        case OceanBeltRed => $(PitsofAzathoth, TheWormThatGnawsintheNight, MoonLadder, OceanBeltTheBoil, PainEmporium, OceanBeltOrange)
+        case OceanBeltOrange => $(TheWormThatGnawsintheNight, OceanBeltGuyot, OceanBeltTheBoil, Fthag, OceanBeltRed, MagmaPools)
+        case MagmaPools => $(OceanBeltGuyot, LowerPole, Fthag, OceanBeltOrange)
+        case Mondegreen => $(UpperPole, PitsofAzathoth, OceanBeltViolet, Gaffely)
+        case OceanBeltViolet => $(PitsofAzathoth, TheWormThatGnawsintheNight, Mondegreen, OceanBeltBlue, Gaffely, OceanBeltIndigo)
+        case OceanBeltBlue => $(TheWormThatGnawsintheNight, OceanBeltGuyot, OceanBeltViolet, NurseryWarrens, OceanBeltIndigo, TheDord)
+        case NurseryWarrens => $(OceanBeltGuyot, LowerPole, OceanBeltBlue, TheDord, CityofDoom)
+        case Gaffely => $(Mondegreen, OceanBeltViolet, OceanBeltIndigo, SpiresofGhroth)
+        case OceanBeltIndigo => $(OceanBeltViolet, OceanBeltBlue, Gaffely, TheDord, SpiresofGhroth, OceanBeltGreen)
+        case TheDord => $(OceanBeltBlue, NurseryWarrens, OceanBeltIndigo, CityofDoom, OceanBeltGreen)
+        case CityofDoom => $(HaddathicResidue, NurseryWarrens, TheDord)
+        case SpiresofGhroth => $(KorvazEmbassy, OceanBeltYellow, Gaffely, OceanBeltIndigo, OceanBeltGreen)
+        case OceanBeltGreen => $(OceanBeltYellow, HaddathicResidue, OceanBeltIndigo, TheDord, SpiresofGhroth)
+        case _ : MoonHold => $()
+        case _ : MantleHold => $()
+        case _ : FactionRegion => $()
+    }
+
+    def distance(a : Region, b : Region) =
+        if (a == b) 0
+        else if (connected(a).contains(b)) 1
+        else if (connected(a)./~(connected).contains(b)) 2
+        else if (connected(a)./~(connected)./~(connected).contains(b)) 3
+        else 4
+
+    def starting(faction : Faction) = faction match {
+        case GC => $(OceanBeltGreen)
+        case CC => $(Fthag)
+        case BG => $(Gaffely)
+        case YS => $(OceanBeltYellow)
+        case SL => $(KorvazEmbassy)
+        case WW => $(UpperPole, LowerPole)
+        case OW => regions
+        // Ancients may not set up in the Worm Area
+        case AN => nonFactionRegions.but(TheWormThatGnawsintheNight)
+        case CS => regions
+        case PRM => regions.%(_.glyph == Ocean)
+        case TS => nonFactionRegions.%(_.glyph == Ocean)
+        case FB => regions
+        case DS => $()
+        case BB => $()
+        case TT => starting(GC) ++ starting(CC) ++ starting(BG) ++ starting(YS) ++ starting(SL) ++ starting(WW)
+        case DC => $()
+        case FBE => regions
+        case FM => regions.%(r => r.glyph == GlyphWW || r.glyph == GlyphOO)
+        case SW => regions.%(_.glyph != Ocean)
+        case XSS => $()
+        case DGT => regions
+        case TRB => { val ng = regions.%(r => r.glyph == NoGlyph || r.glyph == Ocean); if (ng.any) ng else regions }
+        case TB => $()
+        case TI => $()
+    }
+
+    def gateXYO(r : Region) : (Int, Int) = r match {
+        case UpperPole => (902, 89)
+        case PitsofAzathoth => (920, 212)
+        case TheWormThatGnawsintheNight => (962, 425)
+        case OceanBeltGuyot => (845, 632)
+        case LowerPole => (896, 779)
+        case KorvazEmbassy => (485, 92)
+        case MoonLadder => (482, 251)
+        case OceanBeltTheBoil => (482, 434)
+        case Fthag => (497, 596)
+        case OceanBeltYellow => (287, 359)
+        case HaddathicResidue => (275, 515)
+        case PainEmporium => (698, 167)
+        case OceanBeltRed => (698, 341)
+        case OceanBeltOrange => (698, 524)
+        case MagmaPools => (695, 683)
+        case Mondegreen => (1100, 170)
+        case OceanBeltViolet => (1091, 350)
+        case OceanBeltBlue => (1100, 521)
+        case NurseryWarrens => (1100, 695)
+        case Gaffely => (1316, 260)
+        case OceanBeltIndigo => (1313, 437)
+        case TheDord => (1313, 602)
+        case CityofDoom => (1307, 773)
+        case SpiresofGhroth => (1532, 347)
+        case OceanBeltGreen => (1517, 527)
+        case _ => throw new Error("Unknown region " + r)
+    }
+}
+
+object ShaggaiRegionPalette {
+    private[cws] val byBoard : Map[String, Map[Region, Int]] = {
+        val shaggai33 = {
+            import Shaggai33._
+            Map[Region, Int](
+                UpperPole -> 0x142c4c,
+                PitsofAzathoth -> 0x1c5494,
+                TheWormThatGnawsintheNight -> 0x247cdc,
+                OceanBeltGuyot -> 0x2ca43c,
+                LowerPole -> 0x34cc84,
+                KorvazEmbassy -> 0x3cf4cc,
+                OceanBeltRed -> 0x44342c,
+                OceanBeltOrange -> 0x4c5c74,
+                HaddathicResidue -> 0x5484bc,
+                OceanBeltYellow -> 0x5cac1c,
+                SpiresofGhroth -> 0x64d464,
+                OceanBeltViolet -> 0x6c14ac,
+                OceanBeltBlue -> 0x743cf4,
+                CityofDoom -> 0x7c6454,
+                OceanBeltGreen -> 0x848c9c
+            )
+        }
+        val shaggai35 = {
+            import Shaggai35._
+            Map[Region, Int](
+                UpperPole -> 0x142c4c,
+                PitsofAzathoth -> 0x1c5494,
+                TheWormThatGnawsintheNight -> 0x247cdc,
+                OceanBeltGuyot -> 0x2ca43c,
+                LowerPole -> 0x34cc84,
+                KorvazEmbassy -> 0x3cf4cc,
+                OceanBeltRed -> 0x44342c,
+                OceanBeltOrange -> 0x4c5c74,
+                HaddathicResidue -> 0x5484bc,
+                OceanBeltYellow -> 0x5cac1c,
+                Mondegreen -> 0x8cb4e4,
+                OceanBeltViolet -> 0x6c14ac,
+                OceanBeltBlue -> 0x743cf4,
+                NurseryWarrens -> 0x94dc44,
+                Gaffely -> 0x9c1c8c,
+                OceanBeltIndigo -> 0xa444d4,
+                TheDord -> 0xac6c34,
+                CityofDoom -> 0x7c6454,
+                SpiresofGhroth -> 0x64d464,
+                OceanBeltGreen -> 0x848c9c
+            )
+        }
+        val shaggai53 = {
+            import Shaggai53._
+            Map[Region, Int](
+                UpperPole -> 0x142c4c,
+                PitsofAzathoth -> 0x1c5494,
+                TheWormThatGnawsintheNight -> 0x247cdc,
+                OceanBeltGuyot -> 0x2ca43c,
+                LowerPole -> 0x34cc84,
+                KorvazEmbassy -> 0x3cf4cc,
+                MoonLadder -> 0xb4947c,
+                OceanBeltTheBoil -> 0xbcbcc4,
+                Fthag -> 0xc4e424,
+                OceanBeltYellow -> 0x5cac1c,
+                HaddathicResidue -> 0x5484bc,
+                PainEmporium -> 0xcc246c,
+                OceanBeltRed -> 0x44342c,
+                OceanBeltOrange -> 0x4c5c74,
+                MagmaPools -> 0xd44cb4,
+                SpiresofGhroth -> 0x64d464,
+                OceanBeltViolet -> 0x6c14ac,
+                OceanBeltBlue -> 0x743cf4,
+                CityofDoom -> 0x7c6454,
+                OceanBeltGreen -> 0x848c9c
+            )
+        }
+        val shaggai55 = {
+            import Shaggai55._
+            Map[Region, Int](
+                UpperPole -> 0x142c4c,
+                PitsofAzathoth -> 0x1c5494,
+                TheWormThatGnawsintheNight -> 0x247cdc,
+                OceanBeltGuyot -> 0x2ca43c,
+                LowerPole -> 0x34cc84,
+                KorvazEmbassy -> 0x3cf4cc,
+                MoonLadder -> 0xb4947c,
+                OceanBeltTheBoil -> 0xbcbcc4,
+                Fthag -> 0xc4e424,
+                OceanBeltYellow -> 0x5cac1c,
+                HaddathicResidue -> 0x5484bc,
+                PainEmporium -> 0xcc246c,
+                OceanBeltRed -> 0x44342c,
+                OceanBeltOrange -> 0x4c5c74,
+                MagmaPools -> 0xd44cb4,
+                Mondegreen -> 0x8cb4e4,
+                OceanBeltViolet -> 0x6c14ac,
+                OceanBeltBlue -> 0x743cf4,
+                NurseryWarrens -> 0x94dc44,
+                Gaffely -> 0x9c1c8c,
+                OceanBeltIndigo -> 0xa444d4,
+                TheDord -> 0xac6c34,
+                CityofDoom -> 0x7c6454,
+                SpiresofGhroth -> 0x64d464,
+                OceanBeltGreen -> 0x848c9c
+            )
+        }
+        Map(
+            "shaggai33" -> shaggai33,
+            "shaggai35" -> shaggai35,
+            "shaggai53" -> shaggai53,
+            "shaggai55" -> shaggai55
         )
     }
     def get(boardId : String, r : Region) : Option[Int] =

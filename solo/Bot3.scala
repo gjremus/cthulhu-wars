@@ -53,7 +53,7 @@ case class Bot3(faction : Faction) {
         askE(Explode.explode(game, actions), error)
 
     def askE(all : $[Action], error : Double)(implicit game : Game) : Action = {
-        val actions = PrimevalBots.adjust(all)
+        val actions = ShaggaiBots.adjust(PrimevalBots.adjust(all))
 
         if (actions.num == 1)
             return actions.head

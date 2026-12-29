@@ -394,7 +394,7 @@ object XSSExpansion extends Expansion {
                 val printedGlyphs = coreFactions./~(fx => game.board.starting(fx)).distinct
                 // Primeval / Yuggoth: game.factions is still empty during setup, so look at game.setup
                 // (DS holds a placeholder until it decides)
-                val others = if (game.board.isPrimevalMap || game.board.isYuggothMap) game.setup.%(fx => fx != DS || game.dsStartingDecided) else game.factions
+                val others = if (game.board.isPrimevalMap || game.board.isYuggothMap || game.board.isShaggaiMap) game.setup.%(fx => fx != DS || game.dsStartingDecided) else game.factions
                 val chosenAreas = others./~(fx => game.starting.get(fx).toList)
                 (printedGlyphs ++ chosenAreas).distinct
             }
@@ -660,6 +660,10 @@ object XSSExpansion extends Expansion {
 
         case KatabaticWindsDoneAction(self, orig, picked) =>
             val seas = game.board.regions.%(_.glyph == Ocean)
+            // Shaggai: every Ocean Area may be Eradicated
+            if (seas.none)
+                Force(KatabaticWindsSkipAction(self, orig))
+            else
             if (seas.num == 1)
                 Force(KatabaticWindsDestAction(self, orig, picked, seas.head))
             else {

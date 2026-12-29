@@ -277,7 +277,7 @@ class Serialize(val game : Game) {
         case EApply(f, params) => parseActionConstructor(f, params.num).|!("unknown class " + f).apply(params.map(parseExpr))
     }
 
-    def parseRegion(s : String) : |[Region] = (game.board.regions :+ SL.slumber :+ GC.deep :+ TB.mantle :+ BB.moon).find(_.id == s)
+    def parseRegion(s : String) : |[Region] = (game.baseBoard.regions :+ SL.slumber :+ GC.deep :+ TB.mantle :+ BB.moon).find(_.id == s)
 
     // Requirement is not a Record, so reflection can't load it (Asteroid Cat "Abandoned to Lusts"
     // saves one, e.g. Spread4 -> "Unknown symbol: Spread4"). Match the written class name against

@@ -614,7 +614,7 @@ object Overlays {
     // single-method bytecode limit once the Dunwich cases were added, so the
     // Dunwich (Whateley Clan + Dire Yog-Sothoth) overlays live in their own
     // method and info() delegates to it first.
-    def info(s : $[Any]) : |[String] = { val d = infoDunwich(s); if (d.any) d else { val c = infoCats(s); if (c.any) c else { val fm = infoFM(s); if (fm.any) fm else { val g = infoDGT(s); if (g.any) g else { val y = infoYuggoth(s); if (y.any) y else { val p = infoPrimeval(s); if (p.any) p else infoMain(s) } } } } } }
+    def info(s : $[Any]) : |[String] = { val d = infoDunwich(s); if (d.any) d else { val c = infoCats(s); if (c.any) c else { val fm = infoFM(s); if (fm.any) fm else { val g = infoDGT(s); if (g.any) g else { val y = infoYuggoth(s); if (y.any) y else { val p = infoPrimeval(s); if (p.any) p else { val sh = infoShaggai(s); if (sh.any) sh else infoMain(s) } } } } } } }
 
     // Yuggoth map rules icons live in their own method (kept out of infoMain's giant
     // match — adding them inline pushed that generated method past the JVM's 64KB
@@ -679,6 +679,49 @@ object Overlays {
             "<div class='p bt white-glow'>The Green Pyramid Areas are marked with a Dice Glyph labeled \"1\", \"2\", \"3\", and \"4\". At the end of each Doom Phase (after everyone has had a chance to perform a Ritual of Annihilation), roll a six-sided die if there is a Controlled Gate in an Area with a Dice Glyph. If the die result matches the label of a Green Pyramid Area with a Controlled Gate, the Watcher Awakens. Flip the Watcher Token to its light (Awakened) side. Alternatively, should any player's Doom Marker pass over the Watcher Token while it is set to its dark side, flip it to its light side. Either way, if the Watcher Token is set to its light side in the Doom Phase, the Watcher Awakens. Place the Watcher on the Watcher Postern. Do not Awaken the Watcher if it Decayed to 0 in this Doom Phase.</div>" +
             "<div class='p bt white-glow'>If the Opener of the Way faction is in play, Yog-Sothoth counts as a Controlled Gate for the purpose of Awakening the Watcher.</div>")
 
+        case _ => ""
+    }).but("")
+
+    // Shaggai map rules icons (own method for the same 64KB reason as infoYuggoth).
+    def infoShaggai(s : $[Any]) : |[String] = (s @@ {
+        case $("ShaggaiHintCard", _ : Boolean) => yuggothIconOverlay("Shaggai", "shaggai-hint-card-icon",
+            "<div class='h2 black-border'><span class='lb inline-block'>Game Set Up</span></div>" +
+            "<div class='p bt white-glow'>The First Player places a Worm of Ghroth in The Worm That Gnaws in the Night. The Ancients may not set up in that Area.</div>" +
+            "<div class='h2 black-border'><span class='lb inline-block'>Action Phase</span></div>" +
+            "<div class='p bt white-glow'><b>Move</b>: you may skip over Eradicated Areas. If any Units do so, Eliminate one of the Units Moving.</div>" +
+            "<div class='p bt white-glow'><b>Cosmic Power (Action: Cost 6)</b>: if you Control a Gate in an Area with a Worm, place any Spellbook without meeting its requirement.</div>" +
+            "<div class='p bt white-glow'><b>2 additional Power</b>: if you Control a Gate in an Area with a Worm, you may Awaken or Summon your Units in any Area. All other requirements must still be met.</div>" +
+            "<div class='h2 black-border'><span class='lb inline-block'>End of the Doom Phase</span></div>" +
+            "<div class='p bt white-glow'>Roll one Worm Degradation die per player. Each Worm whose number matches is replaced by an Eradication Marker, and everything in its Area is removed. Then each player places a new Worm.</div>" +
+            "<div class='h2 black-border'><span class='lb inline-block'>End of the Game</span></div>" +
+            "<div class='p bt white-glow'>If there are ever fewer than 2 non-Eradicated Areas per player, the game immediately ends. The player with the most Doom wins, if they have all 6 Spellbooks.</div>" +
+            "<div class='p bt white-glow'>All Areas with \"Ocean Belt\" in their names are considered ocean Areas, and no others.</div>", "10vh")
+
+        case $("ShaggaiWorm", _ : Boolean) => yuggothIconOverlay("Worms of Ghroth", "shaggai-worm-icon",
+            "<div class='p bt white-glow'>Worms of Ghroth are not Units. They cannot be Battled, Eliminated or targeted, and there can be only one in an Area. Each is numbered 1 to 6.</div>" +
+            "<div class='h2 black-border'><span class='lb inline-block'>Placing New Worms</span></div>" +
+            "<div class='p bt white-glow'>At the end of each Doom Phase, after Eradication, starting with the First Player, each player places one Worm in an Area without one that is adjacent to The Worm That Gnaws in the Night or to an Eradicated Area, until there are no Worms or legal Areas left.</div>" +
+            "<div class='p bt white-glow'>Worms may not be placed on the Moon.</div>" +
+            "<div class='h2 black-border'><span class='lb inline-block'>Controlling a Gate with a Worm</span></div>" +
+            "<div class='p bt white-glow'>You may perform the Cosmic Power Action (Cost 6): place any Spellbook, including those of your Independent Great Old Ones, without meeting its requirement.</div>" +
+            "<div class='p bt white-glow'>You may Awaken or Summon ignoring Area restrictions by paying 2 additional Power. The Units need not be placed in the Area with the Worm. The Ancients may place Cathedrals the same way.</div>" +
+            "<div class='p bt white-glow'>Bubastis may use Cosmic Power without such a Gate, but may not ignore Area restrictions.</div>", "12vh")
+
+        case $("ShaggaiDegradationDie", _ : Boolean) => yuggothIconOverlay("Worm Degradation Die", "shaggai-degradation-die-icon",
+            "<div class='p bt white-glow'>At the end of each Doom Phase, after every Ritual of Annihilation, roll one die per player. Each Worm whose number was rolled is replaced by an Eradication Marker. Then any Gate, Cathedral or other marker there is removed and every Unit there is Eliminated.</div>" +
+            "<div class='h2 black-border'><span class='lb inline-block'>Compensation</span></div>" +
+            "<div class='p bt white-glow'>1 Elder Sign for each of your Controlled Gates and Faction Great Old Ones removed, and 1 Power for each of your Units removed.</div>" +
+            "<div class='p bt white-glow'>Yog-Sothoth gives 1 Power and 2 Elder Signs, as both a Great Old One and a Controlled Gate.</div>" +
+            "<div class='p bt white-glow'>The Ancients gain 1 Doom for each Cathedral.</div>" +
+            "<div class='p bt white-glow'>The Invasion: a Lord's Shadow it Controls gives 2 Elder Signs instead of any other reward. An Area with Portents gives 1 Elder Sign. If another faction Controls the Shadow through its Gate, that faction gets 1 Elder Sign for the Shadow as well as for the Gate.</div>", "14vh")
+
+        case $("ShaggaiEradicationMarker", _ : Boolean) => yuggothIconOverlay("Eradication Markers", "shaggai-eradication-icon",
+            "<div class='p bt white-glow'>Nothing may be moved, Retreated or placed into an Eradicated Area, and no Unit may Retreat through one.</div>" +
+            "<div class='p bt white-glow'>Units may Move skipping over Eradicated Areas, which do not count against the range of the Move, but one of the Units Moving during that Move Action must be Eliminated. Only one per Move Action.</div>" +
+            "<div class='p bt white-glow'>Flight also costs a Unit when it passes an Eradicated Area.</div>" +
+            "<div class='p bt white-glow'>This does not apply to abilities that relocate Units without passing through Areas, such as Submerge or Avatar. It does apply to The Screaming Dead.</div>" +
+            "<div class='p bt white-glow'>Abilities that Move enemy Units, and abilities that reach adjacent Areas, do not reach across an Eradicated Area.</div>" +
+            "<div class='p bt white-glow'>Eliminating a Cultist this way triggers Passion for Yellow Sign.</div>", "14vh")
         case _ => ""
     }).but("")
 

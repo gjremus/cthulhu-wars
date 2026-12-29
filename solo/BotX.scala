@@ -175,7 +175,7 @@ class BotX[F <: Faction](ge : Game => GameEvaluation[F]) {
         askE(Explode.explode(game, actions), error)(game)
 
     def askE(all : $[Action], error : Double)(game : Game) : Action = {
-        val actions = PrimevalBots.adjust(all)(game)
+        val actions = ShaggaiBots.adjust(PrimevalBots.adjust(all)(game))(game)
 
         if (actions.num == 1)
             return actions.head

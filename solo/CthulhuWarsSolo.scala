@@ -37,6 +37,16 @@ object PrimevalIcons {
     )
 }
 
+// Shaggai map: the 4 clickable rules icons (overlay key -> asset id).
+object ShaggaiIcons {
+    val keys : $[(String, String)] = $(
+        ("ShaggaiHintCard", "shaggai-hint-card-icon"),
+        ("ShaggaiWorm", "shaggai-worm-icon"),
+        ("ShaggaiDegradationDie", "shaggai-degradation-die-icon"),
+        ("ShaggaiEradicationMarker", "shaggai-eradication-icon")
+    )
+}
+
 // Side icons of the current map, shared by the draw code and the click hit-test.
 // Horizontal view: a grid of `columns` in the top-right corner (the top-left one holds the
 // ritual circle and game title). Vertical view: one column below the ritual circle.
@@ -48,11 +58,12 @@ object MapRuleIcons {
     def keys(board : Board) : $[(String, String)] =
         if (board.isYuggothMap) YuggothIcons.keys
         else if (board.isPrimevalMap) PrimevalIcons.keys
+        else if (board.isShaggaiMap) ShaggaiIcons.keys
         else $
 
     // Top-left corner of icon i in map image coordinates (horizontal view)
     def position(board : Board, mapWidth : Int, i : Int) : (Int, Int) = {
-        val columns = if (board.isPrimevalMap) 2 else 3
+        val columns = if (board.isPrimevalMap || board.isShaggaiMap) 2 else 3
         val left = mapWidth - margin - columns * size - (columns - 1) * gap
         (left + (i % columns) * (size + gap), margin + (i / columns) * (size + gap))
     }
@@ -716,6 +727,10 @@ object CthulhuWarsSolo {
                 case Some(MapPrim35) => PrimEarth35
                 case Some(MapPrim53) => PrimEarth53
                 case Some(MapPrim55) => PrimEarth55
+                case Some(MapShaggai33) => Shaggai33
+                case Some(MapShaggai35) => Shaggai35
+                case Some(MapShaggai53) => Shaggai53
+                case Some(MapShaggai55) => Shaggai55
             }
 
             val track = seating.num @@ {
@@ -1087,6 +1102,9 @@ object CthulhuWarsSolo {
             case object StartingGlyph extends UnitClass("Starting Glyph", Token, 0)
             // Primeval: the Glacier token on a glaciated Area (over the Gate when there is one)
             case object GlacierToken extends UnitClass("Glacier", Token, 0)
+            // Shaggai: a Worm of Ghroth, and the marker on an Eradicated Area
+            case object WormToken extends UnitClass("Worm of Ghroth", Token, 0)
+            case object EradicationToken extends UnitClass("Eradication Marker", Token, 0)
 
             // Per-render cache: per-unit-class shrink ratio applied during placement
             // and rendering on library maps. Populated at the start of drawMap. Sprites
@@ -1285,6 +1303,9 @@ object CthulhuWarsSolo {
                 def proto : DrawRect = unit match {
                     case Gate => DrawRect("gate", None, x - 38, y - 38, 76, 76)
                     case GlacierToken => DrawRect("prim-glacier", None, x - (42 * board.unitScale).toInt, y - (42 * board.unitScale).toInt, (84 * board.unitScale).toInt, (84 * board.unitScale).toInt)
+
+                    case WormToken => DrawRect("shaggai-worm", None, x - (36 * board.unitScale).toInt, y - (36 * board.unitScale).toInt, (72 * board.unitScale).toInt, (72 * board.unitScale).toInt)
+                    case EradicationToken => DrawRect("shaggai-eradication", None, x - (56 * board.unitScale).toInt, y - (56 * board.unitScale).toInt, (112 * board.unitScale).toInt, (112 * board.unitScale).toInt)
 
                     case Acolyte => faction match {
                         case BG => DrawRect("bg-acolyte", None, x - 17, y - 54, 39, 60)
@@ -2253,7 +2274,7 @@ object CthulhuWarsSolo {
                     }
                 }
 
-                areas.foreach { r =>
+                (if (board.isShaggaiMap) board.regions else areas).foreach { r =>
                     val (rawPx, rawPy) = gateXY(r)
                     val gated = game.gates.has(r)
 
@@ -2404,6 +2425,13 @@ object CthulhuWarsSolo {
 
                     if (game.glaciated(r) && tiShadowSideBySide)
                         fixed +:= DrawItem(r, null, GlacierToken, Alive, $, shadowDrawPx, adjGatePy)
+
+                    // Shaggai: the Worm sits above the Gate; the Eradication marker covers its place
+                    if (game.shaggaiEradicated.has(r))
+                        fixed +:= DrawItem(r, null, EradicationToken, Alive, $, adjGatePx, adjGatePy)
+
+                    if (game.shaggaiWorms.values.exists(_ == r))
+                        fixed +:= DrawItem(r, null, WormToken, Alive, $, adjGatePx, adjGatePy - (44 * board.unitScale).toInt)
 
                     keeper match {
                         case Some(u) =>
@@ -2951,7 +2979,7 @@ object CthulhuWarsSolo {
                     }
                 }
 
-                draws.sortBy(d => d.y + (d.unit == Gate || d.unit == ChaosGate || d.unit == LordsShadowGate || d.unit == PrismaticWell).?(-2000).|(0) + (d.unit == GlacierToken).?(-1500).|(0) + (d.unit == DesecrationToken || d.unit == WebToken).?(-1000).|(0))./(_.rect).%(r => r != null).foreach { d =>
+                draws.sortBy(d => d.y + (d.unit == Gate || d.unit == ChaosGate || d.unit == LordsShadowGate || d.unit == PrismaticWell).?(-2000).|(0) + (d.unit == GlacierToken).?(-1500).|(0) + (d.unit == WormToken || d.unit == EradicationToken).?(-1900).|(0) + (d.unit == DesecrationToken || d.unit == WebToken).?(-1000).|(0))./(_.rect).%(r => r != null).foreach { d =>
                     g.globalAlpha = d.alpha
                     val needsOutline = d.key == "custodian-icon" || d.key == "librarian-icon"
                     if (needsOutline) {
@@ -3025,7 +3053,7 @@ object CthulhuWarsSolo {
                 }
 
 
-                draws.sortBy(d => d.y + (d.unit == Gate || d.unit == ChaosGate || d.unit == LordsShadowGate || d.unit == PrismaticWell).?(-2000).|(0) + (d.unit == GlacierToken).?(-1500).|(0) + (d.unit == DesecrationToken || d.unit == WebToken).?(-1000).|(0)).foreach { d =>
+                draws.sortBy(d => d.y + (d.unit == Gate || d.unit == ChaosGate || d.unit == LordsShadowGate || d.unit == PrismaticWell).?(-2000).|(0) + (d.unit == GlacierToken).?(-1500).|(0) + (d.unit == WormToken || d.unit == EradicationToken).?(-1900).|(0) + (d.unit == DesecrationToken || d.unit == WebToken).?(-1000).|(0)).foreach { d =>
                     if (d.icon.any)
                         g.drawImage(getAsset(d.icon.get.key), d.icon.get.x, d.icon.get.y)
                 }
@@ -3088,7 +3116,7 @@ object CthulhuWarsSolo {
                     }
                 }
 
-                // Map rules icons (Yuggoth, Primeval), stacked vertically like Library icons in portrait
+                // Map rules icons (Yuggoth, Primeval, Shaggai), stacked vertically like Library icons in portrait
                 if (MapRuleIcons.keys(board).any) {
                     if (horizontal) {
                         // Horizontal: grid in a top corner (MapRuleIcons.position)
@@ -3158,6 +3186,22 @@ object CthulhuWarsSolo {
                         }
                         g.globalAlpha = 1.0
                         g.restore()
+                    }
+                }
+
+                // Shaggai: the number on each Worm
+                if (board.isShaggaiMap) {
+                    g.font = "bold " + (24 * board.unitScale).toInt + "px sans-serif"
+                    g.textAlign = "center"
+                    g.textBaseline = "middle"
+                    g.lineWidth = 4.0
+                    g.strokeStyle = "black"
+                    g.fillStyle = "white"
+                    game.shaggaiWorms.foreach { case (n, r) =>
+                        val (gx, gy) = gateXY(r)
+                        val ny = gy - (44 * board.unitScale).toInt
+                        g.strokeText(n.toString, gx, ny)
+                        g.fillText(n.toString, gx, ny)
                     }
                 }
 

@@ -10,7 +10,7 @@ import hrf.colmat._
 // `first` / `second`: Factions with one printed Start Area, by the half it is on. "35" is a
 // 3-player first half with a 5-player second half, "53" the reverse. First is West on Earth and
 // Primeval, the left board on Yuggoth, the lower floor in the Library.
-// Windwalker is in neither: one choice on each half, or the two poles on Earth.
+// Windwalker is in neither: one choice on each half, or the two poles on Earth and Shaggai.
 case class MapFamily(name : String, flat : Boolean, first : $[Faction], second : $[Faction], configs : $[(MapOption, String)]) {
     def options : $[MapOption] = configs.map(_._1)
 }
@@ -22,8 +22,9 @@ object MapChoice {
     val Library  = MapFamily("Library at Celaeno", true, $(GC, CC, SL), $(BG, YS), $(MapLibrary33 -> "library3", MapLibrary35 -> "library35", MapLibrary53 -> "library53", MapLibrary55 -> "library5"))
     val Yuggoth  = MapFamily("Yuggoth", false, $(BG, YS), $(GC, CC, SL), $(MapYuggoth3 -> "yuggoth3", MapYuggoth35 -> "yuggoth35", MapYuggoth53 -> "yuggoth53", MapYuggoth5 -> "yuggoth5"))
     val Primeval = MapFamily("Primeval", false, $(GC, BG), $(CC, YS, SL), $(MapPrim33 -> "prim33", MapPrim35 -> "prim35", MapPrim53 -> "prim53", MapPrim55 -> "prim55"))
+    val Shaggai  = MapFamily("Shaggai", false, $(CC, YS, SL), $(GC, BG), $(MapShaggai33 -> "shaggai33", MapShaggai35 -> "shaggai35", MapShaggai53 -> "shaggai53", MapShaggai55 -> "shaggai55"))
 
-    val families : $[MapFamily] = $(Earth, Library, Yuggoth, Primeval)
+    val families : $[MapFamily] = $(Earth, Library, Yuggoth, Primeval, Shaggai)
 
     def family(o : MapOption) : MapFamily = families.find(_.options.has(o)).|(Earth)
     def config(o : MapOption) : Int = math.max(0, family(o).options.indexOf(o))

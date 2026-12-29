@@ -504,6 +504,42 @@ object FBExpansion extends Expansion {
         // Nothing special on eliminate for FB
     }
 
+    private def awakenGhatanothoa(self : Faction, r : Region, cost : Int, spent : Int)(implicit game : Game) : Continue = {
+        if (self.pool(Ghatanothoa).none)
+            EndAction(self)
+        else {
+            // IP intentionally does NOT discount this — see class docstring above.
+            self.power -= spent
+            self.payTax(r)  // Ice Age tax: awaken ending in an iced Area costs extra (matches generic AwakenAction)
+            self.place(Ghatanothoa, r)
+            game.fbGhatnothoaAwakenings += 1
+            self.log("awakened", Ghatanothoa.styled(FB), "in", r, "for", cost.power)
+
+            // Flip all facedown spellbooks faceup (faction + IGOO spellbooks).
+            // Round 8 Bug 40: also flip IGOO spellbooks back up when Ghatanothoa is
+            // re-awakened. This re-enables their powers but does NOT re-earn them —
+            // only spellbooks already in FB.upgrades are affected.
+            faceDownSpellbooks.foreach { sb =>
+                flipSpellbookUp(sb)
+            }
+            faceDownIGOOSpellbooks.foreach { sb =>
+                flipSpellbookUp(sb)
+            }
+
+            // v4 (2026-05-12): also flip any FB-held face-down library tomes back up.
+            $(TomeBarrier, TomeGuardian, TomeLarvae, TomeYr).foreach { t =>
+                if (game.tomeHolders.get(t).flatten.has(FB) && !game.tomeFaceUp.getOrElse(t, true)) {
+                    game.tomeFaceUp = game.tomeFaceUp + (t -> true)
+                    self.log("Awaken Ghatanothoa: flipped", t.elem, "face-up")
+                }
+            }
+
+            game.triggers()
+            // Check spellbook requirements (awakening is a requirement)
+            CheckSpellbooksAction(EndAction(self))
+        }
+    }
+
     override def triggers()(implicit game : Game) {
         if (game.factions.has(FB)) {
             // SBR v2: a state requirement, checked at the end of every action. Not while an
@@ -887,7 +923,7 @@ object FBExpansion extends Expansion {
             // IP intentionally does NOT discount this (see FBAwakenGhatanothoaAction docstring),
             // so subtract ipBoost to gate on REAL power, not boosted power.
             val awakenCost = max(1, 11 - game.ritualCost)
-            if (f.pool(Ghatanothoa).any && f.power - ipBoost >= awakenCost)
+            if (f.pool(Ghatanothoa).any && f.power - ipBoost >= awakenCost && game.starting.get(f).exists(game.shaggaiEradicated.has).not)
                 + FBAwakenGhatanothoaAction(f, awakenCost)
 
             game.independents(f)
@@ -940,40 +976,12 @@ object FBExpansion extends Expansion {
 
         // ── AWAKEN GHATANOTHOA ──
         case FBAwakenGhatanothoaAction(self, cost) =>
-            if (self.pool(Ghatanothoa).none)
-                EndAction(self)
-            else {
-            // IP intentionally does NOT discount this — see class docstring above.
-            self.power -= cost
-            val startArea = game.starting(FB)
-            self.payTax(startArea)  // Ice Age tax: awaken ending in an iced Area costs extra (matches generic AwakenAction)
-            self.place(Ghatanothoa, startArea)
-            game.fbGhatnothoaAwakenings += 1
-            self.log("awakened", Ghatanothoa.styled(FB), "in", startArea, "for", cost.power)
+            awakenGhatanothoa(self, game.starting(FB), cost, cost)
 
-            // Flip all facedown spellbooks faceup (faction + IGOO spellbooks).
-            // Round 8 Bug 40: also flip IGOO spellbooks back up when Ghatanothoa is
-            // re-awakened. This re-enables their powers but does NOT re-earn them —
-            // only spellbooks already in FB.upgrades are affected.
-            faceDownSpellbooks.foreach { sb =>
-                flipSpellbookUp(sb)
-            }
-            faceDownIGOOSpellbooks.foreach { sb =>
-                flipSpellbookUp(sb)
-            }
-
-            // v4 (2026-05-12): also flip any FB-held face-down library tomes back up.
-            $(TomeBarrier, TomeGuardian, TomeLarvae, TomeYr).foreach { t =>
-                if (game.tomeHolders.get(t).flatten.has(FB) && !game.tomeFaceUp.getOrElse(t, true)) {
-                    game.tomeFaceUp = game.tomeFaceUp + (t -> true)
-                    self.log("Awaken Ghatanothoa: flipped", t.elem, "face-up")
-                }
-            }
-
-            game.triggers()
-            // Check spellbook requirements (awakening is a requirement)
-            CheckSpellbooksAction(EndAction(self))
-            }
+        // Shaggai: ignoring the Start Area restriction for 2 more Power
+        case ShaggaiGhatanothoaAction(self, r, cost) =>
+            self.log("paid", 2.power, "to ignore Area restrictions")
+            awakenGhatanothoa(self, r, cost, cost + 2)
 
         // ── WRITHE ──
         // Writhe can be used by any faction that has it (FB natively, or via SL Ancient

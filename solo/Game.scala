@@ -1168,6 +1168,10 @@ class Player(private val f : Faction)(implicit game : Game) {
                 return
             }
             val u = poolUnits.first
+            if (game.shaggaiEradicated.has(r)) {
+                f.log("[SHAGGAI-ERROR] blocked placing", uc.styled(f), "in the Eradicated Area", r)
+                return
+            }
             u.region = r
             // Universal CG trigger — single chokepoint for all placements. Any
             // non-FB placement of a non-Building unit into a region with an FB
@@ -1789,7 +1793,21 @@ case class PlayerNameEditAction(self : Faction) extends BaseFactionAction("Playe
 case class SetPlayerNameAction(self : Faction, name : String) extends BaseFactionAction("Player Name", "Save") with OutOfTurn
 
 
-class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], val logging : Boolean, val providedOptions : $[GameOption]) extends Expansion {
+class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], val logging : Boolean, val providedOptions : $[GameOption]) extends Expansion {
+    // The printed board, with every Area.
+    val baseBoard : Board = rawBoard match {
+        case s : ShaggaiBoard => s.base
+        case b => b
+    }
+    // Shaggai: Eradicated Areas, permanent. Declared here because `board` reads it.
+    var shaggaiEradicated : $[Region] = $
+    // On Shaggai, a view of the board without the Eradicated Areas.
+    val board : Board = if (baseBoard.isShaggaiMap) new ShaggaiBoard(baseBoard, this) else baseBoard
+    // Shaggai: Worm number -> Area, and whether the current Move skipped an Eradicated Area.
+    var shaggaiWorms : Map[Int, Region] = baseBoard.wormStartArea./(r => Map(1 -> r)).|(Map[Int, Region]())
+    var shaggaiSkipped : Boolean = false
+    var shaggaiScreamers : $[UnitRef] = $
+
     private implicit val game : Game = this
 
     // ── Catnapping / Lunacy: BB gains enemy Power spent to move a unit OFF the Moon ──
@@ -1813,6 +1831,8 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     val options = providedOptions ++ $(PlayerCount(setup.num))
 
     var expansions : $[Expansion] =
+        // Shaggai first: it watches Move actions before any other handler.
+        board.isShaggaiMap.$(ShaggaiExpansion) ++
         setup./~ {
             case GC => $(GCExpansion)
             case CC => $(CCExpansion)
@@ -4297,6 +4317,9 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
     }
 
     def neutralSpellbooks(f : Faction)(implicit w : AskWrapper) {
+        if (board.isShaggaiMap)
+            ShaggaiExpansion.menu(f)(w, this)
+
         // Undimensioned must count the off-map Moon as a distinct region, else a
         // BB unit split between one Map area and the Moon sees distinct-count = 1
         // and the action is never offered though a valid Moon<->Map rearrange exists.
@@ -5828,6 +5851,7 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
                     if (watcherDecayAtEnd) WatcherDecayCheckAction(WatcherDoomPhaseCheckAction(afterDecayAndWake))
                     else if (board.isYuggothMap) WatcherDoomPhaseCheckAction(afterDecayAndWake)
                     else if (glaciersOn) PrimevalDoomAction(afterDecayAndWake)
+                    else if (board.isShaggaiMap) ShaggaiDoomAction(afterDecayAndWake)
                     else afterDecayAndWake
 
                 // Bokrug: Ghosts of Ib + Doom that Came to Sarnath fire after moonbeast return (only if Bokrug is in game)
@@ -6837,6 +6861,10 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
             else if (self == BB)
                 destinations = destinations :+ BB.moon
 
+            // Shaggai: skip over Eradicated Areas (before the abilities that pin a unit)
+            val shaggaiSkips = ShaggaiExpansion.skipOnly(self, u.uclass, from)(this)
+            destinations = (destinations ++ shaggaiSkips).distinct
+
             // TB: Mantle adjacency — all factions may enter/leave via the
             // nominated adjacent areas (tbMantleAreas). TB also gets tentacle
             // areas via Subterrane.
@@ -6935,7 +6963,8 @@ class Game(val board : Board, val ritualTrack : $[Int], val setup : $[Faction], 
                     MoveAction(self, u, from, to, adjustedCost).as(
                         ConnectionGlyph(from, to) + to.toString, self.iced(to),
                         (isOffMapMove || viaCline || to == BB.moon || to.is[MantleHold]).?("").|( s"""<img class=direction src="${Overlays.imageSource("move-deg-" + direction(from, to))}" />""" ),
-                        (self == TB).??(TBExpansion.tbSubterraneTag(from, to, u.uclass))
+                        (self == TB).??(TBExpansion.tbSubterraneTag(from, to, u.uclass)) +
+                        shaggaiSkips.has(to).??(" (one moving Unit is Eliminated)")
                     )("Move", u, (cost == 0).??("for free"), "from", from, "to")
                 })
                 .cancelIf(cost > 0)
