@@ -66,14 +66,14 @@ case class ShaggaiPowerRequirementAction(self : Faction, n : Int) extends BaseFa
 case class ShaggaiPowerGOOAction(self : Faction, sb : Spellbook) extends BaseFactionAction("Cosmic Power (" + 6.power + "): or take a Great Old One Spellbook", "" + sb)
 
 // Awaken / Summon without Area restrictions (+2 Power)
-case class ShaggaiSummonMainAction(self : Faction, uc : UnitClass, l : $[Region]) extends OptionFactionAction("Summon " + uc.styled(self) + " in any Area (+" + 2.power + ")") with MainQuestion with Soft
+case class ShaggaiSummonMainAction(self : Faction, uc : UnitClass, l : $[Region]) extends OptionFactionAction(implicit g => "Summon " + uc.styled(self) + " in any Area (" + (l./(r => self.summonCost(uc, r)).min + 2).power + ")") with MainQuestion with Soft
 case class ShaggaiSummonAction(self : Faction, uc : UnitClass, r : Region) extends BaseFactionAction(implicit g => "Summon " + uc.styled(self) + g.forNPowerWithTax(r, self, self.summonCost(uc, r) + 2) + " in", implicit g => r + self.iced(r))
-case class ShaggaiAwakenMainAction(self : Faction, uc : UnitClass, l : $[Region]) extends OptionFactionAction("Awaken " + uc.styled(self) + " in any Area (+" + 2.power + ")") with MainQuestion with Soft
+case class ShaggaiAwakenMainAction(self : Faction, uc : UnitClass, l : $[Region]) extends OptionFactionAction(implicit g => "Awaken " + uc.styled(self) + " in any Area (" + ShaggaiExpansion.awakenTotal(self, uc) + ")") with MainQuestion with Soft
 case class ShaggaiAwakenAction(self : Faction, uc : UnitClass, r : Region, cost : Int) extends BaseFactionAction(g => "Awaken " + uc.styled(self) + g.forNPowerWithTax(r, self, cost + 2) + " in", implicit g => r + self.iced(r))
 case class ShaggaiShubAreaAction(self : Faction, r : Region) extends BaseFactionAction(implicit g => "Awaken " + ShubNiggurath.styled(self) + g.forNPowerWithTax(r, self, 10) + " in", implicit g => r + self.iced(r)) with Soft
 case class ShaggaiShubAction(self : Faction, r : Region, a : UnitRef, b : UnitRef) extends BaseFactionAction("Eliminate two " + Cultist.plural.styled(self) + " to awaken " + ShubNiggurath.styled(self), implicit g => "From " + g.unit(a).region + " and " + g.unit(b).region)
 case class ShaggaiGlaakiAction(self : Faction, r : Region, power : Int) extends BaseFactionAction("Awaken " + Glaaki.styled(self) + " (+" + 2.power + ")", implicit g => r + " for " + power.power + " and " + (7 - power).toString.styled("kill") + " Death's Head")
-case class ShaggaiGhatanothoaMainAction(self : Faction, cost : Int) extends OptionFactionAction("Awaken " + Ghatanothoa.styled(self) + " in any Area (+" + 2.power + ")") with MainQuestion with Soft
+case class ShaggaiGhatanothoaMainAction(self : Faction, cost : Int) extends OptionFactionAction("Awaken " + Ghatanothoa.styled(self) + " in any Area (" + (cost + 2).power + ")") with MainQuestion with Soft
 case class ShaggaiGhatanothoaAction(self : Faction, r : Region, cost : Int) extends BaseFactionAction(g => "Awaken " + Ghatanothoa.styled(self) + g.forNPowerWithTax(r, self, cost + 2) + " in", implicit g => r + self.iced(r))
 case class ShaggaiCathedralMainAction(self : Faction, l : $[Region]) extends OptionFactionAction("Build " + "Cathedral".styled(AN) + " in any Area (+" + 2.power + ")") with MainQuestion with Soft
 case class ShaggaiCathedralAction(self : Faction, r : Region) extends BaseFactionAction(implicit g => "Build cathedral" + g.forNPowerWithTax(r, self, AN.cathedralCost(r) + 2) + " in", implicit g => r + self.iced(r))
@@ -88,6 +88,23 @@ object ShaggaiExpansion extends Expansion {
     //   2 = they reach across, and one of the moved Units is Eliminated (acting player picks)
     // Changing it alters what recorded Shaggai games offer: check active games first.
     var forcedGroupMoves : Int = 0
+
+    // ── OWNER RULING (George, 2026-12-29) ──────────────────────────────────
+    // "Area-based restrictions" are those naming a particular place: a Start Area, a Glyph,
+    // Ocean, Land, the Mantle. Needing your own Gate or Unit in the Area is not one, so
+    // Monsters and the other Great Old Ones get no +2 Power entry.
+    //   true = the wider reading: every Awaken and Summon gets one.
+    var bypassEverything : Boolean = false
+
+    // lazy: naming Unit classes while this object is still loading can catch them half built
+    lazy val placeBound : $[UnitClass] = $(Cthulhu, RhanTegoth, Ithaqua, Glaaki, YgolonacDC, ShuddeMellHead) // Ghatanothoa: own entry
+
+    // Shown on the main menu: the whole price, before any tax of the Area.
+    def awakenTotal(f : Faction, uc : UnitClass)(implicit game : Game) : String =
+        if (uc == Glaaki)
+            (game.deathsHead > 0).??((max(0, 7 - game.deathsHead) + 2).toString.styled("power") + " to ") + 9.power
+        else
+            (freeAwakenCost(f, uc).|(0) + 2).power
 
     // Areas a forced group move treats as adjacent to `from`.
     def forcedConnected(from : Region)(implicit game : Game) : $[Region] =
@@ -364,6 +381,7 @@ object ShaggaiExpansion extends Expansion {
 
         val servitorBlocking = f.loyaltyCards.has(ServitorCard) && f.pool(ServitorUnit).any
 
+        if (bypassEverything)
         f.pool.monsterly./(_.uclass).distinct.%(_.canBeSummoned(f)).%(uc => f.all(uc).num < f.units./(_.uclass).count(uc)).foreach { uc =>
             if (!servitorBlocking || uc == ServitorUnit || uc.utype == Terror)
                 all.%(r => f.canAccessGate(r).not).%(r => f.affords(f.summonCost(uc, r) + 2)(r)).some.foreach { l =>
@@ -371,7 +389,7 @@ object ShaggaiExpansion extends Expansion {
                 }
         }
 
-        f.pool.%(u => u.uclass.utype == GOO || u.uclass.utype == ElderGod)./(_.uclass).distinct.foreach { uc =>
+        f.pool.%(u => u.uclass.utype == GOO || u.uclass.utype == ElderGod)./(_.uclass).distinct.%(uc => bypassEverything || placeBound.has(uc)).foreach { uc =>
             if (uc == Glaaki) {
                 val l = all.%(r => (f.gates.has(r) && r.glyph == Ocean).not).%(r => f.affords(max(0, 7 - game.deathsHead) + 2)(r))
                 if (l.any)

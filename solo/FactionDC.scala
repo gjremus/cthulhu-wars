@@ -394,13 +394,13 @@ case class DCPilgrimageDestAction(self : Faction, prophet : UnitRef, dest : Regi
 case class DCPilgrimageUnitContinueAction(self : Faction, prophet : UnitRef, dest : Region, remaining : $[UnitRef])
     extends ForcedAction with PowerNeutral
 case class DCPilgrimageUnitMoveAction(self : Faction, prophet : UnitRef, dest : Region, unit : UnitRef, remaining : $[UnitRef])
-    extends BaseFactionAction(Pilgrimage.styled(DC) + ": move", implicit g => g.unit(unit).uclass.styled(DC) + (if (g.unit(unit).onGate) " (on gate)" else "") + " to " + dest.toString)
+    extends BaseFactionAction(Pilgrimage.styled(DC) + " to " + dest, implicit g => g.unit(unit).uclass.styled(DC) + (if (g.unit(unit).onGate) " (on the gate)" else "") + " from " + g.unit(unit).region.toString)
     with PowerNeutral
 case class DCPilgrimageUnitStayAction(self : Faction, prophet : UnitRef, dest : Region, unit : UnitRef, remaining : $[UnitRef])
     extends BaseFactionAction(Pilgrimage.styled(DC) + ": leave", implicit g => g.unit(unit).uclass.styled(DC) + " in " + g.unit(unit).region.toString)
     with PowerNeutral
 case class DCPilgrimageDoneAction(self : Faction, prophet : UnitRef, dest : Region)
-    extends BaseFactionAction(Pilgrimage.styled(DC), "Done".styled("power")) with PowerNeutral
+    extends BaseFactionAction(None, "Done") with PowerNeutral
 
 // ── Dark Bargain (Action: Cost 0 — §1.10) ──────────────────────────────────
 // HB Fix 93 (2026-06-07): rewrote Dark Bargain per user spec.
@@ -1292,7 +1292,7 @@ object DCExpansion extends Expansion {
             recordTenebrosum(action, 1, "Pilgrimage")
             val p = game.unit(prophet)
             val src = p.region
-            val others = self.at(src).%(u => u.ref != prophet)./(_.ref)
+            val others = self.at(src).%(u => u.ref != prophet).sortA./(_.ref)
             // Prophet does NOT move (per rules §1.10: "any of your OTHER Units").
             self.log(Pilgrimage.styled(DC) + ": units from", src, "move to", dest)
             // Reset aggregated Proselytize tracking for this Pilgrimage batch.
@@ -1311,9 +1311,11 @@ object DCExpansion extends Expansion {
                     EndAction(self)
             } else {
                 implicit val asking = Asking(self)
-                val u = remaining.first
-                + DCPilgrimageUnitMoveAction(self, prophet, dest, u, remaining.dropStarting)
-                + DCPilgrimageUnitStayAction(self, prophet, dest, u, remaining.dropStarting)
+                // All Units at once, like Arctic Wind; whoever is not picked stays.
+                // DCPilgrimageUnitStayAction is kept for games recorded before that.
+                remaining.foreach { u =>
+                    + DCPilgrimageUnitMoveAction(self, prophet, dest, u, remaining.but(u))
+                }
                 + DCPilgrimageDoneAction(self, prophet, dest)
                 asking
             }
