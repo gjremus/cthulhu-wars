@@ -116,7 +116,7 @@ class GameEvaluationCS(implicit game : Game) extends GameEvaluation(CS)(game) {
             case MoveAction(_, u, o, d, cost) if u.uclass == CSTulzscha =>
                 power > 1 && d.enemyGate && d.foes.goos.none |=> 5000 -> "tulzscha capture gate"
                 power > 1 && others.%(ofinale).%(f => f.gates.contains(d)).any |=> 500000 -> "others finale gate attack"
-                d.foes.goos.any && self.strength(self.at(d), d.owner) > 5 |=> 300 -> "tulzscha fight goo"
+                d.foes.goos.exists(g => self.strength(self.at(d), g.faction) > 5) |=> 300 -> "tulzscha fight goo"
                 d.ownGate |=> 30 -> "tulzscha at own gate"
 
             // ---- BUILD GATE ----
