@@ -37,8 +37,8 @@ trait Region extends GoodMatch {
 }
 
 case class Area(name : String, glyph : AreaGlyph) extends Region {
-    // No colon in the id ("Ocean Belt: Red" -> OceanBeltRed): Serialize cannot read one back
-    val id = name.split(" ").mkString("").replace(":", "")
+    // Only signs that Serialize can read back ("Ocean Belt: Red" -> OceanBeltRed, "Mt. Ngranek" -> MtNgranek)
+    val id = name.replace("\u00eb", "e").replaceAll("[^A-Za-z0-9'-]", "")
     def elem = glyph @@ {
         case Ocean => name.styled("sea")
         case _ => name.styled("region")
@@ -154,6 +154,17 @@ trait Board {
     // Shaggai Map: Worms of Ghroth and Eradication. wormStartArea = The Worm That Gnaws in the Night.
     val isShaggaiMap : Boolean = false
     def wormStartArea : |[Region] = None
+    // Dreamlands Map: Citadels, the Bhole and Zoogs. west = Underworld, east = Surface.
+    val isDreamlandsMap : Boolean = false
+    // Citadels by board half: die result -> Area ("1-2" and "5-6" are each one Area).
+    def underworldCitadels : Map[Int, Region] = Map()
+    def surfaceCitadels : Map[Int, Region] = Map()
+    def bholeStartArea : |[Region] = None
+    // Flat boards with a separate landscape picture ("-h"): Library and Dreamlands. Layout only, no rules.
+    def isJoinedMap : Boolean = isLibraryMap || isDreamlandsMap
+    // An Area may have a printed engine glyph besides its own (a Sea with a thorn on Dreamlands 33 and 35).
+    def extraGlyphs(r : Region) : $[Glyph] = $
+    def hasGlyph(r : Region, g : Glyph) : Boolean = r.glyph == g || extraGlyphs(r).has(g)
     // Yuggoth Phase 2 (The Watcher): Green Pyramid Areas (incl. The Watcher's Postern)
     // for this board variant, and the die-roll number printed on each that matches the
     // Watcher-Awaken check (Section 1.7/I6 of the Yuggoth Map Creation Guide — a plain
@@ -1388,6 +1399,10 @@ case object MapShaggai33 extends MapOption
 case object MapShaggai35 extends MapOption
 case object MapShaggai53 extends MapOption
 case object MapShaggai55 extends MapOption
+case object MapDreamlands33 extends MapOption
+case object MapDreamlands35 extends MapOption
+case object MapDreamlands53 extends MapOption
+case object MapDreamlands55 extends MapOption
 // Primeval: the map can be played without its Glacier mechanic (default is with).
 case object PrimevalNoGlaciers extends GameOption
 
@@ -1511,6 +1526,10 @@ object GameOptions {
         MapShaggai35,
         MapShaggai53,
         MapShaggai55,
+        MapDreamlands33,
+        MapDreamlands35,
+        MapDreamlands53,
+        MapDreamlands55,
         UseGhast,
         UseGug,
         UseShantak,
