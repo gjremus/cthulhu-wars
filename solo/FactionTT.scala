@@ -457,8 +457,8 @@ object TTExpansion extends Expansion {
 
             // REMOVE GATE (SBR #4): remove controlled gate in start area
             val startArea = game.starting.get(f)
-            // On library maps (Primeval/Shaggai), any controlled gate qualifies; otherwise start area only
-            val removeGateEligible = if (game.board.isLibraryMap) f.gates.any else startArea.exists(r => f.gates.has(r))
+            // Always the Start Area Gate, on every map (George, 2026-12-29)
+            val removeGateEligible = startArea.exists(r => f.gates.has(r))
             if (f.needs(TTRemoveControlledGate) && removeGateEligible)
                 + TTRemoveGateMainAction(f)
 
@@ -559,7 +559,7 @@ object TTExpansion extends Expansion {
 
         // REMOVE GATE (SBR #4)
         case TTRemoveGateMainAction(self) =>
-            val eligible = if (game.board.isLibraryMap) self.gates else game.starting.get(self).toList.%(r => self.gates.has(r))
+            val eligible = game.starting.get(self).toList.%(r => self.gates.has(r))
             Ask(self).each(eligible)(r => TTRemoveGateAction(self, r)).cancel
 
         case TTRemoveGateAction(self, r) =>
