@@ -1325,9 +1325,11 @@ object YuggothExpansion extends Expansion {
                         if (selected.has(u.ref) || canSelectMore)
                             + SurgeryToggleUnitAction(self, u.ref, selected))
                 }
-                asking.ask
-                    .add(SurgeryDoneAction(self, selected))
-                    .add(SurgeryCancelAction(self))
+                // Cancel goes back to the menu; it used to end the Action, unrecorded.
+                if (selected.any)
+                    asking.ask.add(SurgeryDoneAction(self, selected)).cancel
+                else
+                    asking.ask.cancel
             }
 
         case SurgeryToggleUnitAction(self, uRef, selected) =>
