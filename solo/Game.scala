@@ -37,7 +37,8 @@ trait Region extends GoodMatch {
 }
 
 case class Area(name : String, glyph : AreaGlyph) extends Region {
-    val id = name.split(" ").mkString("")
+    // No colon in the id ("Ocean Belt: Red" -> OceanBeltRed): Serialize cannot read one back
+    val id = name.split(" ").mkString("").replace(":", "")
     def elem = glyph @@ {
         case Ocean => name.styled("sea")
         case _ => name.styled("region")
@@ -150,6 +151,9 @@ trait Board {
     // Primeval Map: Glaciers. glacierAreas = the Areas printed with a Glacier glyph.
     val isPrimevalMap : Boolean = false
     def glacierAreas : $[Region] = $
+    // Shaggai Map: Worms of Ghroth and Eradication. wormStartArea = The Worm That Gnaws in the Night.
+    val isShaggaiMap : Boolean = false
+    def wormStartArea : |[Region] = None
     // Yuggoth Phase 2 (The Watcher): Green Pyramid Areas (incl. The Watcher's Postern)
     // for this board variant, and the die-roll number printed on each that matches the
     // Watcher-Awaken check (Section 1.7/I6 of the Yuggoth Map Creation Guide — a plain
@@ -1376,6 +1380,10 @@ case object MapPrim33 extends MapOption
 case object MapPrim35 extends MapOption
 case object MapPrim53 extends MapOption
 case object MapPrim55 extends MapOption
+case object MapShaggai33 extends MapOption
+case object MapShaggai35 extends MapOption
+case object MapShaggai53 extends MapOption
+case object MapShaggai55 extends MapOption
 // Primeval: the map can be played without its Glacier mechanic (default is with).
 case object PrimevalNoGlaciers extends GameOption
 
@@ -1495,6 +1503,10 @@ object GameOptions {
         MapPrim35,
         MapPrim53,
         MapPrim55,
+        MapShaggai33,
+        MapShaggai35,
+        MapShaggai53,
+        MapShaggai55,
         UseGhast,
         UseGug,
         UseShantak,
