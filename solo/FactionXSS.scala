@@ -662,18 +662,14 @@ object XSSExpansion extends Expansion {
         case KatabaticWindsDoneAction(self, orig, picked) =>
             val seas = game.board.regions.%(_.glyph == Ocean)
             // Shaggai: every Ocean Area may be Eradicated
-            if (seas.none)
-                Force(KatabaticWindsSkipAction(self, orig))
-            else
-            if (seas.num == 1)
-                Force(KatabaticWindsDestAction(self, orig, picked, seas.head))
-            else {
-                implicit val asking = Asking(self)
-                seas.foreach { r =>
-                    + KatabaticWindsDestAction(self, orig, picked, r)
-                }
-                asking
+            // "Done" is not recorded, so always ask, even for a single Sea Area
+            implicit val asking = Asking(self)
+            seas.foreach { r =>
+                + KatabaticWindsDestAction(self, orig, picked, r)
             }
+            if (seas.none)
+                + KatabaticWindsSkipAction(self, orig)
+            asking
 
         case KatabaticWindsDestAction(self, orig, picked, dest) =>
             val sources = picked./(ur => game.unit(ur).region).distinct

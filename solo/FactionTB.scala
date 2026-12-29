@@ -351,7 +351,7 @@ case class TBOverlayMantleTransferAction(self : Faction, source : Region, chosen
 // Anytime during TB's turn (unlimited, 0-cost, like GC Devolve). Also fires at
 // end-of-Action-Phase as a fallback prompt. `then` carries the continuation.
 case class TBRemoveGatePlaceChthonianMainAction(self : Faction)
-    extends OptionFactionAction(RemoveGatePlaceChthonianReq.text.styled(TB) + " (free)") with MainQuestion with Soft
+    extends OptionFactionAction(RemoveGatePlaceChthonianReq.text.styled(TB) + " (free)") with MainQuestion // recorded: it gains 2 Power
 case class TBRemoveGatePlaceChthonianPromptAction(self : Faction, then : ForcedAction)
     extends ForcedAction {
     override def question(implicit game : Game) = RemoveGatePlaceChthonianReq.text.styled(TB) + "?"
@@ -1218,15 +1218,12 @@ object TBExpansion extends Expansion {
 
         case TBOverlayMantlePickTransferAction(self, r1, r2, chosen) =>
             val gatedAreas = $(r1, r2).%(self.gates.has(_))
-            if (gatedAreas.num == 1)
-                Force(TBOverlayMantleTransferAction(self, gatedAreas.head, chosen))
-            else {
-                implicit val asking = Asking(self)
-                gatedAreas.foreach { r =>
-                    + TBOverlayMantleTransferAction(self, r, chosen)
-                }
-                asking
+            // "Done" is not recorded, so always ask, even for a single Gate
+            implicit val asking = Asking(self)
+            gatedAreas.foreach { r =>
+                + TBOverlayMantleTransferAction(self, r, chosen)
             }
+            asking
 
         case TBOverlayMantleTransferAction(self, source, chosen) =>
             game.tbMantleInPlay = true
@@ -1290,12 +1287,13 @@ object TBExpansion extends Expansion {
         case TBRemoveGatePlaceChthonianPickGateAction(self, then) =>
             val gates = self.gates
             if (gates.num == 1)
-                Force(TBRemoveGatePlaceChthonianGateAction(self, gates.head, then))
+                Force(TBRemoveGatePlaceChthonianPickAreaAction(self, gates.head, then))
             else
                 Ask(self).each(gates)(r => TBRemoveGatePlaceChthonianGateAction(self, r, then))
 
         case TBRemoveGatePlaceChthonianGateAction(self, r, then) =>
-            Force(TBRemoveGatePlaceChthonianPickAreaAction(self, r, then))
+            // This click is not recorded, so always ask for the Area, even if there is only one
+            Ask(self).each(self.allInPlay./(_.region).distinct)(dest => TBRemoveGatePlaceChthonianAreaAction(self, r, dest, then))
 
         case TBRemoveGatePlaceChthonianPickAreaAction(self, removedGate, then) =>
             val occupiedAreas = self.allInPlay./(_.region).distinct

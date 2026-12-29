@@ -1044,6 +1044,15 @@ class GameEvaluationTB(implicit game : Game) extends GameEvaluation(TB)(game) {
                 // added at every offer site in FactionTB.scala / Game.scala). The
                 // -1000 case below is now unreachable in that window but is kept as
                 // defense in depth in case any offer site is ever missed.
+                case TBRemoveGatePlaceChthonianMainAction(f) =>
+                    !game.tbShuddeMellEverAwakened                                                                      |=> -1000 -> "remove gate place chthonian deprioritized until Shudde M'ell awakened, creator priority"
+                    // 2026-11-07 creator priority: once Shudde M'ell is awakened, as
+                    // soon as TB hits exactly 0 Power, banking 2 Power via this ability
+                    // becomes the single highest priority in the file (it only ever
+                    // grants Power, never an extra turn, per the 2026-11-07 fix above).
+                    game.tbShuddeMellEverAwakened && self.power == 0                                                    |=> 6000 -> "remove gate place chthonian (0 power, banking toward subterrane/tentacles, creator priority 2026-11-07)"
+                    game.tbShuddeMellEverAwakened && self.gates.num > 2                                                 |=> 400  -> "remove gate place chthonian"
+                    game.tbShuddeMellEverAwakened && self.gates.exists(r => self.at(r, Cadavolyte).any && r.foes.any)   |=> 900  -> "remove gate place chthonian: cadavolyte-held gate under threat"
                 case TBRemoveGatePlaceChthonianPromptAction(f, _) =>
                     !game.tbShuddeMellEverAwakened                                                                      |=> -1000 -> "remove gate place chthonian deprioritized until Shudde M'ell awakened, creator priority"
                     // 2026-11-07 creator priority: once Shudde M'ell is awakened, as

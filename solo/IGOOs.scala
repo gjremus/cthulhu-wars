@@ -392,7 +392,7 @@ case class InnsmouthLookChooseAction(self : Faction, u : UnitRef, then : Action)
     override def question(implicit game : Game) = self.full + " — " + "The Innsmouth Look".styled("nt") + " — choose Acolyte to remove permanently"
 }
 
-case class TheZygoteMainAction(self : Faction) extends OptionFactionAction(implicit g => "The Zygote".styled("nt") + " — place Acolytes from Pool one by one " + "(" + "1 Power".styled("power") + ")") with MainQuestion with Soft
+case class TheZygoteMainAction(self : Faction) extends OptionFactionAction(implicit g => "The Zygote".styled("nt") + " — place Acolytes from Pool one by one " + "(" + "1 Power".styled("power") + ")") with MainQuestion // recorded: it pays 1 Power
 case class TheZygoteTargetAction(self : Faction, r : Region, remaining : Int) extends BaseFactionAction(implicit g => "The Zygote".styled("nt") + " — place " + Acolyte.styled(self) + " in", r) {
     override def question(implicit game : Game) = self.full + " — " + "The Zygote".styled("nt") + " — choose Area for " + Acolyte.styled(self) + " (" + remaining + " remaining)"
 }

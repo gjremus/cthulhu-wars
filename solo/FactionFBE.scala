@@ -364,7 +364,12 @@ case class DimorphicGestationRepeatAction(self : Faction, uc : UnitClass, r : Re
     with PowerNeutral
 // Forced continuation after the manual die picker returns the discarded dice
 // (picker itself is Soft/unrecorded — see ManualDiePickAction).
+// Recorded, so that a replay discards the same dice. The two steps before it are not.
 case class DimorphicGestationDiceSelectedAction(self : Faction, uc : UnitClass, r : Region, discarded : $[Int])
+    extends ForcedAction with PowerNeutral
+case class DimorphicGestationPickAction(self : Faction, uc : UnitClass, r : Region, cost : Int)
+    extends ForcedAction with PowerNeutral with Soft
+case class DimorphicGestationConfirmAction(self : Faction, uc : UnitClass, r : Region, discarded : $[Int])
     extends ForcedAction with PowerNeutral with Soft
 
 // ── OVERLORD OF DEATH — [LEGACY REPLAY ONLY] Infernal-Pact-style cost discount
@@ -1457,19 +1462,31 @@ object FBEExpansion extends Expansion {
                 // replay auto-discard the lowest `cost` dice deterministically
                 // instead of re-running the interactive picker (same idiom as
                 // FungalThrallDiceDoneAction / AnimatedRushMainAction above).
-                if (game.nextReplayActionHint.any) {
+                // Games recorded since 2026-12-29 hold the dice chosen (DimorphicGestationDiceSelectedAction).
+                if (game.nextReplayActionHint.exists(_.startsWith("DimorphicGestationDiceSelectedAction").not)) {
                     val discard = game.fbeCardDice.sortBy(x => x).take(cost)
                     game.fbeCardDice = game.fbeCardDice.sortBy(x => x).drop(cost)
                     repeat(discard)
                 }
                 else
-                    Force(ManualDiePickAction(self, DimorphicGestationContext, cost, $, selectedDice => {
-                        game.fbeCardDice = game.fbeCardDice.diff(selectedDice)
-                        DimorphicGestationDiceSelectedAction(self, uc, r, selectedDice)
-                    }))
+                    Force(DimorphicGestationPickAction(self, uc, r, cost))
             }
 
+        case DimorphicGestationPickAction(self, uc, r, cost) =>
+            Force(ManualDiePickAction(self, DimorphicGestationContext, cost, $, selectedDice => DimorphicGestationConfirmAction(self, uc, r, selectedDice)))
+
+        case DimorphicGestationConfirmAction(self, uc, r, discarded) =>
+            val q = Succor.styled(FBE) + ": repeat " + uc.styled(self) + " in " + r
+            Ask(self)
+                .add(DimorphicGestationDiceSelectedAction(self, uc, r, discarded).as("Discard " + discarded.mkString(", "))(q))
+                .add(DimorphicGestationPickAction(self, uc, r, discarded.num).as("Choose other dice")(q))
+
+        // Already repeated (an old replay discarded the dice by itself): nothing more to do
+        case DimorphicGestationDiceSelectedAction(self, uc, r, discarded) if game.fbeLastRecruitOrSummon.none =>
+            Force(MainAction(self))
+
         case DimorphicGestationDiceSelectedAction(self, uc, r, discarded) =>
+            game.fbeCardDice = game.fbeCardDice.diff(discarded)
             self.place(uc, r)
             self.log(Succor.styled(FBE) + ": discarded " + discarded.num + " " + (discarded.num == 1).?("die").|("dice") +
                 ", repeated " + uc.styled(self) + " in " + r + " for free")
