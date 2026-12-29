@@ -7208,7 +7208,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
             val ee = factionlike.but(f)
             val ll = l.sortBy(r => ee.%(_.present(r))./(e => f.strength(f.at(r), e)).maxOr(0)).reverse
 
-            val variants = ll./~(r => ee.%(_.present(r)).%(f.canAttack(r)).%(e => effect.any || affordsAttack(f, r, e)).sortBy(e => -e.strength(e.at(r), f))./(e => r -> e))
+            val variants = ll./~(r => ee.%(_.present(r)).%(f.canAttack(r)).%(e => effect.any || dcTenebrosumGuard || affordsAttack(f, r, e)).sortBy(e => -e.strength(e.at(r), f))./(e => r -> e))
 
             Ask(f)
                 .each(variants)((r, e) =>
