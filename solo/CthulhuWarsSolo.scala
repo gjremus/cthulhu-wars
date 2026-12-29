@@ -414,6 +414,10 @@ object CthulhuWarsSolo {
         val redirect = false
         val localReplay = false
 
+        // Set once this page holds something a reload would lose: a local game, or the
+        // player links of an online game that was just created.
+        var keepPage = false
+
         // ── Auto-reload on new deploy (2026-08-02) ───────────────────────────
         // Every open browser keeps running whatever main.js it first loaded, so a
         // deploy doesn't reach players who already have the game open (desktop +
@@ -446,10 +450,39 @@ object CthulhuWarsSolo {
                         setTimeout(10000) { checkVersion() }
                 }
             }
-            // Arm the deploy-version auto-reload ONLY inside a started ONLINE game — i.e. a page
+            // Every 10 minutes, and on return to a page left for longer than that (phones stop
+            // timers in the background), ask the server for the live version and reload if it
+            // is newer (owner request 2026-12-29). Never while keepPage; a player busy in a
+            // menu gets another minute.
+            {
+                val period = 10 * 60 * 1000.0
+                var lastCheck = System.currentTimeMillis().toDouble
+                var lastTouch = 0.0
+                def now = System.currentTimeMillis().toDouble
+                def check(returned : Boolean) : Unit = {
+                    if (loadedVersion != "" && keepPage.not && (returned || now - lastTouch > 60 * 1000.0)) {
+                        lastCheck = now
+                        val base = dom.window.location.href.splt("?")(0).splt("#")(0)
+                        getF(base + "?_=" + System.currentTimeMillis()) { html =>
+                            val liveVersion = versionFromHtml(html)
+                            if (keepPage.not && liveVersion != "" && liveVersion != loadedVersion) {
+                                dom.console.log("[version-check] loaded=" + loadedVersion + " live=" + liveVersion + " — reloading")
+                                dom.window.location.reload()
+                            }
+                        }
+                    }
+                }
+                def due = now - lastCheck >= period
+                $("pointerdown", "keydown").foreach(e => dom.window.addEventListener(e, (_ : dom.Event) => lastTouch = now, true))
+                dom.window.setInterval(() => if (due) check(false), 60 * 1000.0)
+                dom.document.addEventListener("visibilitychange", (_ : dom.Event) => if (dom.document.visibilityState.toString == "visible" && due) check(true))
+                dom.window.addEventListener("pageshow", (_ : dom.Event) => if (due) check(true))
+            }
+
+            // Arm the 10-second deploy-version auto-reload ONLY inside a started ONLINE game — i.e. a page
             // loaded via a /play/<slug> (or #hash) faction link, which is the only way `hash` is
-            // non-empty. Menus (before a game starts), local games, and quick games all have
-            // hash == "" and must NEVER auto-reload out from under the player.
+            // non-empty. Menus use the 10-minute check above; a running local or quick game
+            // must NEVER auto-reload out from under the player.
             if (loadedVersion != "" && hash != "")
                 setTimeout(10000) { checkVersion() }
         }
@@ -664,6 +697,8 @@ object CthulhuWarsSolo {
         }
 
         def startOnlineGame(setup : Setup, recorded : $[String] = $) {
+            keepPage = true
+
             val roles = setup.seating.%(f => setup.difficulty(f) == Human).map(_.short).mkString(" ")
             val stp = (setup.seating.%(f => setup.difficulty(f) != Off)./(f => f.short + ":" + setup.difficulty(f)).mkString("/") + " " + setup.options./(_.toString).mkString(" "))
             val name = onlineGameName
@@ -702,6 +737,10 @@ object CthulhuWarsSolo {
         }
 
         def startGame(setup : Setup, recorded : $[String] = $, self : |[Faction] = None) {
+            // An online game (hash) is reloaded from the server; a local one would be lost
+            if (hash == "")
+                keepPage = true
+
             // Clear the map preview from setup menu
             getElem("map-small").innerHTML = ""
 
@@ -3218,12 +3257,12 @@ object CthulhuWarsSolo {
 
                 // Shaggai: the number on each Worm
                 if (board.isShaggaiMap) {
-                    g.font = "bold " + (24 * board.unitScale).toInt + "px sans-serif"
+                    g.font = "bold " + (34 * board.unitScale).toInt + "px sans-serif"
                     g.textAlign = "center"
                     g.textBaseline = "middle"
                     g.lineWidth = 4.0
-                    g.strokeStyle = "black"
-                    g.fillStyle = "white"
+                    g.strokeStyle = "white"
+                    g.fillStyle = "#d00000"
                     game.shaggaiWorms.foreach { case (n, r) =>
                         val (gx, gy) = gateXY(r)
                         val nx = gx - (52 * board.unitScale).toInt
