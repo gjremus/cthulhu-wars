@@ -80,7 +80,7 @@ case class HWINTBNMainAction(self : YS, o : Region, l : $[Region]) extends Optio
 case class HWINTBNAction(self : YS, o : Region, r : Region) extends BaseFactionAction(HWINTBN, implicit g => r + self.iced(r))
 
 case class ScreamingDeadMainAction(self : YS, o : Region, l : $[Region]) extends OptionFactionAction(ScreamingDead) with MainQuestion with Soft
-case class ScreamingDeadAction(self : YS, o : Region, r : Region) extends BaseFactionAction(ScreamingDead, implicit g => r + self.iced(r))
+case class ScreamingDeadAction(self : YS, o : Region, r : Region) extends BaseFactionAction(ScreamingDead, implicit g => r + self.iced(r) + ShaggaiExpansion.lossNote(ShaggaiExpansion.skipStep(o)(g).has(r)))
 case class ScreamingDeadFollowAction(self : YS, o : Region, r : Region, uc : UnitClass) extends BaseFactionAction("Follow " + KingInYellow, uc.styled(self))
 case class ScreamingDeadDoneAction(self : YS) extends BaseFactionAction(None, "Done")
 
@@ -191,7 +191,7 @@ object YSExpansion extends Expansion {
                 // the Moon to any affordable area (the Moon is adjacent to all regions);
                 // board.connected(Moon) is empty, so use all areas in that case.
                 val dests = if (o == BB.moon) areas.%(f.affords(1))
-                            else (game.board.connected(o) ++ ShaggaiExpansion.skipOnly(f, KingInYellow, o)).%(f.affords(1))
+                            else (game.board.connected(o) ++ ShaggaiExpansion.skipStep(o)).%(f.affords(1))
                 dests.some.foreach { l =>
                     + ScreamingDeadMainAction(f, o, l)
                 }

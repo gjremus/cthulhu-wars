@@ -1030,7 +1030,7 @@ object FBEExpansion extends Expansion {
                 // actually moved, CronophageAfterMoveAction is a no-op and just continues.
                 Force(moved.any.?(CronophageAfterMoveAction(self, MoveContinueAction(self, true)) : ForcedAction).|(MoveContinueAction(self, true)))
             else {
-                val eligible = self.units.%(u => u.region.onMap || u.region == BB.moon).%(_.uclass != Byagoona).%(u => !moved.has(u.ref)).%(u => (if (u.region == BB.moon) areas else game.board.connected(u.region)).%(d => self.affords(0)(d)).any)
+                val eligible = self.units.%(u => u.region.onMap || u.region == BB.moon).%(_.uclass != Byagoona).%(u => !moved.has(u.ref)).%(u => (if (u.region == BB.moon) areas else game.board.connected(u.region) ++ ShaggaiExpansion.skipStep(u.region)).%(d => self.affords(0)(d)).any)
                 if (eligible.none) {
                     // No units can move — auto-cancel: refund dice and undo moves.
                     game.fbeCardDice = game.fbeCardDice ++ discardedDice
@@ -1059,10 +1059,11 @@ object FBEExpansion extends Expansion {
             // A unit on the Moon may move OFF to any Area (the Moon is adjacent to
             // all regions), mirroring normal movement. Nothing moves TO the Moon via
             // Animated Rush (board.connected never yields BB.moon).
-            val rushDests = if (u.region == BB.moon) areas else game.board.connected(u.region)
+            val skips = ShaggaiExpansion.skipStep(u.region)
+            val rushDests = if (u.region == BB.moon) areas else game.board.connected(u.region) ++ skips
             rushDests.%(dest => self.affords(0)(dest)).foreach { dest =>
                 + AnimatedRushMoveAction(self, unitRef, dest, movesLeft, moved, discardedDice, originalPositions, rushSource, rushDest)
-                    .as(dest + self.iced(dest))
+                    .as(dest + self.iced(dest) + ShaggaiExpansion.lossNote(skips.has(dest)))
             }
             + CancelAction
             asking

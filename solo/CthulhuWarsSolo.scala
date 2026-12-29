@@ -2426,12 +2426,12 @@ object CthulhuWarsSolo {
                     if (game.glaciated(r) && tiShadowSideBySide)
                         fixed +:= DrawItem(r, null, GlacierToken, Alive, $, shadowDrawPx, adjGatePy)
 
-                    // Shaggai: the Worm sits above the Gate; the Eradication marker covers its place
+                    // Shaggai: the Worm sits up and left of the Gate, clear of its keeper; the Eradication marker covers its place
                     if (game.shaggaiEradicated.has(r))
                         fixed +:= DrawItem(r, null, EradicationToken, Alive, $, adjGatePx, adjGatePy)
 
                     if (game.shaggaiWorms.values.exists(_ == r))
-                        fixed +:= DrawItem(r, null, WormToken, Alive, $, adjGatePx, adjGatePy - (44 * board.unitScale).toInt)
+                        fixed +:= DrawItem(r, null, WormToken, Alive, $, adjGatePx - (52 * board.unitScale).toInt, adjGatePy - (24 * board.unitScale).toInt)
 
                     keeper match {
                         case Some(u) =>
@@ -3199,9 +3199,10 @@ object CthulhuWarsSolo {
                     g.fillStyle = "white"
                     game.shaggaiWorms.foreach { case (n, r) =>
                         val (gx, gy) = gateXY(r)
-                        val ny = gy - (44 * board.unitScale).toInt
-                        g.strokeText(n.toString, gx, ny)
-                        g.fillText(n.toString, gx, ny)
+                        val nx = gx - (52 * board.unitScale).toInt
+                        val ny = gy - (24 * board.unitScale).toInt
+                        g.strokeText(n.toString, nx, ny)
+                        g.fillText(n.toString, nx, ny)
                     }
                 }
 

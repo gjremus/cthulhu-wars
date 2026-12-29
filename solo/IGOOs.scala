@@ -1030,10 +1030,11 @@ object IGOOsExpansion extends Expansion {
             val dys = self.allInPlay.%(_.uclass == DireYogSothoth)
             if (self.can(ItWalksUnseen) && dys.any) {
                 val dy = dys.head
-                val dests = game.board.connected(dy.region)
+                val skips = ShaggaiExpansion.skipStep(dy.region)
+                val dests = game.board.connected(dy.region) ++ skips
                 if (dests.any)
                     Ask(self)
-                        .each(dests)(d => DireYogFreeMoveAction(self, dy.ref, d, then).as("Move to", d)(ItWalksUnseen.styled(self) + " — move " + DireYogSothoth.styled(self) + " for free"))
+                        .each(dests)(d => DireYogFreeMoveAction(self, dy.ref, d, then).as("Move to", d, ShaggaiExpansion.lossNote(skips.has(d)))(ItWalksUnseen.styled(self) + " — move " + DireYogSothoth.styled(self) + " for free"))
                         .skip(then)
                 else
                     Force(then)

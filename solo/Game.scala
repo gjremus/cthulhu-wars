@@ -1807,6 +1807,8 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
     var shaggaiWorms : Map[Int, Region] = baseBoard.wormStartArea./(r => Map(1 -> r)).|(Map[Int, Region]())
     var shaggaiSkipped : Boolean = false
     var shaggaiScreamers : $[UnitRef] = $
+    // Kept apart from shaggaiSkipped so that cancelling an Animated Rush can clear it.
+    var shaggaiRushSkipped : Boolean = false
 
     private implicit val game : Game = this
 

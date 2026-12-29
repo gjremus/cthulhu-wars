@@ -719,8 +719,8 @@ object Overlays {
             "<div class='p bt white-glow'>Nothing may be moved, Retreated or placed into an Eradicated Area, and no Unit may Retreat through one.</div>" +
             "<div class='p bt white-glow'>Units may Move skipping over Eradicated Areas, which do not count against the range of the Move, but one of the Units Moving during that Move Action must be Eliminated. Only one per Move Action.</div>" +
             "<div class='p bt white-glow'>Flight also costs a Unit when it passes an Eradicated Area.</div>" +
-            "<div class='p bt white-glow'>This does not apply to abilities that relocate Units without passing through Areas, such as Submerge or Avatar. It does apply to The Screaming Dead.</div>" +
-            "<div class='p bt white-glow'>Abilities that Move enemy Units, and abilities that reach adjacent Areas, do not reach across an Eradicated Area.</div>" +
+            "<div class='p bt white-glow'>This does not apply to abilities that relocate Units without passing through Areas, such as Submerge or Avatar. The Screaming Dead, Scavenge, Animated Rush and It Walks Unseen may skip at the same cost.</div>" +
+            "<div class='p bt white-glow'>Abilities that Move enemy Units, and abilities whose text says adjacent (such as Pilgrimage or Idolatry), do not reach across an Eradicated Area.</div>" +
             "<div class='p bt white-glow'>Eliminating a Cultist this way triggers Passion for Yellow Sign.</div>", "14vh")
         case _ => ""
     }).but("")

@@ -224,7 +224,7 @@ case class TIScavengeMoveLoopAction() extends ForcedAction with Soft
 case class TIScavengeMoveSelectAction(from : Region) extends BaseFactionAction(
     g => "Scavenge move Gryllus from " + from, implicit g => Gryllus.styled(TI) + " in " + from) with Soft { override def self = TI }
 case class TIScavengeMoveAction(from : Region, to : Region) extends BaseFactionAction(
-    g => "Scavenge move Gryllus from " + from + " to " + to, implicit g => "" + to) { override def self = TI }
+    g => "Scavenge move Gryllus from " + from + " to " + to, implicit g => "" + to + ShaggaiExpansion.lossNote(ShaggaiExpansion.skipStep(from)(g).has(to))) { override def self = TI }
 case class TIScavengeMoveDoneAction() extends BaseFactionAction(None, "Done moving — proceed to Battle/Capture") { override def self = TI }
 case class TIScavengeAreaLoopAction() extends ForcedAction with Soft
 case class TIScavengeBattleAction(r : Region, f : Faction) extends BaseFactionAction(
@@ -850,7 +850,7 @@ object TIExpansion extends Expansion {
                     .each(moveAreas)(r => TIScavengeMoveSelectAction(r))
 
         case TIScavengeMoveSelectAction(from) =>
-            val dests = game.board.connected(from)
+            val dests = game.board.connected(from) ++ ShaggaiExpansion.skipStep(from)
             if (dests.none)
                 Force(TIScavengeMoveLoopAction())
             else

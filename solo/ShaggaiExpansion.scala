@@ -55,6 +55,7 @@ case class ShaggaiWormAction(self : Faction, r : Region, order : $[Faction], the
 
 // Crossing Eradicated Areas
 case class ShaggaiTransitAction(self : Faction, u : UnitRef) extends BaseFactionAction("Crossing an Eradicated Area: Eliminate one of the Units that Moved", implicit g => g.unit(u).full)
+case class ShaggaiScavengeTransitAction(self : Faction, u : UnitRef) extends BaseFactionAction("Crossing an Eradicated Area: Eliminate one of the Units that Moved", implicit g => g.unit(u).full)
 case class ShaggaiScreamTransitAction(self : Faction, u : UnitRef) extends BaseFactionAction("Crossing an Eradicated Area: Eliminate one of the Units that Moved", implicit g => g.unit(u).full)
 
 // Cosmic Power
@@ -132,6 +133,18 @@ object ShaggaiExpansion extends Expansion {
 
             reach(from, range, true).%!(free.has)
         }
+
+    // As skipOnly, for abilities that move a Unit one Area (Flight and Shantak do not apply).
+    def skipStep(from : Region)(implicit game : Game) : $[Region] =
+        if (game.board.isShaggaiMap.not || game.shaggaiEradicated.none || game.baseBoard.regions.has(from).not)
+            $
+        else {
+            val free = reach(from, 1, false)
+            reach(from, 1, true).%!(free.has)
+        }
+
+    // Appended to the prompt of a destination that costs a Unit.
+    def lossNote(skips : Boolean) : String = skips.??(" (one moving Unit is Eliminated)")
 
     // Eliminate the Unit that pays for a crossing. Nothing protects it.
     private def sacrifice(self : Faction, u : UnitFigure)(implicit game : Game) {
@@ -310,6 +323,8 @@ object ShaggaiExpansion extends Expansion {
             case UbboSathla => f.all(HighPriest).onMap.any.?(6)
             case YgolonacDC => |(f.spellbooks.num)
             case Bastet => $(EarthCat, CatFromMars, CatFromSaturn, CatFromUranus).forall(c => f.all(c).any).?(6)
+            case BlackSphinx => |(max(0, SWValues.BlackSphinx_awakenBaseCost - game.swHunger))
+            case ShuddeMellHead => game.tbMantleInPlay.?(8)
             case Petrichor => f.units.%(u => u.region.onMapOrMoon && u.uclass.cost >= 3).any.?(XSSValues.Petrichor_awakenCost)
             case _ => None
         }
@@ -350,6 +365,8 @@ object ShaggaiExpansion extends Expansion {
                 freeAwakenCost(f, uc).foreach { cost =>
                     all.%(r => f.awakenCost(uc, r).none)
                        .%(r => uc != Ithaqua || game.allGates.has(r))
+                       // Black Sphinx normally appears at SW's own Gates.
+                       .%(r => uc != BlackSphinx || f.gates.has(r).not)
                        .%(r => f.affords(cost + 2)(r)).some.foreach { l =>
                         + ShaggaiAwakenMainAction(f, uc, l)
                     }
@@ -447,26 +464,64 @@ object ShaggaiExpansion extends Expansion {
                 UnknownContinue
             }
 
-        case MoveDoneAction(self) if game.shaggaiSkipped =>
+        case AnimatedRushMoveAction(_, ur, dest, _, _, _, _, _, _) =>
+            if (skipStep(game.unit(ur).region).has(dest))
+                game.shaggaiRushSkipped = true
+            UnknownContinue
+
+        case AnimatedRushCancelAction(_, _, _, _, _) =>
+            game.shaggaiRushSkipped = false
+            UnknownContinue
+
+        // It Walks Unseen is part of the Move Action, so MoveDoneAction collects the cost.
+        case DireYogFreeMoveAction(_, ur, d, _) =>
+            if (skipStep(game.unit(ur).region).has(d))
+                game.shaggaiSkipped = true
+            UnknownContinue
+
+        case TIScavengeMoveAction(from, to) =>
+            if (skipStep(from).has(to))
+                game.shaggaiSkipped = true
+            UnknownContinue
+
+        case TIScavengeMoveDoneAction() if game.shaggaiSkipped =>
+            val movers = TI.units.%(u => u.tag(Moved) && u.region.inPlay)
+
+            if (movers.num > 1)
+                Ask(TI).each(movers)(u => ShaggaiScavengeTransitAction(TI, u.ref))
+            else {
+                game.shaggaiSkipped = false
+                movers.foreach(u => sacrifice(TI, u))
+                Force(TIScavengeMoveDoneAction())
+            }
+
+        case ShaggaiScavengeTransitAction(self, ur) =>
+            game.shaggaiSkipped = false
+            sacrifice(self, game.unit(ur))
+            Force(TIScavengeMoveDoneAction())
+
+        case MoveDoneAction(self) if game.shaggaiSkipped || game.shaggaiRushSkipped =>
             val movers = game.factions./~(_.units.%(u => u.tag(Moved) && u.region.inPlay))
 
             if (movers.num > 1)
                 Ask(self).each(movers)(u => ShaggaiTransitAction(self, u.ref))
             else {
                 game.shaggaiSkipped = false
+                game.shaggaiRushSkipped = false
                 movers.foreach(u => sacrificeMover(self, u))
                 Force(MoveDoneAction(self))
             }
 
         case ShaggaiTransitAction(self, ur) =>
             game.shaggaiSkipped = false
+            game.shaggaiRushSkipped = false
             sacrificeMover(self, game.unit(ur))
             Force(MoveDoneAction(self))
 
         // The Screaming Dead moves Units without teleporting them, so it pays too.
         case ScreamingDeadAction(self, o, r) =>
             game.shaggaiScreamers = $
-            game.shaggaiSkipped = skipOnly(self, KingInYellow, o).has(r)
+            game.shaggaiSkipped = skipStep(o).has(r)
             UnknownContinue
 
         case ScreamingDeadFollowAction(self, o, r, uc) =>
@@ -551,6 +606,9 @@ object ShaggaiExpansion extends Expansion {
             if (uc == UbboSathla)
                 Force(TTAwakenUbboSathlaChooseHPAction(self, r, cost))
             else
+            if (uc == BlackSphinx)
+                Force(SWAwakenSphinxRegionAction(self, r))
+            else
                 Force(AwakenAction(self, uc, r, cost))
 
         case ShaggaiGhatanothoaMainAction(self, cost) =>
@@ -591,7 +649,10 @@ object ShaggaiBots {
 
     def crossing(a : Action)(implicit game : Game) : Boolean = a.unwrap match {
         case MoveAction(f, u, from, to, _) => ShaggaiExpansion.skipOnly(f, u.uclass, from).has(to)
-        case ScreamingDeadAction(f, o, r) => ShaggaiExpansion.skipOnly(f, KingInYellow, o).has(r)
+        case ScreamingDeadAction(_, o, r) => ShaggaiExpansion.skipStep(o).has(r)
+        case TIScavengeMoveAction(from, to) => ShaggaiExpansion.skipStep(from).has(to)
+        case DireYogFreeMoveAction(_, ur, d, _) => ShaggaiExpansion.skipStep(game.unit(ur).region).has(d)
+        case AnimatedRushMoveAction(_, ur, d, _, _, _, _, _, _) => ShaggaiExpansion.skipStep(game.unit(ur).region).has(d)
         case _ => false
     }
 
@@ -615,7 +676,7 @@ object ShaggaiBots {
             })
 
             val transit = actions.%(_.unwrap match {
-                case _ : ShaggaiTransitAction | _ : ShaggaiScreamTransitAction => true
+                case _ : ShaggaiTransitAction | _ : ShaggaiScreamTransitAction | _ : ShaggaiScavengeTransitAction => true
                 case _ => false
             })
 
@@ -634,6 +695,7 @@ object ShaggaiBots {
                 $(transit.minBy(_.unwrap match {
                     case ShaggaiTransitAction(_, ur) => unitValue(ur)
                     case ShaggaiScreamTransitAction(_, ur) => unitValue(ur)
+                    case ShaggaiScavengeTransitAction(_, ur) => unitValue(ur)
                     case _ => 0
                 }))
             else if (power.any)
