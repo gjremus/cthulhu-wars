@@ -704,7 +704,7 @@ object Overlays {
             "<div class='p bt white-glow'>Worms may not be placed on the Moon.</div>" +
             "<div class='h2 black-border'><span class='lb inline-block'>Controlling a Gate with a Worm</span></div>" +
             "<div class='p bt white-glow'>You may perform the Cosmic Power Action (Cost 6): place any Spellbook, including those of your Independent Great Old Ones, without meeting its requirement.</div>" +
-            "<div class='p bt white-glow'>By paying 2 additional Power, you may Awaken in any Area a Great Old One that is tied to a particular place: Cthulhu, Ghatanothoa, Rhan Tegoth, Ithaqua, Gla'aki, Y'Golonac or Shudde M'ell. It need not be the Area with the Worm. The Ancients may place Cathedrals the same way.</div>" +
+            "<div class='p bt white-glow'>By paying 2 additional Power, you may Awaken in any Area a Great Old One that is tied to a particular place: Cthulhu, Ghatanothoa, Rhan Tegoth, Ithaqua, Gla'aki, Y'Golonac or Shudde M'ell. It need not be the Area with the Worm.</div>" +
             "<div class='p bt white-glow'>Bubastis may use Cosmic Power without such a Gate, but may not ignore Area restrictions.</div>", "12vh")
 
         case $("ShaggaiDegradationDie", _ : Boolean) => yuggothIconOverlay("Worm Degradation Die", "shaggai-degradation-die-icon",
@@ -719,8 +719,8 @@ object Overlays {
             "<div class='p bt white-glow'>Nothing may be moved, Retreated or placed into an Eradicated Area, and no Unit may Retreat through one.</div>" +
             "<div class='p bt white-glow'>Units may Move skipping over Eradicated Areas, which do not count against the range of the Move, but one of the Units Moving during that Move Action must be Eliminated. Only one per Move Action.</div>" +
             "<div class='p bt white-glow'>Flight also costs a Unit when it passes an Eradicated Area.</div>" +
-            "<div class='p bt white-glow'>This does not apply to abilities that relocate Units without passing through Areas, such as Submerge or Avatar. The Screaming Dead, Scavenge, Animated Rush and It Walks Unseen may skip at the same cost.</div>" +
-            "<div class='p bt white-glow'>Abilities that Move enemy Units, and abilities whose text says adjacent (such as Pilgrimage or Idolatry), do not reach across an Eradicated Area.</div>" +
+            "<div class='p bt white-glow'>This does not apply to abilities that relocate Units without passing through Areas, such as Submerge or Avatar. The Screaming Dead, Scavenge, Animated Rush, It Walks Unseen, Pilgrimage and Manned Battlements may skip at the same cost.</div>" +
+            "<div class='p bt white-glow'>Powers that force another Faction's Units to Move as a group (Byatis, Father Dagon, Mother Hydra) reach across an Eradicated Area and Eliminate nobody. Other abilities whose text says adjacent, such as Idolatry, do not reach across.</div>" +
             "<div class='p bt white-glow'>Eliminating a Cultist this way triggers Passion for Yellow Sign.</div>", "14vh")
         case _ => ""
     }).but("")

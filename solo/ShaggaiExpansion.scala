@@ -87,7 +87,11 @@ object ShaggaiExpansion extends Expansion {
     //   1 = they reach across an Eradicated Area, no penalty
     //   2 = they reach across, and one of the moved Units is Eliminated (acting player picks)
     // Changing it alters what recorded Shaggai games offer: check active games first.
-    var forcedGroupMoves : Int = 0
+    // Owner ruling 2026-12-29: 1.
+    var forcedGroupMoves : Int = 1
+
+    // Owner ruling 2026-12-29: no "+2 Power, any Area" for the Cathedral, its own price already covers that.
+    var cathedralAnywhere : Boolean = false
 
     // ── OWNER RULING (George, 2026-12-29) ──────────────────────────────────
     // "Area-based restrictions" are those naming a particular place: a Start Area, a Glyph,
@@ -414,7 +418,7 @@ object ShaggaiExpansion extends Expansion {
                 + ShaggaiGhatanothoaMainAction(f, cost)
         }
 
-        if (f == AN && game.cathedrals.num < 4 && f.pool(Cathedral).any) {
+        if (cathedralAnywhere && f == AN && game.cathedrals.num < 4 && f.pool(Cathedral).any) {
             val normal = all.%(r => game.cathedrals.forall(_.glyph != r.glyph)).%(r => f.at(r).%(_.canControlGate).any)
             all.%!(normal.has).%!(game.cathedrals.has).%(r => f.affords(AN.cathedralCost(r) + 2)(r)).some.foreach { l =>
                 + ShaggaiCathedralMainAction(f, l)

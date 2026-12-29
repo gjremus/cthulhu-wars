@@ -514,10 +514,10 @@ object SWExpansion extends Expansion {
 
         case SWBottomlessPitRegionAction(self, r) =>
             val targets = bottomlessPitTargets(self, r)
+            // Always ask, even for a single victim: this menu step is not recorded, so carrying the
+            // elimination out from here left it out of the game log (replays and other players missed it).
             if (targets.isEmpty)
                 EndAction(self)
-            else if (targets.num == 1)
-                Force(SWBottomlessPitAction(self, r, targets.head.ref))
             else
                 Ask(self).each(targets)(v => SWBottomlessPitAction(self, r, v.ref)).cancel
 
@@ -545,10 +545,9 @@ object SWExpansion extends Expansion {
         // a controlled-gate region to summon it into. Hunger +1 either way (ae row fb1hul33).
         // ────────────────────────────────────────────────────────────────
         case SWAncientEmeticMainAction(self, choices) =>
+            // Always ask, even for a single choice: this menu step is not recorded (see Bottomless Pit).
             if (choices.isEmpty)
                 EndAction(self)
-            else if (choices.num == 1)
-                Force(SWAncientEmeticUnitAction(self, choices.head))
             else
                 Ask(self).each(choices)(uc => SWAncientEmeticUnitAction(self, uc)).cancel
 

@@ -1192,6 +1192,13 @@ object CthulhuWarsSolo {
             // computed one-off across all unit protos (see Region Geometry analysis).
             val regionUniformShrink = scala.collection.mutable.Map[Region, Double]()
             var regionGeomComputed = false
+            // Library and Shaggai have small Areas: Units are sized and placed to stay inside them.
+            val smallAreas = board.isLibraryMap || board.isShaggaiMap
+            // Shaggai: which way round the Area sizes were measured, and what each Area was last laid out for
+            var shaggaiGeomHorizontal = true
+            var shaggaiLaidOut : Map[Region, String] = Map()
+            val shaggaiCentre = scala.collection.mutable.Map[Region, (Int, Int)]()
+            val shaggaiWormSpots = scala.collection.mutable.Map[(Region, Boolean, Int), (Int, Int)]()
             // Constants tied to the resize redesign (computed one-off from bitmaps).
             //   SmallRegionAreaCutoff = Gloomloft 5U bbox area in placement-bitmap pixels.
             //   SmallRegionUniformShrink = 1 − (avg(% needed to bring proto.maxDim > 1.3×cultist
@@ -1916,8 +1923,8 @@ object CthulhuWarsSolo {
                     //              in non-small regions where they'd otherwise pack too tight.
                     //   uniformK — flat per-region shrink that applies to EVERY object (units, gates, tokens)
                     //              in regions ≤ Gloomloft 5U bbox area. classK is suppressed there.
-                    val classK   = if (region != null && board.isLibraryMap) classShrink.getOrElse(unit, 1.0) else 1.0
-                    val uniformK = if (region != null && board.isLibraryMap) regionUniformShrink.getOrElse(region, 1.0) else 1.0
+                    val classK   = if (region != null && smallAreas) classShrink.getOrElse(unit, 1.0) else 1.0
+                    val uniformK = if (region != null && smallAreas) regionUniformShrink.getOrElse(region, 1.0) else 1.0
                     val shrinkK  = classK * uniformK
                     val s = baseScale * shrinkK
                     if (math.abs(s - 1.0) > 0.01) p.copy(
@@ -2035,6 +2042,42 @@ object CthulhuWarsSolo {
                         val (x, y) = gateXYO(r)
                         (mp.height - y, x)
                     }
+
+                // Area colour under a point of the map as drawn (the upright view turns the picture, not the bitmap)
+                def placeAt(x : Int, y : Int) : Int = {
+                    val (ox, oy) = if (horizontal || board.isJoinedMap) (x, y) else (y, mp.height - x)
+                    place(ox.min(place.length - 1).max(0))(oy.min(place(0).length - 1).max(0))
+                }
+
+                // Shaggai: the Worm stands clear of the Gate's place, as far inside the Area as it can
+                def shaggaiWormXY(r : Region) : (Int, Int) = {
+                    val k = regionUniformShrink.getOrElse(r, 1.0)
+                    shaggaiWormSpots.getOrElseUpdate((r, horizontal, (k * 1000).toInt), {
+                        val (gx, gy) = gateXY(r)
+                        val color = placeAt(gx, gy)
+                        val half = 36 * k
+                        val gate = 38 * k
+                        var best = (gx, gy)
+                        var bestScore = Double.MaxValue
+                        for (dx <- -150 to 150 by 5; dy <- -150 to 150 by 5) {
+                            val x = gx + dx
+                            val y = gy + dy
+                            var out = 0
+                            for (i <- -3 to 3; j <- -3 to 3)
+                                if (placeAt(x + (half * i / 3).toInt, y + (half * j / 3).toInt) != color)
+                                    out += 1
+                            val w = (half + gate - dx.abs).max(0.0).min(half * 2)
+                            val h = (half + gate - dy.abs).max(0.0).min(half * 2)
+                            val covered = w * h / (half * half * 4)
+                            val score = out * 20.0 + covered * 300.0 + math.sqrt(dx * dx + dy * dy) * 0.2 + (dx > 0).??(2) + (dy > 0).??(2)
+                            if (score < bestScore) {
+                                bestScore = score
+                                best = (x, y)
+                            }
+                        }
+                        best
+                    })
+                }
 
                 def find(ox : Int, oy : Int) =
                     if (horizontal)
@@ -2340,6 +2383,68 @@ object CthulhuWarsSolo {
                     }
                 }
 
+                // Shaggai: the Library's sizing, measured on the hexes themselves and in the current view.
+                if (board.isShaggaiMap && place.nonEmpty) {
+                    if (regionGeomComputed.not || shaggaiGeomHorizontal != horizontal) {
+                        val seen = scala.collection.mutable.Map[Int, (Int, Int, Int, Int, Int)]()
+                        for (x <- 0 until place.length; y <- 0 until place(0).length) {
+                            val c = place(x)(y)
+                            if (c != 0) {
+                                val (x0, x1, y0, y1, n) = seen.getOrElse(c, (x, x, y, y, 0))
+                                seen(c) = (math.min(x0, x), math.max(x1, x), math.min(y0, y), math.max(y1, y), n + 1)
+                            }
+                        }
+                        board.regions.foreach { rg =>
+                            val (gx, gy) = gateXY(rg)
+                            seen.get(placeAt(gx, gy)).foreach { case (x0, x1, y0, y1, n) =>
+                                regionGeom(rg) = if (horizontal) (x1 - x0 + 1, y1 - y0 + 1) else (y1 - y0 + 1, x1 - x0 + 1)
+                                regionArea(rg) = n
+                                val (cx, cy) = ((x0 + x1) / 2, (y0 + y1) / 2)
+                                shaggaiCentre(rg) = if (horizontal || board.isJoinedMap) (cx, cy) else (mp.height - cy, cx)
+                            }
+                        }
+                        shaggaiGeomHorizontal = horizontal
+                        regionGeomComputed = true
+                    }
+
+                    val here : List[(UnitFigure, DrawRect)] = (for {
+                        f <- factionlike.toList
+                        u <- f.allInPlay.toList
+                        if regionGeom.contains(u.region)
+                        p = DrawItem(u.region, f, u.uclass, u.health, u.state, 0, 0).proto
+                        if p != null
+                    } yield (u, p))
+
+                    // Large Units: one size for the whole map, set by the tightest Area holding one. Never
+                    // smaller than 1.3 of the largest Cultist.
+                    val cultist = here.filter(_._1.uclass.utype == Cultist).map(x => math.max(x._2.width, x._2.height)).maxOption.getOrElse(60)
+                    here.groupBy(_._1.uclass).foreach { case (uc, l) =>
+                        val p = l.head._2
+                        val dim = math.max(p.width, p.height).toDouble
+                        if (uc.utype != Cultist && dim > LargeUnitTriggerMaxDim) {
+                            val k = l.map { case (u, _) =>
+                                val (w, h) = regionGeom(u.region)
+                                math.min(w * 0.8 / p.width, h * 0.8 / p.height)
+                            }.min.min(1.0)
+                            classShrink(uc) = k.max(cultist * 1.3 / dim).max(0.455).min(1.0)
+                        }
+                    }
+
+                    // Then everything in a crowded Area by one factor, counting the Gate and the Worm too.
+                    val ShaggaiSafeCoverage = 0.50
+                    regionUniformShrink.clear()
+                    board.regions.foreach { rg =>
+                        regionArea.get(rg).foreach { area =>
+                            val units = here.filter(_._1.region == rg).map { case (u, p) => val k = classShrink.getOrElse(u.uclass, 1.0); p.width * k * p.height * k }.sum
+                            val gate = (game.gates.has(rg) || game.tiLordsShadowRegions.has(rg)).??(76 * 76)
+                            val worm = game.shaggaiWorms.values.exists(_ == rg).??(72 * 72)
+                            val coverage = (units + gate + worm) / area.toDouble
+                            if (coverage > ShaggaiSafeCoverage)
+                                regionUniformShrink(rg) = math.sqrt(ShaggaiSafeCoverage / coverage).max(0.455)
+                        }
+                    }
+                }
+
                 (if (board.isShaggaiMap) board.regions else areas).foreach { r =>
                     val (rawPx, rawPy) = gateXY(r)
                     val gated = game.gates.has(r)
@@ -2492,12 +2597,16 @@ object CthulhuWarsSolo {
                     if (game.glaciated(r) && tiShadowSideBySide)
                         fixed +:= DrawItem(r, null, GlacierToken, Alive, $, shadowDrawPx, adjGatePy)
 
-                    // Shaggai: the Worm sits up and left of the Gate, clear of its keeper; the Eradication marker covers its place
-                    if (game.shaggaiEradicated.has(r))
-                        fixed +:= DrawItem(r, null, EradicationToken, Alive, $, adjGatePx, adjGatePy)
+                    // Shaggai: the Eradication marker covers its place
+                    if (game.shaggaiEradicated.has(r)) {
+                        val (ex, ey) = shaggaiCentre.getOrElse(r, (adjGatePx, adjGatePy))
+                        fixed +:= DrawItem(r, null, EradicationToken, Alive, $, ex, ey)
+                    }
 
-                    if (game.shaggaiWorms.values.exists(_ == r))
-                        fixed +:= DrawItem(r, null, WormToken, Alive, $, adjGatePx - (52 * board.unitScale).toInt, adjGatePy - (24 * board.unitScale).toInt)
+                    if (game.shaggaiWorms.values.exists(_ == r)) {
+                        val (wx, wy) = shaggaiWormXY(r)
+                        fixed +:= DrawItem(r, null, WormToken, Alive, $, wx, wy)
+                    }
 
                     keeper match {
                         case Some(u) =>
@@ -2732,7 +2841,13 @@ object CthulhuWarsSolo {
                         }
                     }
 
-                    if (free.num > sticking.num * 0 + 3 || free.%(_.unit.isGOO).any || (oldGates.has(r).not && game.gates.has(r)) || tomeStateChangedHere) {
+                    // Shaggai: lay the Area out again when its sizes or its Worm changed
+                    val shaggaiFit = board.isShaggaiMap.??("" + regionUniformShrink.get(r) + all./(_.unit).distinct./~(classShrink.get).sorted + game.shaggaiWorms.values.exists(_ == r) + horizontal)
+                    val shaggaiRefit = board.isShaggaiMap && shaggaiLaidOut.get(r).has(shaggaiFit).not
+                    if (shaggaiRefit)
+                        shaggaiLaidOut += r -> shaggaiFit
+
+                    if (free.num > sticking.num * 0 + 3 || free.%(_.unit.isGOO).any || (oldGates.has(r).not && game.gates.has(r)) || tomeStateChangedHere || shaggaiRefit) {
                         free = free ++ sticking
                         sticking = $
                     }
@@ -2764,24 +2879,41 @@ object CthulhuWarsSolo {
                     // (the gate sits in `fixed`, so its overlap penalty avoids
                     // placing units on the gate). Earth maps fall through to base
                     // overlap-only behavior unchanged.
-                    val unitRegionColor = if (board.isLibraryMap && place.nonEmpty)
+                    val unitRegionColor = if (board.isShaggaiMap && place.nonEmpty)
+                        placeAt(px, py)
+                    else if (board.isLibraryMap && place.nonEmpty)
                         place(px.min(place.length - 1).max(0))(py.min(place(0).length - 1).max(0))
                     else 0
+
+                    // Share of the oval inside a sprite's box that lies outside the Area (used on Shaggai)
+                    def ovalOutside(rect : DrawRect) : Double = {
+                        if (rect == null) return 0.0
+                        var out = 0
+                        var n = 0
+                        for (i <- -5 to 5; j <- -5 to 5)
+                            if (i * i + j * j <= 27) {
+                                n += 1
+                                if (placeAt(rect.x + rect.width / 2 + rect.width * i / 11, rect.y + rect.height / 2 + rect.height * j / 11) != unitRegionColor)
+                                    out += 1
+                            }
+                        out.toDouble / n
+                    }
 
                     // For a given rect, compute (bottomOut, topOut, leftOut, rightOut)
                     // as fractions in [0, 1] of the sprite's height/width respectively
                     // that fall outside the region color.
                     def directionalSpill(rect : DrawRect) : (Double, Double, Double, Double) = {
-                        if (rect == null || !board.isLibraryMap || place.isEmpty) return (0.0, 0.0, 0.0, 0.0)
-                        val pw = place.length
-                        val ph = place(0).length
+                        if (rect == null || !smallAreas || place.isEmpty) return (0.0, 0.0, 0.0, 0.0)
+                        val turned = horizontal.not && board.isJoinedMap.not
+                        val pw = if (turned) place(0).length else place.length
+                        val ph = if (turned) place.length else place(0).length
                         // Sample the bottom row (1px tall): count out-of-region samples horizontally.
                         var bottomBad = 0; var bottomTotal = 0
                         var sx = rect.x
                         while (sx < rect.x + rect.width) {
                             val cx = sx.min(pw - 1).max(0)
                             val cy = (rect.y + rect.height - 1).min(ph - 1).max(0)
-                            if (place(cx)(cy) != unitRegionColor) bottomBad += 1
+                            if (placeAt(cx, cy) != unitRegionColor) bottomBad += 1
                             bottomTotal += 1
                             sx += 4
                         }
@@ -2798,7 +2930,7 @@ object CthulhuWarsSolo {
                             while (rx < rect.x + rect.width && allOut) {
                                 val cx = rx.min(pw - 1).max(0)
                                 val cy = sy.min(ph - 1).max(0)
-                                if (place(cx)(cy) == unitRegionColor) allOut = false
+                                if (placeAt(cx, cy) == unitRegionColor) allOut = false
                                 rx += 4
                             }
                             if (allOut) topRowsOut += 1 else topDone = true
@@ -2817,7 +2949,7 @@ object CthulhuWarsSolo {
                             while (ly < rect.y + rect.height && allOut) {
                                 val cx = lx.min(pw - 1).max(0)
                                 val cy = ly.min(ph - 1).max(0)
-                                if (place(cx)(cy) == unitRegionColor) allOut = false
+                                if (placeAt(cx, cy) == unitRegionColor) allOut = false
                                 ly += 4
                             }
                             if (allOut) leftColsOut += 1 else leftDone = true
@@ -2832,7 +2964,7 @@ object CthulhuWarsSolo {
                             while (ry2 < rect.y + rect.height && allOut) {
                                 val cx = rx2.min(pw - 1).max(0)
                                 val cy = ry2.min(ph - 1).max(0)
-                                if (place(cx)(cy) == unitRegionColor) allOut = false
+                                if (placeAt(cx, cy) == unitRegionColor) allOut = false
                                 ry2 += 4
                             }
                             if (allOut) rightColsOut += 1 else rightDone = true
@@ -2941,7 +3073,7 @@ object CthulhuWarsSolo {
                             val isLargeUnit = d.unit.utype != Cultist && protoR != null &&
                                               math.max(protoR.width, protoR.height) >= ghatoLikeThreshold
                             val isTightRegion = tightRegionThreshold.exists(t => regionArea.get(r).exists(_ <= t))
-                            val candidateCount = if (board.isLibraryMap && isLargeUnit && isTightRegion) 200 else 40
+                            val candidateCount = if (board.isShaggaiMap) (d.unit.utype == Cultist).?(120).|(500) else if (board.isLibraryMap && isLargeUnit && isTightRegion) 200 else 40
 
                             val partitioned = board.isLibraryMap && LtPartitions.contains((board.id, r.name))
 
@@ -2950,7 +3082,13 @@ object CthulhuWarsSolo {
                             ).sortBy { case (x, y) => ((x - px).abs * 5 + (y - py).abs) }
                                 .map { case (x, y) => DrawItem(d.region, d.faction, d.unit, d.health, d.tags, x, y, d.parasiteOrig) }
 
-                            def pickBest(candidates : Array[DrawItem]) : DrawItem = if (board.isLibraryMap && place.nonEmpty) {
+                            def pickBest(candidates : Array[DrawItem]) : DrawItem = if (board.isShaggaiMap && place.nonEmpty) {
+                                // As on the Library, with a first try that keeps the whole Unit inside
+                                val withSpill = candidates.toSeq.map(c => (c, directionalSpill(c.rect)))
+                                val pools = $((0.05, 0.05), (0.15, 0.10), (0.30, 0.20))./{ case (top, side) => withSpill.filter { case (_, s) => passesCaps(s, 0.0, top, side, side) } }
+                                val pool = pools.find(_.nonEmpty).getOrElse(withSpill)
+                                pool.minBy { case (c, (b, t, l, r)) => overlapOf(c) + (b + t + l + r) * 20 }._1
+                            } else if (board.isLibraryMap && place.nonEmpty) {
                                 val withSpill = candidates.toSeq.map(c => (c, directionalSpill(c.rect)))
                                 val primary = withSpill.filter { case (_, s) => passesCaps(s, 0.0, 0.30, 0.10, 0.10) }
                                 val pool = if (primary.nonEmpty) primary
@@ -2973,7 +3111,7 @@ object CthulhuWarsSolo {
                             // another unit, retry once with an extended candidate pool.
                             // (No shrink-redo — the up-front coverage shrink already sized
                             // the room, so residual overlap is minimal.)
-                            if (board.isLibraryMap && maxUnitOverlapFrac(chosen) > OverlapThreshold)
+                            if (smallAreas && maxUnitOverlapFrac(chosen) > OverlapThreshold)
                                 chosen = pickBest(generateCandidates(500))
 
                             sticking +:= chosen
@@ -3264,9 +3402,8 @@ object CthulhuWarsSolo {
                     g.strokeStyle = "white"
                     g.fillStyle = "#d00000"
                     game.shaggaiWorms.foreach { case (n, r) =>
-                        val (gx, gy) = gateXY(r)
-                        val nx = gx - (52 * board.unitScale).toInt
-                        val ny = gy - (24 * board.unitScale).toInt
+                        val (nx, ny) = shaggaiWormXY(r)
+                        g.font = "bold " + (34 * regionUniformShrink.getOrElse(r, 1.0)).toInt + "px sans-serif"
                         g.strokeText(n.toString, nx, ny)
                         g.fillText(n.toString, nx, ny)
                     }
