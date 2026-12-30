@@ -56,6 +56,17 @@ object BotGateLockout {
         switches = switches.filter { case ((_, t, _), _) => t >= currentTurn }
 }
 
+// The engine offers a Summon as SummonFromPoolAction or SummonFromVelvetFanAction (split on
+// 2026-08-14), but the bots' scoring is written for SummonAction. Score the split actions as the
+// Summon they are; without this no bot ever Summons a Monster. The action itself is not changed.
+object BotActions {
+    def forScoring(a : Action) : Action = a.unwrap match {
+        case SummonFromPoolAction(f, uc, r) => SummonAction(f, uc, r)
+        case SummonFromVelvetFanAction(f, uc, r) => SummonAction(f, uc, r)
+        case _ => a
+    }
+}
+
 class BotX[F <: Faction](ge : Game => GameEvaluation[F]) {
     def sortByAbs(a : $[Int]) : $[Int] =
         a.sortBy(v => -v.abs)
@@ -116,7 +127,7 @@ class BotX[F <: Faction](ge : Game => GameEvaluation[F]) {
 
         // Merge faction-specific scores with Library map scores (BotMaps)
         val mapScores = BotMaps.eval(safeActions, ev.self)(game).groupBy(_._1).view.mapValues(_./(t => Evaluation(t._2, t._3))).toMap
-        val eas = safeActions./(a => ActionEval(a, ev.eval(a) ++ mapScores.getOrElse(a, $)))
+        val eas = safeActions./(a => ActionEval(a, ev.eval(BotActions.forScoring(a)) ++ mapScores.getOrElse(a, $)))
         Bot3.lastEval = eas
 
         val o = eas.sortWith(compare)
@@ -171,7 +182,7 @@ class BotX[F <: Faction](ge : Game => GameEvaluation[F]) {
 
     def eval(game : Game, actions : $[Action]) : $[ActionEval] = {
         val ev = ge(game)
-        actions./{ a => ActionEval(a, ev.eval(a)) }
+        actions./{ a => ActionEval(a, ev.eval(BotActions.forScoring(a))) }
     }
 }
 

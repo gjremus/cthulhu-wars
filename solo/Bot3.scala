@@ -1806,6 +1806,6 @@ case class Bot3(faction : Faction) {
         // Add Library map-specific scores
         val mapScores = BotMaps.eval(actions, self).groupBy(_._1).view.mapValues(_./(t => Evaluation(t._2, t._3))).toMap
 
-        actions./{ a => ActionEval(a, evalA(a) ++ mapScores.getOrElse(a, $)) }
+        actions./{ a => ActionEval(a, evalA(BotActions.forScoring(a)) ++ mapScores.getOrElse(a, $)) }
     }
 }
