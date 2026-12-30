@@ -3496,7 +3496,7 @@ object CthulhuWarsSolo {
                 val offsetX = if (fitW) (canvas.width - (dw + mp.width + dw) * imgScale) / 2.0 else 0.0
                 val offsetY = if (fitW) 0.0 else (canvas.height - (dh + mp.height + dh) * imgScale) / 2.0
 
-                def imgToCanvas(ix : Int, iy : Int) = ((offsetX + (dw + ix) * imgScale).toInt, (offsetY + (dh + iy) * imgScale).toInt)
+                def imgToCanvas(ix : Int, iy : Int) = (offsetX + (dw + ix) * imgScale, offsetY + (dh + iy) * imgScale)
 
                 // Check tomes
                 TomePlacement.positions.foreach { case (tome, tcx, tcy, tw, th) =>
@@ -3517,11 +3517,11 @@ object CthulhuWarsSolo {
 
                 // Check tome info card, hint card, custodian/librarian silhouettes
                 // Positions match the drawing code above (conditional on horizontal/vertical)
-                val silSize = (100 * imgScale).toInt
-                val tomeInfoW = (80 * imgScale).toInt
-                val tomeInfoH = (112 * imgScale).toInt
-                val hintW = (100 * imgScale).toInt
-                val hintH = (140 * imgScale).toInt
+                val silSize = 100 * imgScale
+                val tomeInfoW = 80 * imgScale
+                val tomeInfoH = 112 * imgScale
+                val hintW = 100 * imgScale
+                val hintH = 140 * imgScale
                 val (hintCX, hintCY, tomeInfoCX, tomeInfoCY, silX, silY1, silY2) = if (horizontal) {
                     // Horizontal: top-right corner
                     val (silX, silY1) = imgToCanvas(mp.width - 120, 10)
@@ -3535,13 +3535,13 @@ object CthulhuWarsSolo {
                     // backing-store pixels (cx/cy above are already in backing px).
                     val (colCX, stackTopY) = libraryVerticalAnchor(canvas, canvas.width, canvas.height, imgScale)
                     val gap = 10 * imgScale
-                    val hintCX = (colCX - hintW / 2).toInt
-                    val hintCY = stackTopY.toInt
-                    val tomeInfoCX = (colCX - tomeInfoW / 2).toInt
-                    val tomeInfoCY = (stackTopY + hintH + gap).toInt
-                    val silX = (colCX - silSize / 2).toInt
-                    val silY1 = (tomeInfoCY + tomeInfoH + gap).toInt
-                    val silY2 = (silY1 + silSize + gap).toInt
+                    val hintCX = colCX - hintW / 2
+                    val hintCY = stackTopY
+                    val tomeInfoCX = colCX - tomeInfoW / 2
+                    val tomeInfoCY = stackTopY + hintH + gap
+                    val silX = colCX - silSize / 2
+                    val silY1 = tomeInfoCY + tomeInfoH + gap
+                    val silY2 = silY1 + silSize + gap
                     (hintCX, hintCY, tomeInfoCX, tomeInfoCY, silX, silY1, silY2)
                 }
                 if (cx >= tomeInfoCX && cx <= tomeInfoCX + tomeInfoW && cy >= tomeInfoCY && cy <= tomeInfoCY + tomeInfoH) {

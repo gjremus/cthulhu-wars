@@ -747,13 +747,12 @@ object Overlays {
             "<div class='p bt white-glow'>If the Opener of the Way faction is in play, Yog-Sothoth may never be covered by a Glacier, even if his Area has a Glacier Glyph and is selected.</div>" +
             "<div class='p bt white-glow'>If someone ever Creates a Gate in an Area that already contains a Glacier, that Glacier is immediately placed atop the new Gate—the Unit that Created the Gate will never have a chance to Control it.</div>" +
             "<div class='p bt white-glow'>If The Invasion faction is in play, Glaciers cover Lord's Shadows in the same way as Gates. Nobody Controls a covered Lord's Shadow, and it is considered Abandoned.</div>" +
-            "<div class='p bt white-glow'>The Primeval Map can be played without the Glacier mechanic.</div>", "10vh")
+            "<div class='p black-border'><span class='ability-color'>Optional</span> <span class='nt'>&mdash; The Primeval Map can be played without the Glacier mechanic.</span></div>", "10vh")
 
         case $("PrimevalGlacierGlyph", _ : Boolean) => yuggothIconOverlay("Glacier Glyph — Advancing Glaciers", "prim-glacier-glyph-icon",
             "<div class='p bt white-glow'>On all subsequent Doom Phases, at the end of the Doom Phase (after everyone has had the opportunity to perform a Ritual of Annihilation), the First Player must select 2 Areas on the Map that have the Glacier Glyph; these Areas cannot already have Glaciers in them. Place a Glacier in each of these 2 Areas. If there is a Gate in a selected Area the Glacier goes on top of that Gate, displacing any Controlling Unit (who remains in the Area). If there is a Chaos Gate in a selected Area, exchange the Chaos Gate with a normal Gate, place the Glacier on top of the Gate, and displace any Controlling Unit. Once every Area with a Glacier Glyph possesses a Glacier, no more Glaciers need to be placed; the remaining Areas are safe.</div>" +
             "<div class='p bt white-glow'>If the Ancients faction is in play, they may not set up in an Area with a Glacier Glyph.</div>" +
-            "<div class='p bt white-glow'>All areas with \"Ocean\" in their names are considered ocean Areas, and no others.</div>" +
-            "<div class='p bt white-glow'>The Primeval Map can be played without the Glacier mechanic.</div>", "20vh")
+            "<div class='p bt white-glow'>All areas with \"Ocean\" in their names are considered ocean Areas, and no others.</div>", "20vh")
 
         case _ => ""
     }).but("")
