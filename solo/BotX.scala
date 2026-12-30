@@ -307,9 +307,10 @@ abstract class GameEvaluation[F <: Faction](val self : F)(implicit game : Game) 
         def owner = game.factions.%(_.gates.contains(r)).single.get
         def capturers = allies.goos.none.??(others.%(f => _at(f, r).goos.any || (allies.monsterly.none && _at(f, r).monsterly.%(_.canCapture).any)))
         def desecrated = game.desecrated.contains(r)
-        def near = r.connected
-        def near2 = r.connected./~(_.connected).but(r).%!(near.has)
-        def near012 = r.connected./~(_.connected).distinct
+        // Cursed Slumber is not on the map and has no neighbours; asking the map for them crashed the Sleeper bot
+        def near : $[Region] = r.glyph.onMap.??(r.connected)
+        def near2 = near./~(_.connected).but(r).%!(near.has)
+        def near012 = near./~(_.connected).distinct
         def ocean = r.glyph == Ocean
         /* Check if unaccompanied cultist for given faction at risk of capture in this region */
         def riskyForCultists(f : Faction) = (allies ++ foes).%!(_.cultist).%!(_.faction == f).any
