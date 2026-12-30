@@ -572,6 +572,30 @@
                 text-overflow: ellipsis;
             }
 
+            .panel-note {
+                font-size: 80%;
+                line-height: 1.15;
+                margin-top: 0.2vh;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            /* Faction panel rows too narrow for one line: two smaller lines (PanelText.scala) */
+            .panel-small {
+                font-size: 60%;
+                line-height: 1.05;
+                white-space: normal;
+                overflow-wrap: anywhere;
+                display: -webkit-box;
+                -webkit-box-orient: vertical;
+                -webkit-line-clamp: 2;
+            }
+
+            .panel-three {
+                -webkit-line-clamp: 3;
+            }
+
             .loyalty-card-icon {
                 bottom: 0.25vh;
                 bottom: 0.25dvh;

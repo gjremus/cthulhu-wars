@@ -3947,7 +3947,7 @@ object CthulhuWarsSolo {
                         onclick='event.stopPropagation(); onExternalClick("${f.short}", "${s}")'
                         onpointerover='event.stopPropagation(); onExternalOver("${f.short}", "${s}")'
                         onpointerout='event.stopPropagation(); onExternalOut("${f.short}", "${s}")'
-                        >${mbImg}${acImg}${dcReservedImg}${displayText}</div>"""
+                        >${mbImg}${acImg}${dcReservedImg}${PanelText.requirement(r, displayText)}</div>"""
                     d
                 }.mkString("")
 
@@ -3957,7 +3957,7 @@ object CthulhuWarsSolo {
                 // this line, but the card carries the reminder next to the asterisks.
                 val sbrFootnote =
                     if (f == XSS)
-                        "<div style='font-size:80%;line-height:1.15;padding:0 0.3vh;margin-top:0.2vh;'>*These Spellbooks may also be fulfilled by Controlling 3 Gates in Areas with Faction Glyphs</div>"
+                        "<div class='panel-note'><span class='panel-full'>*Or Control 3 Gates in Areas with Faction Glyphs</span><span class='panel-brief' style='display:none'>*Or 3 Gates at Glyphs</span></div>"
                     else ""
 
                 val iconSpacing = 30
@@ -4101,6 +4101,9 @@ object CthulhuWarsSolo {
                     onpointerout='event.stopPropagation(); onExternalOut("${f.short}")'
                     style='position:relative; z-index:2;'
                     >${div("top")(s) + sb + sbrFootnote + lcis}</div>"""
+
+                // Phones and long texts: short or two-line rows (see PanelText.scala)
+                PanelText.fit(b.node.asInstanceOf[dom.html.Element])
 
                 val bitmap = b.get(w, h)
 
