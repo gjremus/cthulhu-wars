@@ -443,7 +443,7 @@ object FBExpansion extends Expansion {
             // Lord's Shadow / Portent Area and cleans up TI's tracking sets. It must run
             // BEFORE the gates are stripped below (its Portent branch still needs to see
             // that TI held the gate here). See Game.tiGateDestroyed.
-            game.tiGateDestroyed(r, "Crater".styled(FB), craterRule = true)
+            game.tiGateDestroyed(r, "Crater".styled(FB))
 
             gatesHere.foreach { f =>
                 // Don't destroy Yog-Sothoth gate (handled separately if ever relevant)
@@ -477,18 +477,20 @@ object FBExpansion extends Expansion {
     // Crater ability: destroy any gate in a crater region (both faction and global lists)
     def checkCraterDestroysGate(r : Region)(implicit game : Game) {
         if (game.fbCraters.has(r)) {
-            val gatesHere = game.factions.%(f => f.gates.has(r))
+            // A Lord's Shadow with no Gate beside it is reported by tiGateDestroyed
+            val gatesHere = (game.gates.has(r) || game.tiLordsShadowRegions.has(r).not).??(game.factions.%(f => f.gates.has(r)))
 
             // The Invasion (TI): the canonical hook grants the destruction reward and
             // cleans up TI's tracking sets — see Game.tiGateDestroyed. It must run BEFORE
             // the gates are stripped below.
-            game.tiGateDestroyed(r, "Crater".styled(FB), craterRule = true)
+            game.tiGateDestroyed(r, "Crater".styled(FB))
 
             gatesHere.foreach { f =>
                 f.gates = f.gates.but(r)
                 f.log("Gate in", r, "immediately destroyed by", "Crater".styled(FB))
             }
             game.gates = game.gates.but(r)
+            TI.gates = TI.gates.but(r)
             // A destroyed Chaos Gate no longer counts towards the limit of 3
             game.chaosGateRegions = game.chaosGateRegions.but(r)
             // Round 8 Bug 74: clear `onGate` on any units in this region so
@@ -755,7 +757,7 @@ object FBExpansion extends Expansion {
             // Controls, so its destruction also earns FB 1 Elder Sign (designer bug
             // r_2OLzvy_s). Read the controller BEFORE tiGateDestroyed removes the Shadow.
             val fbControlledShadow = game.tiShadowController(r) == Some(self)
-            game.tiGateDestroyed(r, "Crater".styled(FB), craterRule = true)
+            game.tiGateDestroyed(r, "Crater".styled(FB))
             if (fbControlledShadow) {
                 self.takeES(1)
                 self.log("gained", 1.es, "from", "Devil's Mark".styled(FB), "for the destroyed", "Lord's Shadow".styled(TI))
@@ -1683,12 +1685,15 @@ object FBExpansion extends Expansion {
 
         case FBTheEyeOpensCommitAction(self, pending) =>
             // Execute all pending eliminations
+            val gone = game.tiFuryFilter(self, pending./(t => game.unit(t.unit)))./(_.ref)
             pending.foreach { case FBEyeOpensTarget(r, f, uRef) =>
                 val u = game.unit(uRef)
-                game.eliminate(u)
+                val goes = gone.has(uRef)
+                if (goes)
+                    game.eliminate(u)
                 val d = self.at(r, Desiccated).head
                 game.eliminate(d)
-                self.log(TheEyeOpens.styled(FB) + ": eliminated", u.uclass.styled(f), "and", Desiccated.styled(FB), "in", r)
+                self.log(TheEyeOpens.styled(FB) + ": eliminated", goes.??(u.uclass.styled(f) + " and"), Desiccated.styled(FB), "in", r)
                 self.power += 1
                 self.log(TheEyeOpens.styled(FB) + ": gained", 1.power)
             }
@@ -1981,8 +1986,10 @@ object FBExpansion extends Expansion {
                     if (killCandidates.num <= 1) {
                         // Only the FB-selected unit (or no other choices) — eliminate it directly
                         val from = u.region
-                        game.eliminate(u)
-                        actor.log(CyclopeanGaze.styled(FB) + " - " + sourceUnit.styled(FB) + ": " + u.uclass.styled(painedFaction) + " in " + from + " had nowhere to retreat and was eliminated")
+                        if (game.tiFuryFilter(FB, $(u)).any) {
+                            game.eliminate(u)
+                            actor.log(CyclopeanGaze.styled(FB) + " - " + sourceUnit.styled(FB) + ": " + u.uclass.styled(painedFaction) + " in " + from + " had nowhere to retreat and was eliminated")
+                        }
                         Force(FBCyclopeanGazeApplyPainAction(self, actor, rest, fromBattle))
                     } else {
                         // Multiple units — painted faction chooses which to lose
@@ -2000,8 +2007,10 @@ object FBExpansion extends Expansion {
             // Round 8 Bug 51: painted faction's "soak" choice — eliminate the chosen unit
             val k = game.unit(killRef)
             val ucName = k.uclass.styled(painedFaction)
-            game.eliminate(k)
-            self.log(CyclopeanGaze.styled(FB) + " - " + sourceUnit.styled(FB) + ": " + ucName + " in " + r + " had nowhere to retreat and was eliminated")
+            if (game.tiFuryFilter(FB, $(k)).any) {
+                game.eliminate(k)
+                self.log(CyclopeanGaze.styled(FB) + " - " + sourceUnit.styled(FB) + ": " + ucName + " in " + r + " had nowhere to retreat and was eliminated")
+            }
             Force(FBCyclopeanGazeApplyPainAction(FB, actor, applyPending, fromBattle))
 
         case FBCyclopeanGazeDestinationAction(self, uRef, dest, sourceUnit, applyPending, actor, fromBattle) =>

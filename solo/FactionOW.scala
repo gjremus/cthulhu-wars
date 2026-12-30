@@ -428,7 +428,7 @@ object OWExpansion extends Expansion {
                     }
 
                 e.foreach { f =>
-                    AN.unitsAt(f, r).%(_.health == Killed).foreach { u =>
+                    game.tiFuryFilter(self, AN.unitsAt(f, r).%(_.health == Killed)).foreach { u =>
                         log(u, "was", "killed".styled("kill"))
                         game.eliminate(u)
 

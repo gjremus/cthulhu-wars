@@ -256,6 +256,9 @@ abstract class UnitClass(val name : String, val utype : UnitType, val cost : Int
     def isGOO     : Boolean = utype == GOO || utype == ElderGod
     def isElderGod: Boolean = utype == ElderGod
 
+    // The Invasion: Demon Larvae count as Acolytes for all purposes but building and controlling Gates
+    def asAcolyte : Boolean = this == Acolyte || this == DemonLarvae
+
     // Sphinx Worshippers (SW) Kidnap: a kidnapped enemy Monster "lies sideways" — exempt from
     // battle (including abilities), cannot be moved by its own owner or any other means, and
     // moves only via SW's own direct carry (SWCarryAction in FactionSW.scala, which mutates
@@ -433,6 +436,8 @@ trait Faction { f =>
     def abbr : String = style.toUpperCase.styled(style)
     val reserve = Pool(f)
     val prison = Prison(f)
+    // The Unit this Faction has in place of Acolytes
+    def acolyteClass : UnitClass = Acolyte
 
     def full = name.styled(style, "inline-block")
     def ss = short.styled(style)
@@ -602,7 +607,7 @@ object MindParasite {
     // parasitized, so the off-map exclusion explicitly permits BB.moon (while still
     // excluding pool / limbo). On-gate units stay immune per the core rule.
     def shouldParasitize(u : UnitFigure)(implicit game : Game) : |[Faction] = {
-        if ((u.uclass != Acolyte && u.uclass != EarthCat) || u.onGate || (!u.region.onMap && u.region != BB.moon)) return None
+        if ((u.uclass.asAcolyte.not && u.uclass != EarthCat) || u.onGate || (!u.region.onMap && u.region != BB.moon)) return None
         game.factions.find(f => f != u.faction && f.loyaltyCards.has(InsectsFromShaggaiCard) && f.at(u.region, InsectsFromShaggai).any)
     }
 
@@ -683,7 +688,7 @@ object MindParasite {
     def checkConversions()(implicit game : Game) : Unit = {
         // Convert Acolytes / Earth Cats that should be parasitized
         game.factions.foreach { f =>
-            f.units.%(u => (u.uclass == Acolyte || u.uclass == EarthCat) && (u.region.onMap || u.region == BB.moon) && !u.onGate).foreach { u =>
+            f.units.%(u => (u.uclass.asAcolyte || u.uclass == EarthCat) && (u.region.onMap || u.region == BB.moon) && !u.onGate).foreach { u =>
                 val sp = shouldParasitize(u)
                 sp.foreach { insectOwner =>
                     parasitize(u, insectOwner)
@@ -705,7 +710,7 @@ object MindParasite {
     // BB Fix 80 (ported to HB) — Acolyte filter extended to also match EarthCat.
     def controller(u : UnitFigure)(implicit game : Game) : |[Faction] = {
         if (u.uclass == MindParasiteCultist) |(u.faction)
-        else if ((u.uclass != Acolyte && u.uclass != EarthCat) || u.onGate) None
+        else if ((u.uclass.asAcolyte.not && u.uclass != EarthCat) || u.onGate) None
         else game.factions.find(f => f != u.faction && f.loyaltyCards.has(InsectsFromShaggaiCard) && f.at(u.region, InsectsFromShaggai).any)
     }
 }
@@ -2079,6 +2084,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
     // Number of Doom Phases elapsed. Spellbook Requirement 2 auto-awards at the end
     // of the SECOND Doom Phase (guide §1.9/§3.12).
     var tiDoomPhaseCount : Int = 0
+    var tiSecondDoomPhaseOver : Boolean = false
     // Baphomet's Fury (two-sided card, §1.8): flips permanently the first time the
     // Ritual Track Marker hits 7 (one-way historical flag, distinct from the live
     // marker). tiFuryOwner None = TI (default); Transference can move it to an enemy.
@@ -3045,29 +3051,23 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
     // what tiShadowController(r) itself already checks (owner-reported 2026-11-01,
     // The Invasion short 2 Power in "Dread versus Time" after Opener of the Way's
     // Yog-Sothoth moved into The Invasion's starting Lord's Shadow Area).
+    // The Invasion (TI): may f Awaken an Independent Great Old One that adds `added` to its
+    // total Great Old Ones (0 when it replaces one)? True for every other Faction.
+    def tiRoomForGOO(f : Faction, added : Int) : Boolean =
+        f != TI || TI.allInPlay.goos.num + added <= tiLordsShadowRegions.count(r => tiShadowController(r) == Some(TI))
+
     def tiShadowAdditionalGates(f : Faction) : Int =
         if (!factions.has(TI)) 0
         else tiLordsShadowRegions.count(r =>
             (gates.has(r) || factions.exists(e => e.unitGate.exists(_.region == r))) &&
             tiShadowController(r) == Some(f))
 
-    // The Invasion (TI) — the single canonical hook a gate-destroyer calls to grant TI
-    // the §1.10 destruction reward (2 Elder Signs when a destroyed gate was a Lord's
-    // Shadow, 1 when it was a Portent Area) and to clean up TI's own tracking sets. It
-    // reads TI's tracking sets — NOT the gate lists — so a caller MUST call it BEFORE it
-    // strips the region from game.gates / f.gates (the Portent branch still needs to see
-    // that TI held the gate there). No-op in a game without TI. `byLabel` is the pre-styled
-    // name of the destroying effect, e.g. "Crater".styled(FB) or Ithaqua.styled(self).
-    // FUTURE gate-destroyers: call this and the reward is automatic — never re-inline it.
-    //
-    // `craterRule` (designer ruling, The Invasion bug r_uVoI4-jn, 2026-12-14): when a
-    // Firstborn Crater hits an Area holding BOTH a Gate and a Lord's Shadow, the Shadow
-    // is destroyed FIRST, while the Gate (and its Controlling Unit) still stands. If a
-    // Controlled Gate there made another faction the Shadow's controller (see
-    // tiShadowController), TI gains NO Elder Signs; if TI controlled it (no Controlled
-    // Gate present), TI gains the usual 2. Crater callers MUST call this before clearing
-    // `onGate` / stripping game.gates, or the controller check sees no Gate.
-    def tiGateDestroyed(r : Region, byLabel : String, craterRule : Boolean = false) : Unit = {
+    // The Invasion (TI): every effect that destroys a Gate calls this BEFORE it clears onGate
+    // or strips game.gates, or the controller check sees no Gate. Destroys the Lord's Shadow in
+    // the Area; The Invasion gains 2 Elder Signs only for a Shadow it Controlled (designer
+    // ruling r_uVoI4-jn, all gate-destroyers). Portents are not Gates and stay (owner ruling
+    // 2026-12-30); an Eradicated Area pays for them in ShaggaiExpansion.
+    def tiGateDestroyed(r : Region, byLabel : String) : Unit = {
         if (factions.has(TI)) {
             if (tiLordsShadowRegions.has(r)) {
                 val controller = tiShadowController(r)
@@ -3079,18 +3079,13 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
                 if (shadowUnheld(r))
                     TI.log("lost a", "Lord's Shadow".styled(TI), "in", r, "to", byLabel, "— nobody Controlled it among the", "Zoogs".styled("nt") + ",", "so no", "Elder Signs".styled("es"), "gained")
                 else
-                if (craterRule && controller.exists(_ != TI)) {
+                if (controller.exists(_ != TI)) {
                     TI.log("lost a", "Lord's Shadow".styled(TI), "in", r, "to", byLabel, "— it was Controlled by", controller.get, "so no", "Elder Signs".styled("es"), "gained")
                 }
                 else {
                     TI.takeES(2)
                     TI.log("lost a", "Lord's Shadow".styled(TI), "in", r, "to", byLabel, "— gained", 2.es)
                 }
-            }
-            else if (tiPortents.contains(r) && TI.gates.has(r)) {
-                tiPortents = tiPortents - r
-                TI.takeES(1)
-                TI.log("lost a", "Portent".styled(TI), "in", r, "to", byLabel, "— gained", 1.es)
             }
         }
     }
@@ -3101,7 +3096,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
     // drop below 7 without reverting it). Called right after every ritualMarker advance.
     // Guarded → never fires in a game without TI.
     def tiCheckFuryFlip() : Unit = {
-        if (factions.has(TI) && !tiFuryFlipped && ritualTrack(ritualMarker) == 7) {
+        if (factions.has(TI) && !tiFuryFlipped && ritualTrack(ritualMarker) >= 7) {
             tiFuryFlipped = true
             log(BaphometsFury.styled(TI) + " is now active (Ritual Track reached 7)")
         }
@@ -3172,6 +3167,39 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
     // card curses/aids whoever now holds it. Guarded → both inert in any game without TI.
     def tiFuryActive : Boolean = factions.has(TI) && tiFuryFlipped
     def tiFuryOwnerF : Faction = tiFuryOwner.getOrElse(TI)
+
+    // Baphomet's Fury for every Kill or Elimination by an enemy outside the dice Kills of a
+    // Battle (those are in Battle.scala). Give it all the Units `killer` would remove at once;
+    // it returns the ones that still go. Torment: the holder's victims stay if their owner can
+    // pay the total. Transference: an enemy removing the holder's Unit takes the card at the
+    // end of the Action. Never call it for a Capture or for a Faction's own sacrifice.
+    def tiFuryFilter(killer : Faction, victims : $[UnitFigure]) : $[UnitFigure] =
+        if (tiFuryActive.not || killer.real.not)
+            victims
+        else
+            victims./(_.faction).distinct./~ { e =>
+                val l = victims.%(_.faction == e)
+
+                if (e == killer || e.real.not)
+                    l
+                else
+                if (killer == tiFuryOwnerF) {
+                    val loss = l./(u => (u.uclass.cost + 1) / 2).sum
+                    if (e.power >= loss) {
+                        e.power -= loss
+                        l.foreach(_.health = Alive)
+                        log(BaphometsFury.styled(killer) + " Torment:", e.full, "loses", loss.power, "instead of losing", l.mkString(", "))
+                        $
+                    }
+                    else
+                        l
+                }
+                else {
+                    if (e == tiFuryOwnerF)
+                        tiFuryTransferTo = |(killer)
+                    l
+                }
+            }
 
     def checkGatesLost() {
         // Primeval safety net: nobody holds a Gate under a Glacier.
@@ -3511,6 +3539,8 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
         f.es.exists(_.value > 0).$((outOfTurn && options.has(AsyncActions).not).?(InfoESOutOfTurnAction(f)).|(RevealESOutOfTurnAction(f))) ++
         // Windwalker "Anytime Spellbook" requirement — available any time, any phase, out of turn.
         (f.is[WW] && f.needs(AnytimeGainElderSigns)).$(AnytimeGainElderSignsOutOfTurnAction(f.sure[WW])) ++
+        // The Invasion: Eclipse, any time before the Doom Phase
+        (f == TI && f.can(Eclipse) && doomPhase.not && tiEclipseArmed.not).$(TIEclipseOutOfTurnAction(f)) ++
         // Moonbeast: premature return available any time (pay 1 Doom)
         (moonbeastOnSpellbook.values.exists(_._1 == f) && f.doom >= 1).$(MoonbeastPrematureReturnAction(f)) ++
         // Bokrug: give to another player (ever-present, one-time: not if already earned DoomThatCameToSarnath)
@@ -3599,6 +3629,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
             case SacrificeHighPriestAction(_, _, OutOfTurnReturn)   => true
             case DragonAscendingAction(_, _, _, _, OutOfTurnReturn) => true
             case MoonbeastReturnLoopAction(_, OutOfTurnReturn)      => true
+            case TIEclipseAnytimeAction(_, OutOfTurnReturn)         => true
             case _ => false
         }
         if (needsSavedMenu) {
@@ -4217,7 +4248,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
             })
 
         // Cthugha: replace any non-Cthugha GOO at one of f's gates (cost = 6 - replaced.cost)
-        val cthughaAvailable = loyaltyCards.has(CthughaCard) && {
+        val cthughaAvailable = loyaltyCards.has(CthughaCard) && tiRoomForGOO(f, 0) && {
             // HIGH-2 revised: ElderGod (Bastet) counts as GOO per spec §1.3.
             val allGOOs = f.allInPlay.%(_.uclass.isGOO).%(u => u.uclass != Cthugha)
             allGOOs.%(goo => {
@@ -4228,13 +4259,13 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
         }
 
         // Azathoth: needs ≥8 power and an own GOO at a controlled gate to "replace"
-        val azathothAvailable = loyaltyCards.has(AzathothIGOOCard) && f.power >= 8 &&
+        val azathothAvailable = loyaltyCards.has(AzathothIGOOCard) && tiRoomForGOO(f, 0) && f.power >= 8 &&
             f.allGates.onMapOrMoon.%(r => f.at(r).goos.any).any
 
         // Dire Yog-Sothoth (Dunwich): custom awaken routes (built inside AwakenIGOOMainAction).
         // Same helpers as the menu, so the button only shows when a route is really open.
         // Not offered under a Tenebrosum (Sin-paid) repeat.
-        val direYogAvailable = loyaltyCards.has(DireYogSothothCard) && !dcTenebrosumGuard &&
+        val direYogAvailable = loyaltyCards.has(DireYogSothothCard) && tiRoomForGOO(f, 1) && !dcTenebrosumGuard &&
             (direYogOpenerRegions(f).any || direYogGenericOptions(f).any)
 
         if (availableStandardIGOOs.any || cthughaAvailable || azathothAvailable || direYogAvailable)
@@ -4375,7 +4406,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
                 val cost = igooCost(f, igoo)
                 f.awakenIGOORegions.%(f.canAwakenIGOO).%(r => dcTenebrosumGuard || f.affords(cost)(r)).any
             })
-        val cthughaAvailable = loyaltyCards.has(CthughaCard) && {
+        val cthughaAvailable = loyaltyCards.has(CthughaCard) && tiRoomForGOO(f, 0) && {
             val allGOOs = f.allInPlay.%(_.uclass.isGOO).%(u => u.uclass != Cthugha)
             allGOOs.%(goo => {
                 val gooCost = if (goo.uclass.isInstanceOf[FactionUnitClass]) f.awakenCost(goo.uclass, goo.region).|(f.gooValue(goo.uclass)) else goo.uclass.cost
@@ -4383,7 +4414,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
                 (dcTenebrosumGuard || f.power >= cthughaCost) && f.gates.has(goo.region)
             }).any
         }
-        val azathothAvailable = loyaltyCards.has(AzathothIGOOCard) && (dcTenebrosumGuard || f.power >= 8) &&
+        val azathothAvailable = loyaltyCards.has(AzathothIGOOCard) && tiRoomForGOO(f, 0) && (dcTenebrosumGuard || f.power >= 8) &&
             f.allGates.onMapOrMoon.%(r => f.at(r).goos.any).any
         if (availableStandardIGOOs.any || cthughaAvailable || azathothAvailable)
             + AwakenIGOOMainAction(f)
@@ -4663,7 +4694,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
             }
         }
 
-        val hasInnsmouth = f.has(TheInnsmouthLook) && !f.oncePerGame.has(TheInnsmouthLook) && f.has(FatherDagon) && f.allInPlay.%(_.uclass == Acolyte).any && !f.oncePerTurn.has(TheInnsmouthLook)
+        val hasInnsmouth = f.has(TheInnsmouthLook) && !f.oncePerGame.has(TheInnsmouthLook) && f.has(FatherDagon) && f.allInPlay.%(_.uclass.asAcolyte).any && !f.oncePerTurn.has(TheInnsmouthLook)
         if (hasInnsmouth)
             + InnsmouthLookDoomAction(f)
 
@@ -5917,6 +5948,9 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
                 }
 
                 factions.foreach(_.borrowed = $)
+
+                if (tiDoomPhaseCount >= 2)
+                    tiSecondDoomPhaseOver = true
 
                 // The Invasion (TI) — Entropy Siphon (§1.10/§3.10.6): at the very end of the
                 // Doom Phase (after gate Doom, moonbeast return and Bokrug), enemies collectively

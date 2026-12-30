@@ -204,9 +204,11 @@ object WWExpansion extends Expansion {
             else {
                 val u = factions./~(_.unitGate).%(_.region == r).only
 
-                game.eliminate(u)
+                game.tiFuryFilter(self, $(u)).foreach { u =>
+                    game.eliminate(u)
 
-                self.log("eliminated", u, "in", r)
+                    self.log("eliminated", u, "in", r)
+                }
             }
 
             self.satisfy(AwakenIthaqua, "Awaken Ithaqua")

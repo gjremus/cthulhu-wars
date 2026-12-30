@@ -98,7 +98,7 @@ object GCExpansion extends Expansion {
         f.satisfyIf(OceanGates, "Four Gates exist in Ocean areas", game.allGates.%(_.glyph == Ocean).num >= 4)
     }
 
-    def perform(action : Action, soft : VoidGuard)(implicit game : Game) = action @@ {
+    def perform(action : Action, soft : VoidGuard)(implicit game : Game) : Continue = action @@ {
         // ACTIONS
         case MainAction(f : GC) if f.active.not =>
             UnknownContinue
@@ -249,6 +249,9 @@ object GCExpansion extends Expansion {
             Ask(e).each(l)(u => DreamsTargetAction(e, f, r, u).as(u.ref.full)(f, "sent", Dreams, "to", r))
 
         case DreamsTargetAction(f, e, r, u) =>
+            if (game.tiFuryFilter(e, $(game.unit(u))).none)
+                return EndAction(e)
+
             e.log("replaced", u, "with", Acolyte.styled(e))
 
             game.eliminate(u)

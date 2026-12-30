@@ -360,7 +360,7 @@ object BGExpansion extends Expansion {
                     if (n < x)
                         log("Not enough Cultists among other factions")
 
-                    f.enemies./~(_.cultistsForEnemyTargeting).foreach { c =>
+                    game.tiFuryFilter(f, f.enemies./~(_.cultistsForEnemyTargeting)).foreach { c =>
                         log(c, "was eliminated in", c.region)
                         game.eliminate(c)
                     }
@@ -468,8 +468,10 @@ object BGExpansion extends Expansion {
             })
 
         case GhrothTargetAction(self, u, f, l) =>
-            log(u, "was eliminated in", u.region)
-            game.eliminate(u)
+            game.tiFuryFilter(f, $(game.unit(u))).foreach { c =>
+                log(c, "was eliminated in", c.region)
+                game.eliminate(c)
+            }
             Force(GhrothEliminateAction(f, l))
 
         case GhrothFactionAction(self, f) =>

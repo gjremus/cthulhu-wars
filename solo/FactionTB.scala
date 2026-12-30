@@ -1107,7 +1107,8 @@ object TBExpansion extends Expansion {
                 if (unitsWithDests.none) {
                     // Defense-in-depth: never eliminate GOOs or Buildings (they were already filtered at line 946,
                     // but if this action was recorded in an old game log before the filter, replay-protect by skipping them here)
-                    remaining.foreach { ur =>
+                    val gone = game.tiFuryFilter(TB, remaining./(game.unit).%!(u => u.uclass.isGOO || u.uclass.utype == Building))./(_.ref)
+                    remaining.%(ur => gone.has(ur) || game.unit(ur).uclass.isGOO || game.unit(ur).uclass.utype == Building).foreach { ur =>
                         val u = game.unit(ur)
                         if (u.uclass.isGOO || u.uclass.utype == Building) {
                             println(s"[PSYCH SHRIEK DEFENSE] Refusing to eliminate ${u.uclass.utype} ${u.uclass} (recorded in old game log before GOO/Building filter fix)")
@@ -1117,7 +1118,7 @@ object TBExpansion extends Expansion {
                             println(s"[PSYCH SHRIEK TRACE] After eliminate: Enemy power now: ${enemy.power}")
                         }
                     }
-                    TB.log(PsychicShriek.styled(TB) + ": no legal destinations — eliminated remaining units")
+                    TB.log(PsychicShriek.styled(TB) + ": no legal destinations" + (gone.any || remaining.none).??(" — eliminated remaining units"))
                     EndAction(TB)
                 } else if (unitsWithDests.num == 1) {
                     val ur = unitsWithDests.head

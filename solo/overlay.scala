@@ -56,6 +56,32 @@ class InfoOverlay(overlay : html.Element) {
         old = None
     }
 
+    // On a narrow popup a long word in a title ("Berserkergang") is wider than the card: shrink
+    // that title only. Faction cards keep their sizes.
+    private def fitTitles(p : dom.HTMLTableElement) {
+        if (p.classList.contains("faction-table").not) {
+            val card = p.getBoundingClientRect()
+            val l = p.querySelectorAll(".h1")
+            0.until(l.length).foreach { i =>
+                val h = l(i).as[html.Element].get
+                h.style.fontSize = ""
+                val range = dom.document.createRange()
+                range.selectNodeContents(h)
+                val w = range.getBoundingClientRect().width
+                // The title may use the whole card, unless there is text beside it
+                val room = h.parentElement.as[html.TableCell]./{ c =>
+                    val cells = c.parentElement.children
+                    if (0.until(cells.length).exists(i => cells(i) != c && cells(i).textContent.trim != ""))
+                        c.getBoundingClientRect().width
+                    else
+                        card.width
+                }.|(card.width)
+                if (room > 0 && w > room * 0.96)
+                    h.style.fontSize = (250 * room * 0.94 / w).toInt + "%"
+            }
+        }
+    }
+
     // The fixed game title (id "game-title") sits above everything. On small screens it can
     // cover a faction card's name; in that case hide it while the card is showing, so it
     // looks like it is behind the overlay, the same as the map.
@@ -72,7 +98,7 @@ class InfoOverlay(overlay : html.Element) {
             else
             if (titleCheckedFor != old) {
                 titleCheckedFor = old
-                val covers = old.get.querySelector(".h1").as[html.Element].exists { h =>
+                val covers = old.get.querySelector(".h1, .white-border").as[html.Element].exists { h =>
                     val range = dom.document.createRange()
                     range.selectNodeContents(h)
                     val a = range.getBoundingClientRect()
@@ -138,6 +164,8 @@ class InfoOverlay(overlay : html.Element) {
 
             if (old.has(best).not || soonShow == 1) {
                 old = |(best)
+
+                fitTitles(best)
 
                 list.foreach { p =>
                     if (p == best && soonShow <= 1) {
@@ -813,7 +841,7 @@ object Overlays {
         // Shared common text — back of all four Whateley cards. Each Whateley card
         // links here via onExternalClick('How to Recruit Whateley Clan').
         case $("How to Recruit Whateley Clan") => whateleyClanCommonText
-        case $("WhateleyTheftLimiting") => "<span class='nt'>Limit Whateley Clan members to one loyalty card claim (either purchase or theft) per Doom Phase.</span>"
+        case $("WhateleyTheftLimiting") => spellbook("Whateley Clan Theft Limiting", "Variant", "Limit Whateley Clan members to one loyalty card claim (either purchase or theft) per Doom Phase.")
 
         case _ => ""
     }).but("")
@@ -2761,33 +2789,35 @@ object Overlays {
             </tbody>
         </table>"""
 
-    def requirement(text : String) = s"""
+    // The parchment strip holds a short text; a long one gets the large card.
+    def requirement(text : String) : String = if (text.replaceAll("<[^>]*>", "").length > 130) rulesCard("", text) else s"""
         <table class="requirement-table" style="">
             <tbody>
                 <tr>
-                    <td style="width:20%"></td>
-                    <td style="width:60%; vertical-align:middle; text-align:center;">
+                    <td class="req-side"></td>
+                    <td style="vertical-align:middle; text-align:center;">
                         <div class="white-border">
-                            ${text}
+                            <div>${text}</div>
                         </div>
                     </td>
-                    <td style="width:20%"></td>
+                    <td class="req-side"></td>
                 </tr>
             </tbody>
         </table>"""
 
-    def requirementH(heading : String, text : String) = s"""
-        <table class="requirement-table" style="">
+    // A rules card with several paragraphs: the large card, with a wider column than a Spellbook's.
+    def rulesCard(heading : String, paragraphs : String*) = s"""
+        <table class="spellbook-table" style="">
             <tbody>
                 <tr>
-                    <td style="width:20%"></td>
-                    <td style="width:60%; vertical-align:middle; text-align:center;">
-                        <div class="h1 black-border"><span class="lb inline-block">${heading}</span></div>
+                    <td style="width:12%"></td>
+                    <td style="width:76%; vertical-align:middle; text-align:center;">
+                        ${(heading != "").??(s"""<div class="h1 black-border"><span class="lb inline-block">${heading}</span></div>""")}
                         <div class="white-border">
-                            ${text}
+                            ${paragraphs./(p => "<div class=p>" + p + "</div>").mkString("")}
                         </div>
                     </td>
-                    <td style="width:20%"></td>
+                    <td style="width:12%"></td>
                 </tr>
             </tbody>
         </table>"""
@@ -3091,19 +3121,22 @@ object Overlays {
     def tiOverlay(s : $[Any]) : String = s match {
         case $("TI") => tiFactionOverlay()
 
-        // Setup (guide §1.6). LAYER 1 note: the Lord's Shadow is stood in by an
-        // ordinary Controlled Gate and the opponent Portent-placement step is deferred.
-        case $("TI", "Setup") => requirementH("Setup", "After Windwalker, start with 8 Power and place a Lord's Shadow, a Fiend and 6 Demon Larvae in any unoccupied Area (following any Map restrictions that would apply to Opener of the Way). You can only Awaken Independent Great Old Ones if doing so would not have you Control more total Great Old Ones than Lord's Shadows.")
+        case $("TI", "Setup") => rulesCard("Setup",
+            "After Windwalker, start with 8 Power and place a Lord's Shadow, a Fiend and 6 Demon Larvae in any unoccupied Area (following any Map restrictions that would apply to Opener of the Way).",
+            "Follow the Setup instructions on the Lord's Shadow Card.",
+            "You can only Awaken Independent Great Old Ones if doing so would not have you Control more total Great Old Ones than Lord's Shadows.")
 
-        // Portents reference card (§1.6 area) — verbatim text, owner-supplied image.
-        case $("TI", "Portents") => requirementH("Portents", "At the end of your setup (after you've chosen your Start location and before Opener of the Way has set up), in turn order, each non-Invasion Player (including Opener of the Way) places one Portent in any Area not containing a Gate or Portent, and also not adjacent to The Invasion's Start Area (max 5 Portents may be placed in this way).")
+        case $("TI", "Portents") => rulesCard("Portents",
+            "At the end of your setup (after you've chosen your Start location and before Opener of the Way has set up), in turn order, each non-Invasion Player (including Opener of the Way) places one Portent in any Area not containing a Gate or Portent, and also not adjacent to The Invasion's Start Area (max 5 Portents may be placed in this way).")
 
-        // Lord's Shadows reference card — verbatim text, owner-supplied image.
-        // Dispatch key deliberately omits the apostrophe ("Lords Shadows", not "Lord's Shadows"):
-        // an apostrophe here breaks the onclick="onExternalClick('TI', '...')" HTML attribute,
-        // since the browser's HTML-attribute parsing happens before the JS string is read, so
-        // neither a raw apostrophe nor an &#39; entity survives as a literal character in time.
-        case $("TI", "Lords Shadows") => requirementH("Lord's Shadows", "Lord's Shadows are identical to Gates for all purposes except the following:<br>1) Lord's Shadows cannot be moved.<br>2) Gates may be built in Areas with Lord's Shadows (however, they still may not be moved there by abilities like <i>The Beyond One</i>, as that ability specifies that the Gate moved can't be moved to another Area with a Gate).<br>3) Lord's Shadows are Controlled by The Invasion player by default (without a Controlling Unit) unless there is a Controlled Gate in the same Area, in which case that player Controls the Shadow as an additional Gate. Yog-Sothoth counts as a Gate for this purpose if he's the only non-Shadow Gate in the Area.<br><br>If an Invasion-Controlled Lord's Shadow is destroyed (e.g. Ithaqua, the Dhole, etc.), Invasion gain 2 Elder Signs instead of any other reward or effect. If an Area with Portents is destroyed (e.g. Shaggai), Invasion gains 1 Elder Sign.")
+        // The key has no apostrophe: one would end the string in the card's onclick attribute.
+        case $("TI", "Lords Shadows") => rulesCard("Lord's Shadows",
+            "Lord's Shadows are identical to Gates for all purposes except the following:",
+            "1) Lord's Shadows cannot be moved.",
+            "2) Gates may be built in Areas with Lord's Shadows (however, they still may not be moved there by abilities like <i>The Beyond One</i>, as that ability specifies that the Gate moved can't be moved to another Area with a Gate).",
+            "3) Lord's Shadows are Controlled by The Invasion player by default (without a Controlling Unit) unless there is a Controlled Gate in the same Area, in which case that player Controls the Shadow as an additional Gate. Yog-Sothoth counts as a Gate for this purpose if he's the only non-Shadow Gate in the Area.",
+            "If an Invasion-Controlled Lord's Shadow is destroyed (e.g. Ithaqua, the Bhole, etc.), The Invasion gains 2 Elder Signs instead of any other reward or effect.",
+            "If an Area with Portents is destroyed (e.g. Shaggai), The Invasion gains 1 Elder Sign.")
 
         // Spellbook requirements (guide §1.9) — the six brown boxes.
         case $("TI", TIAwakenBaphomet.text)      => requirement("Awaken Baphomet.")
@@ -3126,7 +3159,7 @@ object Overlays {
         case $("TI", Eclipse.name)        => spellbook(Eclipse.name, "Only Once", "Play this at any time prior to the Doom Phase. All other Factions (except Sleeper, if copying Eternal Servitude) do not gain Doom for Unit-Controlled Gates this Doom Phase. They may still earn Doom from Rituals and other effects, if able. Flip this Spellbook face down after use to indicate it cannot be used again.")
         case $("TI", Infernolatreia.name) => spellbook(Infernolatreia.name, "Ongoing", "If you would gain 1 or more Elder Signs, you may instead first draw and look at Elder Signs equal to the number of your Lord's Shadows plus one. Keep the gained amount and return the rest (if any).")
         case $("TI", Hellgate.name)       => spellbook(Hellgate.name, "Action: Cost 2", "Relocate any number of your Units from a single Area with a Lord's Shadow to another single Area with a Lord's Shadow.")
-        case $("TI", BloodOffering.name)  => spellbook(BloodOffering.name, "Action: Cost 0", "Draw and reveal 4 Elder Signs. Enemies have 2 minutes to offer you a Cultist from play in exchange for the Doom from a single revealed Elder Sign. You may accept one offer and Capture that Cultist; that player gains Doom for that Elder Sign, which is discarded. Return all remaining Elder Signs to the pool. Flip this face down until the Gather Power Phase.")
+        case $("TI", BloodOffering.name)  => spellbook(BloodOffering.name, "Action: Cost 0", "Draw and reveal 4 Elder Signs. Enemies have 2 minutes to offer you a Cultist from play in exchange for the Doom from a single revealed Elder Sign. If any enemy makes an offer, you must accept one of them (no declining) and Capture that Cultist; that player gains Doom for that Elder Sign, which is discarded. Return all remaining Elder Signs to the pool. Flip this face down until the Gather Power Phase.")
         case $("TI", EntropySiphon.name)  => spellbook(EntropySiphon.name, "Ongoing", "Fiends can Control Gates. At the end of the Doom Phase, enemies must collectively decide how to lose 4 Power for each Fiend-Controlled Gate. For every 4 Power not lost this way, all players with more Doom than you lose 1 Doom.")
 
         case _ => ""

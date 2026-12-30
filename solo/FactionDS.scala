@@ -263,7 +263,7 @@ object DSExpansion extends Expansion {
             if (f.can(FiendishGrowth) && f.all(AvatarAntithesis).any && (f.pool.monsters ++ f.pool.acolytes).any && f.affords(1)(f.all(AvatarAntithesis).head.region))
                 + FiendishGrowthAction(f)
 
-            if (f.can(Traitors) && game.chaosGateRegions.%(r => DS.gates.has(r) && f.affords(1)(r)).any && f.enemies.%(_.pool.cultists.any).any)
+            if (f.can(Traitors) && game.chaosGateRegions.%(r => DS.gates.has(r) && f.at(r).cultists.any && f.affords(1)(r)).any && f.enemies.%(_.pool.cultists.any).any)
                 + TraitorsAction(f)
 
             // Alternate spellbook: Omnipotence (Action Cost 1) — move Avatars
@@ -660,7 +660,7 @@ object DSExpansion extends Expansion {
 
         // TRAITORS!
         case TraitorsAction(self) =>
-            val valid = game.chaosGateRegions.%(r => DS.gates.has(r) && self.affords(1)(r))
+            val valid = game.chaosGateRegions.%(r => DS.gates.has(r) && self.at(r).cultists.any && self.affords(1)(r))
             Ask(self).list(valid./(r => TraitorsChaosGateAction(self, r))).cancel
 
         case TraitorsChaosGateAction(self, r) =>
@@ -670,8 +670,9 @@ object DSExpansion extends Expansion {
         case TraitorsFactionAction(self, r, target, uc) =>
             self.power -= 1
             self.payTax(r)
-            val acolyte = self.at(r).one(Acolyte)
-            game.eliminate(acolyte)
+            // "its Controlling Cultist": an Acolyte or a High Priest
+            val cultists = self.at(r).cultists
+            cultists.%(_.uclass == Acolyte).starting.orElse(cultists.%(_.onGate).starting).orElse(cultists.starting).foreach(game.eliminate)
             game.chaosGateRegions = game.chaosGateRegions.%(c => c != r)
             DS.gates = DS.gates.%(c => c != r)
             target.place(uc, r)

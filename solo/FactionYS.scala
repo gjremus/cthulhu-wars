@@ -371,9 +371,15 @@ object YSExpansion extends Expansion {
             val c = f.at(r).%(_.targetableAsCultistByEnemy).sortBy(_.onGate).first
             self.power -= 1
             self.payTax(r)
-            game.eliminate(c)
-            self.place(Undead, r)
-            self.log("replaced", c, "in", r, "with", Undead)
+            if (game.tiFuryFilter(self, $(c)).any) {
+                game.eliminate(c)
+                self.place(Undead, r)
+                self.log("replaced", c, "in", r, "with", Undead)
+            }
+            else {
+                self.place(Undead, r)
+                self.log("placed", Undead, "in", r)
+            }
             // Round 8 Bug 76: register as a CG edge case. Zingaya technically
             // produces a positive YS delta in the target region (Undead placed),
             // so the standard snapshot-delta detector should catch it — but

@@ -509,8 +509,11 @@ object TRBExpansion extends Expansion {
 
         case TRBGodsPlagueEliminateAction(f, u, rest) =>
             val fig = game.unit(u)
-            f.log("God's Plague".styled(TRB) + ":", fig.faction.name + "'s", fig.uclass.styled(fig.faction), "had nowhere to retreat and was eliminated")
-            game.eliminate(fig)
+            f.log("God's Plague".styled(TRB) + ":", fig.faction.name + "'s", fig.uclass.styled(fig.faction), "had nowhere to retreat")
+            game.tiFuryFilter(f, $(fig)).foreach { u =>
+                f.log(u.uclass.styled(u.faction), "was eliminated")
+                game.eliminate(u)
+            }
             Force(TRBGodsPlagueChooseDestAction(f, rest))
 
         // ── RITUAL OF ANNIHILATION (Pale Rider SBR 4 trigger) ────────────────

@@ -937,7 +937,7 @@ object IGOOsExpansion extends Expansion {
             }
 
         case AwakenDireYogMainAction(self) =>
-            val direYogAvailable = game.loyaltyCards.has(DireYogSothothCard) && !game.dcTenebrosumGuard
+            val direYogAvailable = game.loyaltyCards.has(DireYogSothothCard) && game.tiRoomForGOO(self, 1) && !game.dcTenebrosumGuard
             if (!direYogAvailable) {
                 self.log("cannot awaken", DireYogSothoth.name.styled("nt"))
                 EndAction(self)
@@ -1066,7 +1066,7 @@ object IGOOsExpansion extends Expansion {
                     self.awakenIGOORegions.%(self.canAwakenIGOO).%(r => game.dcTenebrosumGuard || self.affords(cost)(r)).any
                 })
 
-            val cthughaAvailable = game.loyaltyCards.has(CthughaCard) && {
+            val cthughaAvailable = game.loyaltyCards.has(CthughaCard) && game.tiRoomForGOO(self, 0) && {
                 // HB Fix 129: use isGOO (includes ElderGod/Bastet) to match tenebrosumIndependentAwakensOnly
                 val allGOOs = self.allInPlay.%(_.uclass.isGOO).%(u => u.uclass != Cthugha)
                 allGOOs.%(goo => {
@@ -1077,7 +1077,7 @@ object IGOOsExpansion extends Expansion {
             }
 
             // DGT: Death counts as a GOO for iGOO awakening
-            val azathothAvailable = game.loyaltyCards.has(AzathothIGOOCard) && (game.dcTenebrosumGuard || self.canSpend(8)) &&
+            val azathothAvailable = game.loyaltyCards.has(AzathothIGOOCard) && game.tiRoomForGOO(self, 0) && (game.dcTenebrosumGuard || self.canSpend(8)) &&
                 self.allGates.onMapOrMoon.%(r => self.at(r).goos.any || (game.setup.has(DGT) && self == DGT && self.at(r, Death).any)).any
 
             // Build name-keyed entries (Entry case class) and sort by name.
@@ -1116,7 +1116,7 @@ object IGOOsExpansion extends Expansion {
             // offered for Dire Yog (its cost can go negative and would need Sin
             // accounting) — gated on !dcTenebrosumGuard, matching the availability
             // check in Game.independents / tenebrosumIndependentAwakensOnly.
-            val direYogAvailable = game.loyaltyCards.has(DireYogSothothCard) && !game.dcTenebrosumGuard
+            val direYogAvailable = game.loyaltyCards.has(DireYogSothothCard) && game.tiRoomForGOO(self, 1) && !game.dcTenebrosumGuard
             // Single entry for Dire Yog that leads to submenu of awakening options
             val direYogEntry : $[IGOOEntry] =
                 (direYogAvailable && (game.direYogOpenerRegions(self).any || game.direYogGenericOptions(self).any))
@@ -1346,6 +1346,7 @@ object IGOOsExpansion extends Expansion {
             game.ritualHistoryCeremony :+= true
             if (game.ritualTrack(game.ritualMarker) != 999)
                 game.ritualMarker += 1
+            game.tiCheckFuryFlip()
             game.showROAT()
             self.acted = true
             self.satisfy(PerformRitual, "Perform Ritual of Annihilation")
@@ -1579,7 +1580,7 @@ object IGOOsExpansion extends Expansion {
 
         // Innsmouth Look doom menu action — chains to acolyte selection, then back to DoomAction
         case InnsmouthLookDoomAction(self) =>
-            val acolytes = self.allInPlay.%(_.uclass == Acolyte)
+            val acolytes = self.allInPlay.%(_.uclass.asAcolyte)
             if (acolytes.any) {
                 // Distinguish on-gate vs off-gate in the menu
                 Ask(self).each(acolytes)(u => InnsmouthLookChooseAction(self, u.ref, InnsmouthLookDoomDoneAction(self)))
@@ -1602,7 +1603,7 @@ object IGOOsExpansion extends Expansion {
 
         // Father Dagon: The Innsmouth Look — forced Acolyte removal (player chooses which)
         case InnsmouthLookRemoveAction(self, then) =>
-            val acolytes = self.allInPlay.%(_.uclass == Acolyte)
+            val acolytes = self.allInPlay.%(_.uclass.asAcolyte)
             if (acolytes.any) {
                 Ask(self).each(acolytes)(u => InnsmouthLookChooseAction(self, u.ref, then))
             } else {
@@ -1613,7 +1614,7 @@ object IGOOsExpansion extends Expansion {
             val removedRegion = game.unitOpt(u)./(_.region.toString).|("|unknown|")
             self.units = self.units.%(_.ref != u)
             self.power += 6
-            self.log("The Innsmouth Look".styled("nt") + ": removed", Acolyte.styled(self), "from", removedRegion, "permanently, gained", 6.power)
+            self.log("The Innsmouth Look".styled("nt") + ": removed", self.acolyteClass.styled(self), "from", removedRegion, "permanently, gained", 6.power)
             Force(then)
 
         // Mother Hydra: The Zygote spellbook — place Acolytes from Pool one by one
@@ -1622,7 +1623,7 @@ object IGOOsExpansion extends Expansion {
             Force(TheZygoteContinueAction(self))
 
         case TheZygoteContinueAction(self) =>
-            val remaining = self.pool(Acolyte).num
+            val remaining = self.pool(self.acolyteClass).num
             if (remaining == 0) {
                 self.log("The Zygote".styled("nt") + ": all Acolytes placed")
                 EndAction(self)
@@ -1641,9 +1642,9 @@ object IGOOsExpansion extends Expansion {
             // is genuinely left; otherwise end WITHOUT looping back into the continue
             // step, which would re-log "all Acolytes placed" once per leftover step.
             // Live play always matches, so behavior there is unchanged.
-            if (self.pool(Acolyte).num > 0) {
-                self.place(Acolyte, r)
-                self.log("The Zygote".styled("nt") + ": placed", Acolyte.styled(self), "in", r, "(" + (remaining - 1) + " remaining)")
+            if (self.pool(self.acolyteClass).num > 0) {
+                self.place(self.acolyteClass, r)
+                self.log("The Zygote".styled("nt") + ": placed", self.acolyteClass.styled(self), "in", r, "(" + (remaining - 1) + " remaining)")
                 Force(TheZygoteContinueAction(self))
             } else {
                 EndAction(self)
@@ -1908,7 +1909,8 @@ object IGOOsExpansion extends Expansion {
         case DoomSarnathEliminateUnit(self, owner, u, then) =>
             val elimRegion = game.unitOpt(u)./(_.region.toString).|("?")
             val elimName = game.unitOpt(u)./(_.styledName).|(u.uclass.styled(owner))
-            game.unitOpt(u).foreach(game.eliminate)
+            val gone = game.unitOpt(u)./~(x => game.tiFuryFilter(self, $(x)).starting)
+            gone.foreach(game.eliminate)
             self.log(self.full, "chose to eliminate", owner.full, elimName, "from", elimRegion, "for", "Doom that Came to Sarnath".styled("nt"))
             Force(then)
 

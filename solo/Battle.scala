@@ -581,6 +581,10 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
         eliminationCause += ref -> by
     }
 
+    // Baphomet's Fury: true if Torment keeps this Unit from its Battle opponent
+    def furySpares(u : UnitFigure) : Boolean =
+        sides.has(u.faction) && game.tiFuryFilter(u.faction.opponent, $(u)).none
+
     def eliminate(u : UnitFigure) {
         if (u.faction == attacker) eliminationCause += u.ref -> defender
         else if (u.faction == defender) eliminationCause += u.ref -> attacker
@@ -751,7 +755,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             // EliminatePhase's one-time removal sweep (see BattlePhase order above) — so a Pain
             // converted to a Kill here would never actually be removed from the map. Eliminate
             // it immediately via the same eliminate() every other Kill uses at EliminatePhase.
-            if (unit.health == Killed) eliminate(unit)
+            if (unit.health == Killed && furySpares(unit).not) eliminate(unit)
             println("TRACE_VERM after eliminate: ref=" + unit.ref + " region=" + unit.region + " health=" + unit.health + " tagEliminated=" + unit.tag(Eliminated))
             return
         }
@@ -2600,8 +2604,10 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                             }
                             else
                             if (count >= targets.num) {
-                                log(targets./(_.short).mkString(", ") + (targets.num > 1).?(" were ").|(" was ") + "eliminated with", Berserkergang)
-                                targets.foreach(eliminate)
+                                val gone = game.tiFuryFilter(s, targets)
+                                if (gone.any)
+                                    log(gone./(_.short).mkString(", ") + (gone.num > 1).?(" were ").|(" was ") + "eliminated with", Berserkergang)
+                                gone.foreach(eliminate)
                             }
                             else
                                 return Ask(s.opponent).each(targets)(u => BerserkergangAction(s.opponent, count, u).as(u.ref.full)(Berserkergang, "eliminates", (count > 1).?("" + count + " units")))
@@ -3688,6 +3694,8 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
 
         case QuachilDustToDustESAction(self, uRef, quOwner) =>
             val u = game.unit(uRef)
+            if (game.tiFuryFilter(quOwner, $(u)).none)
+                return proceed()
             quOwner.takeES(1)
             log(quOwner.full, "gained", 1.es, "from", "Dust to Dust".styled("nt"), "(", u.uclass.styled(self), "killed)")
             // Unit is still killed — exempt from forces and eliminate normally
@@ -4090,8 +4098,10 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 self.log("had nowhere to retreat but", u, "remained as an", Emissary)
             }
             else {
-                self.log("had nowhere to retreat and eliminated", u)
-                eliminate(u)
+                if (furySpares(u).not) {
+                    self.log("had nowhere to retreat and eliminated", u)
+                    eliminate(u)
+                }
             }
             self.forces.foreach(_.health = Alive)
             proceed()
@@ -4100,8 +4110,10 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             jump(BloatedWomanVelvetFanPhase)
 
         case CosmicRulerDeclineNoWayAction(self, u) =>
-            self.log("had nowhere to retreat and eliminated", u)
-            eliminate(u)
+            if (furySpares(u).not) {
+                self.log("had nowhere to retreat and eliminated", u)
+                eliminate(u)
+            }
             self.forces.foreach(_.health = Alive)
             proceed()
 
@@ -4111,8 +4123,10 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
 
         case DevourAction(self, u) =>
             u.faction.opponent.add(Devour)
-            eliminate(u)
-            log(u, "was devoured by", self.opponent)
+            if (furySpares(u).not) {
+                eliminate(u)
+                log(u, "was devoured by", self.opponent)
+            }
             proceed()
 
         // ABSORB
@@ -4141,8 +4155,10 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
 
         case AbductAction(self, u, t) =>
             eliminateBy(u, u.faction)
-            eliminate(t)
-            log(t, "was abducted by", u)
+            if (furySpares(t).not) {
+                eliminate(t)
+                log(t, "was abducted by", u)
+            }
             proceed()
 
         // INVISIBILITY
@@ -4579,8 +4595,10 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
 
         // BERSERKERGANG
         case BerserkergangAction(self, n, u) =>
-            eliminate(u)
-            log(u, "was eliminated with", Berserkergang)
+            if (furySpares(u).not) {
+                eliminate(u)
+                log(u, "was eliminated with", Berserkergang)
+            }
             // Follow-up picks when more than one Gnoph-Keh was killed: label each option
             // the same way as the first pick (unlabelled options rendered as "N/A"), and
             // proceed if no Monster or Cultist is left to eliminate (an empty Ask would hang).
@@ -4671,6 +4689,8 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
             // attempt to render the UnitRef back to a unit (`Game.unit(ur)`)
             // would throw `None.get` from `.only` because the unit is no longer
             // in `f.units`. Pre-format the log line first, then eliminate.
+            if (furySpares(u)) {}
+            else
             if (u.uclass == Nyogtha && self.all(Nyogtha).num > 1) {
                 log("All", u, "were eliminated with", UnholyGround)
 
@@ -4695,8 +4715,13 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
 
             val p = u.cultist.?(self.opponent.recruitCost(u.uclass, arena)).|(self.opponent.summonCost(u.uclass, arena))
 
-            eliminate(u)
+            val spared = furySpares(u)
 
+            if (spared.not)
+                eliminate(u)
+
+            if (spared) {}
+            else
             if (self.opponent.real) {
                 self.opponent.power += p
 

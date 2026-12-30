@@ -526,9 +526,11 @@ object SWExpansion extends Expansion {
             val owner = game.swControlledOriginalFaction.getOrElse(u.ref, u.faction)
             val gain = math.max(0, u.uclass.cost - SWValues.BottomlessPit_costMinus)
             self.power -= SWValues.BottomlessPit_cost
-            self.log(BottomlessPit.styled(SW) + ": eliminated", u.uclass.styled(owner), "in", r, "for", gain.es)
-            game.eliminate(u)
-            self.es ++= gain.times(ElderSign(0))
+            if (game.tiFuryFilter(self, $(u)).any) {
+                self.log(BottomlessPit.styled(SW) + ": eliminated", u.uclass.styled(owner), "in", r, "for", gain.es)
+                game.eliminate(u)
+                self.es ++= gain.times(ElderSign(0))
+            }
             // Hunger -1 (fixed, per the designer's explicit "build as fixed costs" note on the
             // ae section) — NOT the dynamic ES amount just gained above.
             changeHunger(-SWValues.Hunger_bottomlessPitSpend, "Bottomless Pit performed")

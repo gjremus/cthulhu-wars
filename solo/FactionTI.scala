@@ -134,6 +134,12 @@ case object TI extends Faction { f =>
     // menu never offers him).
     override def awakenCost(u : UnitClass, r : Region)(implicit game : Game) : |[Int] = None
 
+    // Setup: no more total Great Old Ones than Lord's Shadows Controlled.
+    override def acolyteClass : UnitClass = DemonLarvae
+
+    override def canAwakenIGOO(r : Region)(implicit game : Game) : Boolean =
+        super.canAwakenIGOO(r) && game.tiRoomForGOO(this, 1)
+
     // Combat (recomputed at read time — Battle.scala reads strength() live, §2.12):
     //   Gryllus = 1, Fiend = 3, Demon Larvae = 0.
     //   Baphomet = 4 + Doom earned from Elder Signs this Action Phase (§1.8). The
@@ -204,6 +210,11 @@ case class TIHellgateDoneAction() extends BaseFactionAction(None, "Done".styled(
 // Doom Phase and is marked used-forever (TI.oncePerGame) so it can never be replayed.
 case class TIEclipseMainAction() extends OptionFactionAction("Eclipse — deny enemies gate Doom next Doom Phase (one-shot)") with MainQuestion { override def self = TI }
 
+// Eclipse on another player's turn, or when The Invasion is out of Power or has already acted:
+// "at any time prior to the Doom Phase". The first step only asks to confirm.
+case class TIEclipseOutOfTurnAction(self : Faction) extends BaseFactionAction(Eclipse.styled(TI), "Play " + Eclipse.styled(TI)) with Soft
+case class TIEclipseAnytimeAction(self : Faction, then : ForcedAction) extends BaseFactionAction(Eclipse.styled(TI), "Play now — enemies gain no Doom from Unit-Controlled Gates next Doom Phase (one-shot)") with OutOfTurn
+
 // Scavenge (Gryllus-linked library Spellbook, Action cost 2, §1.10/§3.10.1): a two-step
 // Action.  STEP 1 — move any number of TI Gryllusses for FREE (each moves one adjacent Area,
 // standard movement; the 2 Power is the whole Action cost, not a per-move charge).  STEP 2 —
@@ -230,7 +241,7 @@ case class TIScavengeAreaLoopAction() extends ForcedAction with Soft
 case class TIScavengeBattleAction(r : Region, f : Faction) extends BaseFactionAction(
     g => "Scavenge Battle " + f + " in " + r, implicit g => "Battle " + f.full + " in " + r) { override def self = TI }
 case class TIScavengeCaptureAction(r : Region, f : Faction) extends BaseFactionAction(
-    g => "Scavenge Capture in " + r, implicit g => "Capture in " + r + " (1 Power)") with Soft { override def self = TI }
+    g => "Scavenge Capture in " + r, implicit g => "Capture in " + r + g.tiUnquenchable(TI, r).?(" (1 Doom)").|(" (1 Power)")) with Soft { override def self = TI }
 case class TIScavengeCaptureTargetAction(r : Region, f : Faction, ur : UnitRef) extends BaseFactionAction(
     g => "Scavenge capture " + ur + " in " + r, implicit g => "" + ur.full) { override def self = TI }
 case class TIScavengeDoneAction() extends BaseFactionAction(None, "Done") { override def self = TI }
@@ -412,7 +423,7 @@ object TIExpansion extends Expansion {
         // SBR1: Baphomet in play (also satisfied inline in the awaken handler).
         TI.satisfyIf(TIAwakenBaphomet, "Awaken Baphomet", TI.onMap(Baphomet).not(Zeroed).any)
         // SBR2: at (the second) Doom Phase — all other players also lose 1 Doom.
-        if (TI.needs(TISecondDoomPhase) && game.tiDoomPhaseCount >= 2) {
+        if (TI.needs(TISecondDoomPhase) && game.tiSecondDoomPhaseOver) {
             TI.satisfy(TISecondDoomPhase, "End of the second Doom Phase")
             TI.enemies.foreach { e =>
                 if (e.doom > 0) {
@@ -448,6 +459,10 @@ object TIExpansion extends Expansion {
         game.tiFuryTransferTo = None
     }
 
+    // Awaken Baphomet and Sacrament of Flesh remove a Faction Unit: no neutral Monster,
+    // Independent Great Old One or High Priest, and never Baphomet himself.
+    private def tiRemovable(u : UnitFigure) : Boolean = u.uclass.is[FactionUnitClass] && u.uclass != Baphomet
+
     def perform(action : Action, soft : VoidGuard)(implicit game : Game) : Continue = action @@ {
 
         // ================================================================
@@ -465,7 +480,8 @@ object TIExpansion extends Expansion {
             && game.setup.but(TI).but(OW).forall(game.starting.contains) =>
             val eligible = game.board.regions.%(r =>
                 game.factions.forall(e => e.at(r).none) &&
-                game.starting.values.$.has(r).not)
+                game.starting.values.$.has(r).not &&
+                game.board.starting(OW).has(r))   // Opener of the Way's Map restrictions
             if (eligible.num == 1)
                 Force(StartingRegionAction(TI, eligible.head))
             else
@@ -575,7 +591,7 @@ object TIExpansion extends Expansion {
             // Awaken Baphomet (§1.8/§3.4.1): whenever TI controls at least one non-Baphomet
             // unit on the map and Baphomet is not yet in play.
             if (f.pool(Baphomet).not(Zeroed).any && f.onMap(Baphomet).not(Zeroed).none) {
-                val rs = f.allInPlay.%(u => u.uclass != Baphomet && u.region.onMap).not(Zeroed)./(_.region).distinct
+                val rs = f.allInPlay.%(u => tiRemovable(u) && u.region.onMap).not(Zeroed)./(_.region).distinct
                 if (rs.any)
                     + TIAwakenBaphometMainAction(rs)
             }
@@ -641,9 +657,16 @@ object TIExpansion extends Expansion {
                     game.tiLordsShadowCreated += 1
                     // Primeval: a Shadow created on a Glacier is covered at once
                     game.coverGate(r)
-                    if (TI.pool(Fiend).not(Zeroed).any)
+                    val fiend = TI.pool(Fiend).not(Zeroed).any
+                    if (fiend)
                         TI.place(Fiend, r)
-                    TI.log(Portend.styled(TI) + ":", "4 Portents in", r, "became a", "Lord's Shadow".styled(TI), "and a", Fiend.styled(TI))
+                    if (fiend)
+                        TI.log(Portend.styled(TI) + ":", "4 Portents in", r, "became a", "Lord's Shadow".styled(TI), "and a", Fiend.styled(TI))
+                    else
+                        TI.log(Portend.styled(TI) + ":", "4 Portents in", r, "became a", "Lord's Shadow".styled(TI))
+                    // Same as a Gate built on a Crater
+                    if (game.factions.has(FB))
+                        FBExpansion.checkCraterDestroysGate(r)
                     // Requirements 5/6 are satisfied by triggers() off tiLordsShadowCreated.
                 }
                 else {
@@ -660,7 +683,7 @@ object TIExpansion extends Expansion {
             Ask(TI).each(l)(r => TIAwakenBaphometRegionAction(r).as(r)(TI, "Awaken Baphomet in")).cancel
 
         case TIAwakenBaphometRegionAction(r) =>
-            val ucs = TI.at(r).%(u => u.uclass != Baphomet).not(Zeroed)./(_.uclass).distinct
+            val ucs = TI.at(r).%(tiRemovable).not(Zeroed)./(_.uclass).distinct
             if (ucs.none)
                 EndAction(TI)
             else
@@ -736,7 +759,7 @@ object TIExpansion extends Expansion {
         case TISacramentResolveAction(toRemove, esGain) =>
             // Baphomet himself is exempt from this removal pool, same as the
             // Awaken-Baphomet sacrifice (TIAwakenBaphometRegionAction) already excludes him.
-            val units = TI.allInPlay.%(_.region.onMapOrMoon).not(Zeroed).%(_.uclass != Baphomet)
+            val units = TI.allInPlay.%(_.region.onMapOrMoon).not(Zeroed).%(tiRemovable)
             if (toRemove <= 0 || units.none) {
                 if (esGain > 0) {
                     TI.takeES(esGain)
@@ -805,6 +828,7 @@ object TIExpansion extends Expansion {
             }
             val u = TI.at(src, uc).not(Moved).first
             u.region = dst
+            u.onGate = false
             u.add(Moved)
             TI.log(uc.styled(TI), "relocated from", src, "to", dst, "via", Hellgate.styled(TI))
             Force(TIHellgateLoopAction(src, dst))
@@ -816,6 +840,17 @@ object TIExpansion extends Expansion {
         // ================================================================
         // ECLIPSE (§1.10 / §2.7)
         // ================================================================
+        case TIEclipseOutOfTurnAction(self) =>
+            Ask(self).add(TIEclipseAnytimeAction(self, OutOfTurnReturn)).cancel
+
+        case TIEclipseAnytimeAction(self, then) =>
+            if (game.tiEclipseArmed.not) {
+                game.tiEclipseArmed = true
+                TI.oncePerGame :+= Eclipse
+                TI.log("plays", Eclipse.styled(TI), "— enemies gain no Doom from Unit-Controlled Gates next Doom Phase")
+            }
+            Force(then)
+
         case TIEclipseMainAction() =>
             game.tiEclipseArmed = true
             TI.oncePerGame :+= Eclipse   // used-forever: can(Eclipse) is now false
@@ -878,7 +913,8 @@ object TIExpansion extends Expansion {
             val remaining = TI.onMap(Gryllus).not(Zeroed)./(_.region).distinct.diff(game.tiScavengeResolvedAreas)
             val ee = game.factionlike.but(TI)
             val battleVariants = remaining./~(r => ee.%(_.present(r)).%(TI.canAttack(r))./(e => (r, e)))
-            val captureVariants = (TI.power >= 1).?(remaining./~(r => ee.%(_.present(r)).%(TI.canCapture(r))./(e => (r, e)))).|($)
+            // Unquenchable Thirst: a Capture in Baphomet's Area costs 1 Doom, not 1 Power
+            val captureVariants = remaining.%(r => game.tiUnquenchable(TI, r).?(TI.doom >= 1).|(TI.power >= 1))./~(r => ee.%(_.present(r)).%(TI.canCapture(r))./(e => (r, e)))
             if (battleVariants.none && captureVariants.none)
                 Then(TIScavengeDoneAction())
             else
@@ -911,7 +947,12 @@ object TIExpansion extends Expansion {
             }
 
         case TIScavengeCaptureTargetAction(r, f, ur) =>
-            TI.power -= 1
+            if (game.tiUnquenchable(TI, r)) {
+                TI.doom -= 1
+                TI.log("paid", 1.doom, "for", UnquenchableThirst.styled(TI))
+            }
+            else
+                TI.power -= 1
             game.tiScavengeResolvedAreas :+= r
             val victim = game.unit(ur)
             game.eliminate(victim)
@@ -1046,7 +1087,7 @@ object TIExpansion extends Expansion {
             // default, never by a unit.
             val fiendGates : $[Region] =
                 if (game.factions.has(TI).not || TI.has(EntropySiphon).not) $
-                else TI.gates.distinct.%(r => game.gates.has(r)).%(r => TI.at(r, Fiend).not(Zeroed).any)
+                else TI.gates.distinct.%(r => game.gates.has(r)).%(r => TI.at(r, Fiend).not(Zeroed).%(_.onGate).any)
             val total = fiendGates.num * 4
             if (total <= 0)
                 Force(then)
@@ -1197,7 +1238,8 @@ object TIExpansion extends Expansion {
                 (x, public) => ElderSignAction(TI, n, x, public, next))
 
         case TIInfernolatreiaDrawAction(n, toDraw, drawn, dry, next) if toDraw <= 0 =>
-            if (dry) {
+            // Pool ran dry: Doom only for Signs it could not cover; with enough drawn, choose as usual
+            if (dry && drawn.num < n) {
                 // Shared pool is fully spoken for — mirror ElderSignAction's own
                 // dry-pool fallback: convert every still-outstanding owed Elder
                 // Sign to Doom right now so this can never loop forever.

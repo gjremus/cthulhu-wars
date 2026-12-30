@@ -1497,7 +1497,7 @@ object DCExpansion extends Expansion {
         // to drag from when multiple are available; enemy picks which cultist
         // when they have a meaningful on-gate/off-gate choice.
         case MovedAction(self : DC.type, u, o, r) if u.uclass == Acolyte && self.can(Proselytize) && o != r =>
-            val enemies = game.factions.but(self).%(e => e.at(o).%(_.uclass == Acolyte).any)
+            val enemies = game.factions.but(self).%(e => e.at(o).%(_.uclass.asAcolyte).any)
             if (enemies.any)
                 Force(DCProselytizeAggregatedAction(o, r, 1, MoveContinueAction(DC, true)))
             else
@@ -1553,7 +1553,7 @@ object DCExpansion extends Expansion {
                     // Reproduce that exactly. Narrowed 2026-08-10 to only fire when the
                     // recorded next action actually belongs to this flow, so new-flow
                     // games no longer fall in here by accident.
-                    val assignments = enemies./(e => (e, movedCount.min(e.at(from).%(_.uclass == Acolyte).num)))
+                    val assignments = enemies./(e => (e, movedCount.min(e.at(from).%(_.uclass.asAcolyte).num)))
                     Force(DCProselytizeExecuteDragAction(DC, from, to, assignments, then))
                 } else {
                     // NEW FLOW (owner spec 2026-08): DC chooses which factions to
@@ -1647,7 +1647,7 @@ object DCExpansion extends Expansion {
                 Force(DCProselytizeExecuteDragAction(self, from, to, assignments, then))
             } else {
                 implicit val asking = Asking(self)
-                val enemies = game.factions.but(DC).%(e => e.at(from).%(_.uclass == Acolyte).any).%(e => !selected.has(e))
+                val enemies = game.factions.but(DC).%(e => e.at(from).%(_.uclass.asAcolyte).any).%(e => !selected.has(e))
                 enemies.foreach { e =>
                     + DCProselytizeSelectFactionAction(self, from, to, movedCount, remaining, selected, e, then)
                 }
@@ -1658,7 +1658,7 @@ object DCExpansion extends Expansion {
         case DCProselytizeSelectFactionAction(self, from, to, movedCount, remaining, selected, target, then) =>
             val newSelected = selected :+ target
             val newRemaining = remaining - 1
-            val enemiesLeft = game.factions.but(DC).%(e => e.at(from).%(_.uclass == Acolyte).any).%(e => !newSelected.has(e))
+            val enemiesLeft = game.factions.but(DC).%(e => e.at(from).%(_.uclass.asAcolyte).any).%(e => !newSelected.has(e))
             if (newRemaining <= 0 || enemiesLeft.none) {
                 // Can't pick more — distribute drags.
                 if (newSelected.num >= movedCount) {
@@ -1693,7 +1693,7 @@ object DCExpansion extends Expansion {
                 // Only offer factions that still have enough cultists to take more.
                 factions.foreach { f =>
                     val currentAssigned = assignments.%((af, _) => af == f)./((_,n) => n).sum
-                    val available = f.at(from).%(_.uclass == Acolyte).num
+                    val available = f.at(from).%(_.uclass.asAcolyte).num
                     if (currentAssigned < available)
                         + DCProselytizeAssignToFactionAction(self, from, to, remaining, assignments, factions, f, then)
                 }
@@ -1710,7 +1710,7 @@ object DCExpansion extends Expansion {
             } else {
                 val (faction, count) = assignments.first
                 val remainingAssignments = assignments.dropStarting
-                val acolytes = faction.at(from).%(_.uclass == Acolyte)
+                val acolytes = faction.at(from).%(_.uclass.asAcolyte)
                 if (acolytes.none || count <= 0) {
                     Force(DCProselytizeExecuteDragAction(self, from, to, remainingAssignments, then))
                 } else if (acolytes.num <= count) {

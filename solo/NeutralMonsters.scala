@@ -623,9 +623,9 @@ object NeutralMonstersExpansion extends Expansion {
 
             // Satyr Fecund: place 1 Acolyte from Pool with every Satyr placed (LC path here;
             // SummonedAction handler below covers subsequent regular-summon placements).
-            if (uc == Satyr && self.loyaltyCards.has(SatyrCard) && self.pool(Acolyte).any) {
-                self.place(Acolyte, r)
-                self.log("Fecund".styled("nt") + ": placed", Acolyte.styled(self), "in", r, "with", Satyr.styled(self))
+            if (uc == Satyr && self.loyaltyCards.has(SatyrCard) && self.pool(self.acolyteClass).any) {
+                self.place(self.acolyteClass, r)
+                self.log("Fecund".styled("nt") + ": placed", self.acolyteClass.styled(self), "in", r, "with", Satyr.styled(self))
             }
 
             if (uc == Ghast && self.pool(Ghast).any)

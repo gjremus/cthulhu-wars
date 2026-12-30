@@ -108,7 +108,7 @@ trait GameImplicits {
         def factionGOOs = l.%(u => u.uclass.isGOO && u.uclass.is[IGOO].not && !u.uclass.isElderGod)
         def independentGOOs = l.%(u => u.uclass.utype == GOO && u.uclass.is[IGOO])
         def cultists = l.%(_.uclass.utype == Cultist)
-        def acolytes = l.%(_.uclass == Acolyte)
+        def acolytes = l.%(_.uclass.asAcolyte)
         def vulnerable = l.%(u => u.uclass.utype == Cultist || u.uclass.utype == Monster)
         def monsters = l.%(_.uclass.utype == Monster)
         def monsterly = l.%(u => u.uclass.utype == Monster || u.uclass.utype == Terror)

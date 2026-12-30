@@ -323,7 +323,7 @@ object BBExpansion extends Expansion {
         }
     }
 
-    def perform(action : Action, soft : VoidGuard)(implicit game : Game) = action @@ {
+    def perform(action : Action, soft : VoidGuard)(implicit game : Game) : Continue = action @@ {
         // SETUP: move Earth Cats from reserve to Moon; no map starting area
         case SetupFactionsAction if game.setup.has(BB) && !game.starting.contains(BB) =>
             val f = BB
@@ -568,6 +568,8 @@ object BBExpansion extends Expansion {
             val u = game.unit(uref)
             val r = u.region
             val wasMonster = u.uclass.utype == Monster
+            if (game.tiFuryFilter(picker, $(u)).none)
+                return UnknownContinue
             game.eliminate(u)
             picker.log(Predator.styled(BB) + ":", u.uclass.styled(self), "in", r, "eliminated by", picker.full)
             // Carnivore (alt SB) reads "1 Doom per enemy Monster Killed OR Eliminated by You

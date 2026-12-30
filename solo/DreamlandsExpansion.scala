@@ -187,7 +187,7 @@ object DreamlandsExpansion extends Expansion {
         // Before the Gate is touched: The Invasion is paid only for a Shadow it Controls.
         // Portents without a Shadow are not affected.
         if (game.tiLordsShadowRegions.has(r))
-            game.tiGateDestroyed(r, bholeName, craterRule = true)
+            game.tiGateDestroyed(r, bholeName)
 
         if (gate || keepers.any)
             log(bholeName, "destroyed the Gate in", r)

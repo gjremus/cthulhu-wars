@@ -478,7 +478,7 @@ object TTExpansion extends Expansion {
 
             // LENG: Surprise! (enemy eliminates Acolyte, replaced by Proto-Shoggoth)
             // Lunacy (BB): Earth Cats are targetable "as if Acolytes" by anything that targets Acolytes. Includes the Moon — Surprise is a replace-in-place (like GC Devolve), and the Proto-Shoggoth is a Monster, which place() permits on the Moon.
-            def surpriseTargetable(u : UnitFigure) = (u.onMap || u.region == BB.moon) && (u.uclass == Acolyte || (u.faction == BB && u.uclass == EarthCat))
+            def surpriseTargetable(u : UnitFigure) = (u.onMap || u.region == BB.moon) && (u.uclass.asAcolyte || (u.faction == BB && u.uclass == EarthCat))
             val surpriseEnemiesWithAcolytes = game.factions.but(f).%(e => e.allInPlay.%(surpriseTargetable).any)
             if (f.can(SurpriseSB) && f.power >= 2 && surpriseEnemiesWithAcolytes.any && f.pool(ProtoShoggoth).any)
                 + TTSurpriseMainAction(f)
@@ -634,7 +634,7 @@ object TTExpansion extends Expansion {
         // SURPRISE! (Leng) — cost 2, enemy eliminates Acolyte, replaced by Proto-Shoggoth
         case TTSurpriseMainAction(self) =>
             // Lunacy (BB): Earth Cats count as Acolytes for Surprise. Includes the Moon — replace-in-place, Proto-Shoggoth (Monster) is placeable there.
-            val enemies = game.factions.but(self).%(e => e.allInPlay.%(u => (u.onMap || u.region == BB.moon) && (u.uclass == Acolyte || (u.faction == BB && u.uclass == EarthCat))).any)
+            val enemies = game.factions.but(self).%(e => e.allInPlay.%(u => (u.onMap || u.region == BB.moon) && (u.uclass.asAcolyte || (u.faction == BB && u.uclass == EarthCat))).any)
             Force(TTSurpriseChooseFactionAction(self, enemies))
 
         case TTSurpriseChooseFactionAction(self, enemies) =>
@@ -649,7 +649,7 @@ object TTExpansion extends Expansion {
             Force(TTSurpriseEliminateAcolyteAction(self, target))
 
         case TTSurpriseEliminateAcolyteAction(self, target) =>
-            val acolytes = target.allInPlay.%(u => (u.onMap || u.region == BB.moon) && (u.uclass == Acolyte || (u.faction == BB && u.uclass == EarthCat)))
+            val acolytes = target.allInPlay.%(u => (u.onMap || u.region == BB.moon) && (u.uclass.asAcolyte || (u.faction == BB && u.uclass == EarthCat)))
             if (acolytes.num == 1)
                 Force(TTSurpriseAcolyteChoiceAction(self, target, acolytes.head.ref))
             else
@@ -659,6 +659,8 @@ object TTExpansion extends Expansion {
             val u = game.unit(uref)
             val r = u.region
             val uc = u.uclass
+            if (game.tiFuryFilter(self, $(u)).none)
+                return EndAction(self)
             game.eliminate(u)
             if (self.pool(ProtoShoggoth).any)
                 self.place(ProtoShoggoth, r)
