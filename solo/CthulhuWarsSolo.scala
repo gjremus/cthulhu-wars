@@ -3957,7 +3957,7 @@ object CthulhuWarsSolo {
                 // this line, but the card carries the reminder next to the asterisks.
                 val sbrFootnote =
                     if (f == XSS)
-                        "<div class='panel-note'><span class='panel-full'>*These Spellbooks may also be fulfilled by Controlling 3 Gates in Areas with Faction Glyphs</span></div>"
+                        "<div class='panel-note' style='font-size:80%;line-height:1.15;padding:0 0.3vh;margin-top:0.2vh;'>*These Spellbooks may also be fulfilled by Controlling 3 Gates in Areas with Faction Glyphs</div>"
                     else ""
 
                 val iconSpacing = 30
@@ -4102,7 +4102,7 @@ object CthulhuWarsSolo {
                     style='position:relative; z-index:2;'
                     >${div("top")(s) + sb + sbrFootnote + lcis}</div>"""
 
-                // Phones and long texts: short or two-line rows (see PanelText.scala)
+                // Requirements too long for their line show the short text (see PanelText.scala)
                 PanelText.fit(b.node.asInstanceOf[dom.html.Element])
 
                 val bitmap = b.get(w, h)

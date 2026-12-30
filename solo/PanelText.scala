@@ -4,13 +4,9 @@ import hrf.colmat._
 
 import org.scalajs.dom
 
-// Faction panel rows (Spellbook names and Spellbook Requirements), at any screen size.
-//
-// General rule, applied to every row of every faction:
-//   1. the full text on one line, if it fits;
-//   2. else the short text on one line;
-//   3. else (upright phones) two smaller lines, short text if there is one;
-//   4. else the same on up to four smaller lines.
+// Faction panel Spellbook Requirements, at any screen size: the full text if it fits on its line,
+// else the designer's short text. Font size and row layout are the same for both (owner ruling
+// 2026-12-30: do not change them); a text that is still too long is cut with "...".
 //
 // The short texts are the designers' own: "Shortened Card Text" in the faction designer
 // (design.sbr.rows[n].shortText). Copy them exactly and never write one here. A faction whose
@@ -70,74 +66,38 @@ object PanelText {
     def requirement(r : Requirement, shown : String) : String =
         "<span class='panel-full'>" + shown + "</span>" + brief.get(r).filter(_ => shown == r.text)./(s => "<span class='panel-brief' style='display:none'>" + s + "</span>").|("")
 
-    // Row and panel size -> which of the four steps fits. Rows are redrawn often, so measure each once.
-    private val known = scala.collection.mutable.Map[String, Int]()
-
-    private def show(row : dom.html.Element, step : Int) {
-        val full = row.querySelector(".panel-full").asInstanceOf[dom.html.Element]
-        val short = row.querySelector(".panel-brief").asInstanceOf[dom.html.Element]
-        val useShort = short != null && (step >= 2)
-        if (short != null) {
-            full.style.display = useShort.?("none").|("")
-            short.style.display = useShort.?("").|("none")
-        }
-        if (step > 2) row.classList.add("panel-small") else row.classList.remove("panel-small")
-        if (step == 4) row.classList.add("panel-four") else row.classList.remove("panel-four")
-    }
-
-    private def fits(row : dom.html.Element) = row.scrollWidth <= row.clientWidth + 1 && row.scrollHeight <= row.clientHeight + 1
+    // Row width -> does the full text fit. Rows are redrawn often, so measure each once.
+    private val known = scala.collection.mutable.Map[String, Boolean]()
 
     def fit(panel : dom.html.Element) {
         val fontsReady = scala.util.Try(dom.document.asInstanceOf[scalajs.js.Dynamic].fonts.status.toString == "loaded").getOrElse(true)
-        val size = panel.clientWidth + "x" + panel.clientHeight + ":"
-        val rows = panel.querySelectorAll(".spellbook, .panel-note")
+        val shorts = panel.querySelectorAll(".panel-brief")
 
         if (known.size > 3000) known.clear()
 
-        0.until(rows.length).foreach { i =>
-            val row = rows(i).asInstanceOf[dom.html.Element]
-            val key = size + row.innerHTML
+        0.until(shorts.length).foreach { i =>
+            val short = shorts(i).asInstanceOf[dom.html.Element]
+            val row = short.parentNode.asInstanceOf[dom.html.Element]
+            val full = row.querySelector(".panel-full").asInstanceOf[dom.html.Element]
+            val key = panel.clientWidth + "x" + panel.clientHeight + ":" + row.innerHTML
 
-            known.get(key) match {
-                case Some(step) => if (step != 1) show(row, step)
-                case None =>
-                    // A hidden panel measures 0 and must not be remembered
-                    if (row.clientWidth > 0) {
-                        val step = 1.to(3).find { n => show(row, n); fits(row) }.getOrElse(4)
-                        show(row, step)
-                        if (fontsReady) known(key) = step
-                    }
+            // A hidden panel measures 0 and must not be remembered
+            if (row.clientWidth > 0) {
+                val fits = known.getOrElse(key, row.scrollWidth <= row.clientWidth + 1)
+                if (fontsReady) known(key) = fits
+                if (!fits) {
+                    full.style.display = "none"
+                    short.style.display = ""
+                }
             }
         }
 
         // Xyrious Storm's note explains the * in the full texts; the short texts already say it
         val note = panel.querySelector(".panel-note").asInstanceOf[dom.html.Element]
         if (note != null) {
-            val starred = 0.until(rows.length)./(i => rows(i).asInstanceOf[dom.html.Element]).exists(r => r != note && r.innerText.contains("*"))
+            val rows = panel.querySelectorAll(".spellbook")
+            val starred = 0.until(rows.length)./(i => rows(i).asInstanceOf[dom.html.Element]).exists(_.innerText.contains("*"))
             note.style.display = starred.?("").|("none")
-        }
-
-        // All rows must stay inside the panel: smaller text first, then at most two lines a row
-        if (rows.length > 0 && panel.clientHeight > 0) {
-            val text = panel.firstElementChild.asInstanceOf[dom.html.Element]
-            val last = rows(rows.length - 1).asInstanceOf[dom.html.Element]
-            def set(level : Int) {
-                if (level >= 1) text.classList.add("panel-tight") else text.classList.remove("panel-tight")
-                if (level >= 2) text.classList.add("panel-tighter") else text.classList.remove("panel-tighter")
-            }
-            def inside = {
-                val end = if (last.clientHeight > 0) last else rows(rows.length - 2).asInstanceOf[dom.html.Element]
-                end.getBoundingClientRect().bottom <= panel.getBoundingClientRect().bottom
-            }
-            val key = "panel:" + size + 0.until(rows.length)./(i => rows(i).asInstanceOf[dom.html.Element].innerHTML).mkString("|")
-
-            known.get(key) match {
-                case Some(level) => if (level != 0) set(level)
-                case None =>
-                    val level = 0.to(1).find { n => set(n); inside }.getOrElse(2)
-                    set(level)
-                    if (fontsReady) known(key) = level
-            }
         }
     }
 }
