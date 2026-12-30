@@ -1270,6 +1270,7 @@ object IGOOsExpansion extends Expansion {
             self.at(r).foreach(_.onGate = false)
             self.gates = self.gates.but(r)
             game.gates = game.gates.but(r)
+            game.chaosGateRegions = game.chaosGateRegions.but(r)
             self.log("removed Gate in", r, "(Yig Spellbook Requirement)")
             // Grant spellbook
             if (self.upgrades.has(MessengerOfYig).not) {

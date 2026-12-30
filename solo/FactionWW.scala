@@ -183,6 +183,7 @@ object WWExpansion extends Expansion {
         case AwakenedAction(self, Ithaqua, r, cost) =>
             if (game.gates.has(r)) {
                 game.gates :-= r
+                game.chaosGateRegions = game.chaosGateRegions.but(r)
 
                 factions.foreach { e =>
                     e.gates :-= r
