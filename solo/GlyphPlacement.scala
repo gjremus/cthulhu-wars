@@ -34,7 +34,12 @@ import util.canvas._
 //       val (glyphX, glyphY) = placer.findStaticGlyphPos(px, py, halfGlyph = 33)
 //       fixed +:= DrawItem(r, NEW_FACTION, FactionGlyph, Alive, $, glyphX, glyphY)
 //   }
-class GlyphPlacement(boardId : String, isJoinedBitmap : Boolean) {
+class GlyphPlacement(boardId : String, isJoinedBitmap : Boolean, val marks : $[(Int, Int)] = $) {
+    // `marks`: centres of printed marks that nothing may cover (Dreamlands tunnels, Board.tunnelMarks)
+    private val HalfMark = 21
+    def coversMark(x0 : Int, y0 : Int, x1 : Int, y1 : Int) : Boolean =
+        marks.exists { case (x, y) => x0 < x + HalfMark && x1 > x - HalfMark && y0 < y + HalfMark && y1 > y - HalfMark }
+
     private val mplace : html.Image = dom.document.getElementById(boardId + "-place").asInstanceOf[html.Image]
     private val placeb = new Bitmap(mplace.width, mplace.height)
     placeb.context.drawImage(mplace, 0, 0)
@@ -238,7 +243,7 @@ class GlyphPlacement(boardId : String, isJoinedBitmap : Boolean) {
             var x = halfGlyph
             while (x < w - halfGlyph) {
                 val dxy = dist(x)(y)
-                if (dxy >= halfGlyph && place(x)(y) == regionColor) {
+                if (dxy >= halfGlyph && place(x)(y) == regionColor && coversMark(x - halfGlyph, y - halfGlyph, x + halfGlyph, y + halfGlyph).not) {
                     val dx = scala.math.abs(x - gx)
                     val dy = scala.math.abs(y - gy)
                     // Round 9: hard radius cap — reject candidates beyond MaxRadiusFromGate

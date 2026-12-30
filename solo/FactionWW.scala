@@ -192,6 +192,7 @@ object WWExpansion extends Expansion {
                 game.tiGateDestroyed(r, Ithaqua.styled(self))
 
                 game.gates :-= r
+                game.chaosGateRegions = game.chaosGateRegions.but(r)
 
                 factions.foreach { e =>
                     e.gates :-= r

@@ -2993,6 +2993,22 @@ object DreamlandsDistance {
     }
 }
 
+// Centres of the printed A-D tunnel marks, in pixels of each 895 x 895 half. Gates and Units are kept off them.
+object DreamlandsTunnelMarks {
+    type Marks = $[(Int, Int)]
+    val Underworld3 : Marks = $((211, 564), (771, 170), (565, 284), (604, 600))
+    val Underworld5 : Marks = $((65, 85), (760, 146), (185, 144), (595, 595))
+    val Surface3 : Marks = $((321, 561), (369, 107), (408, 652), (738, 725))
+    val Surface5 : Marks = $((317, 546), (366, 103), (422, 433), (726, 710))
+
+    // Landscape: Underworld left, Surface right. Portrait: Surface on top.
+    def apply(underworld : Marks, surface : Marks, horizontal : Boolean) : Marks =
+        if (horizontal)
+            underworld ++ surface./{ case (x, y) => (x + 895, y) }
+        else
+            surface ++ underworld./{ case (x, y) => (x, y + 895) }
+}
+
 object Dreamlands33 extends Board {
     val id = "dreamlands33"
     val name = "Dreamlands Map (3 players)"
@@ -3079,21 +3095,23 @@ object Dreamlands33 extends Board {
     def gateXYO(r : Region) : (Int, Int) = r match {
         case RuinsofKaroth => (116, 1305)
         case TowerofKoth => (320, 1011)
-        case FungusLakeSea => (830, 1116)
+        case FungusLakeSea => (848, 1194)
         case ValeofPnathSea => (461, 1287)
-        case PeaksofThrok => (533, 1617)
+        case PeaksofThrok => (533, 1629)
         case Mnar => (64, 293)
         case Leng => (580, 71)
-        case CerenarianSea => (280, 212)
+        case CerenarianSea => (265, 212)
         case SeaofDawn => (544, 239)
         case Celephais => (799, 425)
-        case EnchantedWoods => (454, 593)
+        case EnchantedWoods => (451, 590)
         case SunkenCitySea => (628, 575)
-        case MtNgranek => (730, 671)
+        case MtNgranek => (730, 665)
         case SouthernSea => (568, 830)
         case Zura => (73, 650)
         case _ => throw new Error("Unknown region " + r)
     }
+
+    override def tunnelMarks(horizontal : Boolean) : $[(Int, Int)] = DreamlandsTunnelMarks(DreamlandsTunnelMarks.Underworld3, DreamlandsTunnelMarks.Surface3, horizontal)
 
     // Landscape picture: Underworld left, Surface right (portrait: Surface on top)
     override def gateXYOHorizontal(r : Region) : (Int, Int) = {
@@ -3194,24 +3212,26 @@ object Dreamlands35 extends Board {
     def gateXYO(r : Region) : (Int, Int) = r match {
         case RuinsofKaroth => (116, 1305)
         case TowerofKoth => (320, 1011)
-        case FungusLakeSea => (830, 1116)
+        case FungusLakeSea => (848, 1194)
         case ValeofPnathSea => (461, 1287)
-        case PeaksofThrok => (533, 1617)
+        case PeaksofThrok => (533, 1629)
         case Olathoe => (49, 287)
-        case Sarkomand => (403, 47)
+        case Sarkomand => (403, 41)
         case Leng => (628, 56)
         case CerenarianSea => (256, 188)
         case SeaofDawn => (631, 302)
         case Celephais => (784, 416)
         case Mnar => (124, 479)
-        case EnchantedWoods => (499, 416)
+        case EnchantedWoods => (511, 416)
         case Zak => (478, 662)
         case Zura => (73, 632)
         case SunkenCitySea => (625, 572)
-        case MtNgranek => (736, 794)
+        case MtNgranek => (718, 641)
         case SouthernSea => (556, 824)
         case _ => throw new Error("Unknown region " + r)
     }
+
+    override def tunnelMarks(horizontal : Boolean) : $[(Int, Int)] = DreamlandsTunnelMarks(DreamlandsTunnelMarks.Underworld3, DreamlandsTunnelMarks.Surface5, horizontal)
 
     // Landscape picture: Underworld left, Surface right (portrait: Surface on top)
     override def gateXYOHorizontal(r : Region) : (Int, Int) = {
@@ -3311,9 +3331,9 @@ object Dreamlands53 extends Board {
 
     def gateXYO(r : Region) : (Int, Int) = r match {
         case RuinsofKaroth => (95, 1170)
-        case TowerofKoth => (230, 984)
+        case TowerofKoth => (230, 978)
         case VaultsofZin => (578, 1140)
-        case PlainofGhouls => (806, 1131)
+        case PlainofGhouls => (848, 1131)
         case ValeofPnathSea => (578, 1344)
         case FungusLakeSea => (716, 1380)
         case SeaofPitch => (101, 1539)
@@ -3321,16 +3341,18 @@ object Dreamlands53 extends Board {
         case PeaksofThrok => (686, 1689)
         case Mnar => (64, 293)
         case Leng => (580, 71)
-        case CerenarianSea => (280, 212)
+        case CerenarianSea => (265, 212)
         case SeaofDawn => (544, 239)
         case Celephais => (799, 425)
-        case EnchantedWoods => (454, 593)
+        case EnchantedWoods => (451, 590)
         case SunkenCitySea => (628, 575)
-        case MtNgranek => (730, 671)
+        case MtNgranek => (730, 665)
         case SouthernSea => (568, 830)
         case Zura => (73, 650)
         case _ => throw new Error("Unknown region " + r)
     }
+
+    override def tunnelMarks(horizontal : Boolean) : $[(Int, Int)] = DreamlandsTunnelMarks(DreamlandsTunnelMarks.Underworld5, DreamlandsTunnelMarks.Surface3, horizontal)
 
     // Landscape picture: Underworld left, Surface right (portrait: Surface on top)
     override def gateXYOHorizontal(r : Region) : (Int, Int) = {
@@ -3436,29 +3458,31 @@ object Dreamlands55 extends Board {
 
     def gateXYO(r : Region) : (Int, Int) = r match {
         case RuinsofKaroth => (95, 1170)
-        case TowerofKoth => (230, 984)
+        case TowerofKoth => (230, 978)
         case VaultsofZin => (578, 1140)
-        case PlainofGhouls => (806, 1131)
+        case PlainofGhouls => (848, 1131)
         case ValeofPnathSea => (578, 1344)
         case FungusLakeSea => (716, 1380)
         case SeaofPitch => (101, 1539)
         case VastCavern => (335, 1596)
         case PeaksofThrok => (686, 1689)
         case Olathoe => (49, 287)
-        case Sarkomand => (403, 47)
+        case Sarkomand => (403, 41)
         case Leng => (628, 56)
         case CerenarianSea => (256, 188)
         case SeaofDawn => (631, 302)
         case Celephais => (784, 416)
         case Mnar => (124, 479)
-        case EnchantedWoods => (499, 416)
+        case EnchantedWoods => (511, 416)
         case Zak => (478, 662)
         case Zura => (73, 632)
         case SunkenCitySea => (625, 572)
-        case MtNgranek => (736, 794)
+        case MtNgranek => (718, 641)
         case SouthernSea => (556, 824)
         case _ => throw new Error("Unknown region " + r)
     }
+
+    override def tunnelMarks(horizontal : Boolean) : $[(Int, Int)] = DreamlandsTunnelMarks(DreamlandsTunnelMarks.Underworld5, DreamlandsTunnelMarks.Surface5, horizontal)
 
     // Landscape picture: Underworld left, Surface right (portrait: Surface on top)
     override def gateXYOHorizontal(r : Region) : (Int, Int) = {

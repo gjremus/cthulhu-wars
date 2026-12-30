@@ -489,6 +489,8 @@ object FBExpansion extends Expansion {
                 f.log("Gate in", r, "immediately destroyed by", "Crater".styled(FB))
             }
             game.gates = game.gates.but(r)
+            // A destroyed Chaos Gate no longer counts towards the limit of 3
+            game.chaosGateRegions = game.chaosGateRegions.but(r)
             // Round 8 Bug 74: clear `onGate` on any units in this region so
             // menu rendering doesn't still label them as "on the gate" after
             // the gate is destroyed. Same reasoning as the fix in

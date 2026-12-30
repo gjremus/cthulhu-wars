@@ -162,6 +162,8 @@ trait Board {
     def bholeStartArea : |[Region] = None
     // Flat boards with a separate landscape picture ("-h"): Library and Dreamlands. Layout only, no rules.
     def isJoinedMap : Boolean = isLibraryMap || isDreamlandsMap
+    // Centres of small printed marks that must stay visible: nothing is drawn over them. Layout only.
+    def tunnelMarks(horizontal : Boolean) : $[(Int, Int)] = $
     // An Area may have a printed engine glyph besides its own (a Sea with a thorn on Dreamlands 33 and 35).
     def extraGlyphs(r : Region) : $[Glyph] = $
     def hasGlyph(r : Region, g : Glyph) : Boolean = r.glyph == g || extraGlyphs(r).has(g)

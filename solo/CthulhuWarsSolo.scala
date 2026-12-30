@@ -1127,8 +1127,8 @@ object CthulhuWarsSolo {
             // position for dynamic-start faction glyphs — FB, TS, etc.).
             // Library and Dreamlands: separate placement bitmaps for vertical and horizontal orientations.
             // Create both up front; activeGlyphPlacer switches based on orientation in drawMap.
-            val glyphPlacerV = new GlyphPlacement(board.id, board.isJoinedMap)
-            val glyphPlacerH = if (board.isJoinedMap) new GlyphPlacement(board.id + "-h", true) else glyphPlacerV
+            val glyphPlacerV = new GlyphPlacement(board.id, board.isJoinedMap, board.tunnelMarks(false))
+            val glyphPlacerH = if (board.isJoinedMap) new GlyphPlacement(board.id + "-h", true, board.tunnelMarks(true)) else glyphPlacerV
             var activeGlyphPlacer = glyphPlacerV
             def place = activeGlyphPlacer.place
             val findAnother = (x : Int, y : Int) => activeGlyphPlacer.findAnother(x, y)
@@ -3067,6 +3067,12 @@ object CthulhuWarsSolo {
                     }
 
                     val OverlapThreshold = 0.30
+                    // Dreamlands: no part of a Unit may cover a printed tunnel mark, in this Area or a neighbouring one
+                    def coversMark(d : DrawItem) : Boolean = {
+                        val q = d.rect
+                        q != null && activeGlyphPlacer.coversMark(q.x, q.y, q.x + q.width, q.y + q.height)
+                    }
+
                     def placeUnits(units : $[DrawItem]) : Unit = {
                         units.sortBy(d => -rank(d)).foreach { d =>
                             val protoR = d.proto
@@ -3081,6 +3087,15 @@ object CthulhuWarsSolo {
                                 if (partitioned) findWeighted(px, py, r) else find(px, py)
                             ).sortBy { case (x, y) => ((x - px).abs * 5 + (y - py).abs) }
                                 .map { case (x, y) => DrawItem(d.region, d.faction, d.unit, d.health, d.tags, x, y, d.parasiteOrig) }
+
+                            // Candidates that leave the tunnel marks visible. More are tried when none does.
+                            def generateClear(count : Int) : Array[DrawItem] = {
+                                val l = generateCandidates(count)
+                                if (activeGlyphPlacer.marks.none)
+                                    l
+                                else
+                                    $(() => l, () => generateCandidates(400), () => generateCandidates(2000)).iterator.map(_().filterNot(coversMark)).find(_.nonEmpty).getOrElse(l)
+                            }
 
                             def pickBest(candidates : Array[DrawItem]) : DrawItem = if (board.isShaggaiMap && place.nonEmpty) {
                                 // As on the Library, with a first try that keeps the whole Unit inside
@@ -3097,7 +3112,7 @@ object CthulhuWarsSolo {
                                 else candidates.minBy(overlapOf)
                             } else candidates.minBy(overlapOf)
 
-                            val candidatesForArcticTrace = generateCandidates(candidateCount)
+                            val candidatesForArcticTrace = generateClear(candidateCount)
                             var chosen = pickBest(candidatesForArcticTrace)
 
                             // Master ticker row 2 (2026-08-21): Arctic Ocean units bunch to one
