@@ -6002,7 +6002,10 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                 // Round 8: replaced hardcoded cwo.im URL with the page's own origin so the
                 // "Online game" link goes to localhost when running locally. For production
                 // (data-server set to a real backend URL), the link still goes to that URL.
-                ask("Cthulhu Wars", $("Quick Game".hl, "Local Game".hl, redirect.?("<a href='" + origin + "' target='_blank'><div>" + "Online game".hl + "</div></a>").|("Online Game".hl), "<a href='/HB/' target='_blank'><div><span style='color:#ff4444'>H</span><span style='color:#ff8c00'>o</span><span style='color:#ffd700'>m</span><span style='color:#44cc44'>e</span><span style='color:#4488ff'>b</span><span style='color:#8844ff'>r</span><span style='color:#cc44cc'>e</span><span style='color:#ff4444'>w</span><span style='color:#ff8c00'>s</span></div></a>", "<a href='https://cwo.im/' target='_blank'><div>OG CWO.IM</div></a>", "Extra", "About", "Test").take(menu), {
+                val topItems = $("Quick Game".hl, "Local Game".hl, redirect.?("<a href='" + origin + "' target='_blank'><div>" + "Online game".hl + "</div></a>").|("Online Game".hl), "<a href='/HB/' target='_blank'><div><span style='color:#ff4444'>H</span><span style='color:#ff8c00'>o</span><span style='color:#ffd700'>m</span><span style='color:#44cc44'>e</span><span style='color:#4488ff'>b</span><span style='color:#8844ff'>r</span><span style='color:#cc44cc'>e</span><span style='color:#ff4444'>w</span><span style='color:#ff8c00'>s</span></div></a>", "<a href='https://cwo.im/' target='_blank'><div>OG CWO.IM</div></a>", "Extra", "About", "Test").take(menu)
+                // Discord invite: after the data-menu cut, opens in a new tab
+                ask("Cthulhu Wars", topItems :+ "<a href='https://discord.gg/a6MFjAQ4Uh' target='_blank'><div>Join live games on discord</div></a>", {
+                    case n if n == topItems.num => topMenu()
                     case 998_0 =>
                         val setup = new Setup(randomSeating($(GC, BG, WW, OW)), Normal)
                         setup.difficulty += OW -> Debug
