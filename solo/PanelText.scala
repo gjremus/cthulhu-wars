@@ -116,5 +116,28 @@ object PanelText {
             val starred = 0.until(rows.length)./(i => rows(i).asInstanceOf[dom.html.Element]).exists(r => r != note && r.innerText.contains("*"))
             note.style.display = starred.?("").|("none")
         }
+
+        // All rows must stay inside the panel: smaller text first, then at most two lines a row
+        if (rows.length > 0 && panel.clientHeight > 0) {
+            val text = panel.firstElementChild.asInstanceOf[dom.html.Element]
+            val last = rows(rows.length - 1).asInstanceOf[dom.html.Element]
+            def set(level : Int) {
+                if (level >= 1) text.classList.add("panel-tight") else text.classList.remove("panel-tight")
+                if (level >= 2) text.classList.add("panel-tighter") else text.classList.remove("panel-tighter")
+            }
+            def inside = {
+                val end = if (last.clientHeight > 0) last else rows(rows.length - 2).asInstanceOf[dom.html.Element]
+                end.getBoundingClientRect().bottom <= panel.getBoundingClientRect().bottom
+            }
+            val key = "panel:" + size + 0.until(rows.length)./(i => rows(i).asInstanceOf[dom.html.Element].innerHTML).mkString("|")
+
+            known.get(key) match {
+                case Some(level) => if (level != 0) set(level)
+                case None =>
+                    val level = 0.to(1).find { n => set(n); inside }.getOrElse(2)
+                    set(level)
+                    if (fontsReady) known(key) = level
+            }
+        }
     }
 }
