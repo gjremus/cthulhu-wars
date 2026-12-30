@@ -3175,11 +3175,13 @@ object Overlays {
 
         case $("FBE", FeastUponDeath.name)       => spellbook(FeastUponDeath.name,       "Ongoing (Faction Ability)", "Whenever one or more Units are Eliminated by a means other than Capture in an Area with your Units, gain 1 Power.")
         case $("FBE", ChangelingAdherents.name)  => spellbook(ChangelingAdherents.name,  "Move", "When Byagoona Moves, Discard any number of Dice from your Faction Card to move exactly twice that many other Units for free.")
-        case $("FBE", NecromanticSpores.name)    => spellbook(NecromanticSpores.name,    "Action", "Choose an Area with your Acolyte and an Enemy Acolyte Controlling a Gate. Your opponent must retreat that Acolyte to an adjacent Area unless they Eliminate another Unit Present.")
+        case $("FBE", NecromanticSpores.name)    => spellbook(NecromanticSpores.name,    s"Action: Cost ${FBEValues.FacelessOnes_cost}", "Choose an Area with your Acolyte and an Enemy Acolyte Controlling a Gate. Your opponent must retreat that Acolyte to an adjacent Area unless they Eliminate another Unit Present.")
         case $("FBE", Shapestealing.name)        => spellbook(Shapestealing.name,        "Pre-Battle", "Choose an enemy Unit Type Present. If a Unit of that Type is Killed, place a Fungal Thrall in the Area Post-Battle.")
         case $("FBE", AnimatedRush.name)         => spellbook(AnimatedRush.name,         "Post-Battle", "If an Enemy Unit was Killed, Eliminate a Monster you Own which remained in the Battle Area to create a Fungal Thrall for each enemy Unit Killed.")
         case $("FBE", Succor.name)               => spellbook(Succor.name,               "Ongoing", "Whenever you Summon a Monster or Recruit a Cultist, Discard Dice from your Faction Card equal to its Cost to repeat the Action for free in the same Area.")
-        case $("FBE", OverlordOfDeath.name)      => spellbook(OverlordOfDeath.name,      "Doom Phase", "Eliminate any number of your Units to choose 1, then roll that many dice: gain an Elder Sign if their total value exceeds that of the Ritual Marker, then place those dice on your Faction Card.")
+        case $("FBE", OverlordOfDeath.name)      => spellbook(OverlordOfDeath.name,      "Doom Phase", "Eliminate any number of your Units to choose 1, then roll that many dice:<br>" +
+            "• Gain an Elder Sign if their total value exceeds that of the Ritual Marker.<br>" +
+            "• Place those dice on your Faction Card.")
 
         case _ => ""
     }
