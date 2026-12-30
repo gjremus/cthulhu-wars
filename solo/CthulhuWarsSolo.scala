@@ -6002,10 +6002,8 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                 // Round 8: replaced hardcoded cwo.im URL with the page's own origin so the
                 // "Online game" link goes to localhost when running locally. For production
                 // (data-server set to a real backend URL), the link still goes to that URL.
-                val topItems = $("Quick Game".hl, "Local Game".hl, redirect.?("<a href='" + origin + "' target='_blank'><div>" + "Online game".hl + "</div></a>").|("Online Game".hl), "<a href='/HB/' target='_blank'><div><span style='color:#ff4444'>H</span><span style='color:#ff8c00'>o</span><span style='color:#ffd700'>m</span><span style='color:#44cc44'>e</span><span style='color:#4488ff'>b</span><span style='color:#8844ff'>r</span><span style='color:#cc44cc'>e</span><span style='color:#ff4444'>w</span><span style='color:#ff8c00'>s</span></div></a>", "<a href='https://cwo.im/' target='_blank'><div>OG CWO.IM</div></a>", "Extra", "About", "Test").take(menu)
-                // Discord invite: after the data-menu cut, opens in a new tab
-                ask("Cthulhu Wars", topItems :+ "<a href='https://discord.gg/a6MFjAQ4Uh' target='_blank'><div>Join live games on discord</div></a>", {
-                    case n if n == topItems.num => topMenu()
+                val topItems = $("Quick Game".hl, "Local Game".hl, redirect.?("<a href='" + origin + "' target='_blank'><div>" + "Online game".hl + "</div></a>").|("Online Game".hl), "<a href='/HB/' target='_blank'><div><span style='color:#ff4444'>H</span><span style='color:#ff8c00'>o</span><span style='color:#ffd700'>m</span><span style='color:#44cc44'>e</span><span style='color:#4488ff'>b</span><span style='color:#8844ff'>r</span><span style='color:#cc44cc'>e</span><span style='color:#ff4444'>w</span><span style='color:#ff8c00'>s</span></div></a>", "<a href='https://cwo.im/' target='_blank'><div>OG CWO.IM</div></a>", "<a href='https://discord.gg/a6MFjAQ4Uh' target='_blank'><div>Join live games on discord</div></a>", "Extra", "About", "Test").take(menu + 1) // + 1: the Discord link
+                ask("Cthulhu Wars", topItems, {
                     case 998_0 =>
                         val setup = new Setup(randomSeating($(GC, BG, WW, OW)), Normal)
                         setup.difficulty += OW -> Debug
@@ -6097,7 +6095,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                             else
                                 topMenu()
                         })
-                    case 5 => ask("Cthulhu Wars Extra", $("Survival mode".styled("kill"), "Download Offline Version".hl, "<a href='https://necronomicon.app/' target='_blank'><div>Necronomicon</div></a>", "<a href='https://cthulhuwars.fandom.com/' target='_blank'><div>Cthulhu Wars Strategy Wiki</div></a>", "Back"), {
+                    case 6 => ask("Cthulhu Wars Extra", $("Survival mode".styled("kill"), "Download Offline Version".hl, "<a href='https://necronomicon.app/' target='_blank'><div>Necronomicon</div></a>", "<a href='https://cthulhuwars.fandom.com/' target='_blank'><div>Cthulhu Wars Strategy Wiki</div></a>", "Back"), {
                         case 0 =>
                             val base = allFactions.take(4)
                             ask("Choose faction", base./(f => f.full) :+ "Back", nf => {
@@ -6118,7 +6116,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         case 2 | 3 | 4 =>
                             topMenu()
                     })
-                    case 6 =>
+                    case 7 =>
                         ask("Cthulhu Wars Solo", $(
                             "<a href='https://boardgamegeek.com/filepage/152635/cthulhu-wars-solo-hrf-19' target='_blank'><div>Project Homepage</div></a>",
                             "Developed by " + "Haunt Roll Fail".hl,
@@ -6134,7 +6132,8 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                         ), { _ => topMenu() })
                     case 3 => topMenu()
                     case 4 => topMenu()
-                    case 7 =>
+                    case 5 => topMenu()
+                    case 8 =>
                         val setup = new Setup(randomSeating($(GC, BG, WW)), Normal)
                         setup.difficulty += GC -> Human
                         setup.difficulty += BG -> Normal
