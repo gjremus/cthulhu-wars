@@ -3000,6 +3000,13 @@ object Overlays {
         case _                                                 => " (-)"
     }
 
+    // Baphomet's Combat as TI.strength counts it: 4 plus the Doom earned from Elder Signs
+    // this Action Phase. "4+" when no game with The Invasion is running.
+    def tiBaphometCombat : String = Overlays.currentGame match {
+        case Some(g) if g.factions.has(TI) => (4 + g.tiElderSignDoomThisActionPhase).toString
+        case _                             => "4+"
+    }
+
     // The Invasion (TI) — faction info card. All text VERBATIM from the Invasion
     // implementation guide §1.5–§1.10. Do not paraphrase.
     def tiFactionOverlay() = {
@@ -3009,7 +3016,7 @@ object Overlays {
             (DemonLarvae, 6, "1", "0", s"""<div class=p>Abilities: ${reference(TI, Portend)}, ${reference(TI, Larvae)}</div>"""),
             (Gryllus,     6, "2", "1", s"""<div class=p>Spellbook: ${reference(TI, Scavenge)}</div>"""),
             (Fiend,       4, "4", "3", s"""<div class=p>Spellbook: ${reference(TI, EntropySiphon)}</div>"""),
-            (Baphomet,    1, "0", "4+", s"""
+            (Baphomet,    1, "0", tiBaphometCombat, s"""
                 <div class=p>${cost("How to Awaken Baphomet:")}</div>
                 <div class=p>${cost("1)")} Permanently remove your Faction Unit in an Area from the game.</div>
                 <div class=p>${cost("2)")} Baphomet appears in that Area.</div>
