@@ -1,6 +1,6 @@
 name := "Cthulhu Wars Solo HRF"
 
-version := "Homebrew v 2.741"
+version := "Homebrew v 2.742"
 
 scalaVersion := "2.13.16"
 
