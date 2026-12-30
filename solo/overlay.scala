@@ -683,45 +683,52 @@ object Overlays {
     }).but("")
 
     // Shaggai map rules icons (own method for the same 64KB reason as infoYuggoth).
+    // Text is the designer map's four overlays, plus George's rulings of 2026-12-29.
     def infoShaggai(s : $[Any]) : |[String] = (s @@ {
-        case $("ShaggaiHintCard", _ : Boolean) => yuggothIconOverlay("Shaggai", "shaggai-hint-card-icon",
+        case $("ShaggaiHintCard", _ : Boolean) => yuggothIconOverlay("Shaggai Hint Card", "",
             "<div class='h2 black-border'><span class='lb inline-block'>Game Set Up</span></div>" +
-            "<div class='p bt white-glow'>The First Player places a Worm of Ghroth in The Worm That Gnaws in the Night. The Ancients may not set up in that Area.</div>" +
+            "<div class='p bt white-glow'>The First Player places a Worm of Ghroth in the Worm That Gnaws in the Night Area.</div>" +
             "<div class='h2 black-border'><span class='lb inline-block'>Action Phase</span></div>" +
-            "<div class='p bt white-glow'><b>Move</b>: you may skip over Eradicated Areas. If any Units do so, Eliminate one of the Units Moving.</div>" +
-            "<div class='p bt white-glow'><b>Cosmic Power (Action: Cost 6)</b>: if you Control a Gate in an Area with a Worm, place any Spellbook without meeting its requirement.</div>" +
-            "<div class='p bt white-glow'><b>2 additional Power</b>: if you Control a Gate in an Area with a Worm, you may Awaken a Great Old One that is tied to a particular place (such as a Start Area) in any Area. All other requirements must still be met.</div>" +
+            "<div class='p black-border'><span class='ability-color'>Move</span> <span class='nt'>&mdash; You may skip over Eradicated Areas when Moving. If any Units do so, Eliminate one of the Units Moving.</span></div>" +
+            "<div class='p black-border'><span class='ability-color'>Cosmic Power</span> <span class='cost-color'>(Action: Cost 6)</span><span class='nt'>: If you Control a Gate in an Area with a Worm, place any Spellbook without meeting its requirement.</span></div>" +
+            "<div class='p black-border'><span class='ability-color'>Ignore Area restrictions</span> <span class='cost-color'>(2 additional Power)</span><span class='nt'>: If you Control a Gate in an Area with a Worm, you may Awaken a Great Old One that is tied to a particular place (such as a Start Area) in any Area. All other requirements must still be met.</span></div>" +
             "<div class='h2 black-border'><span class='lb inline-block'>End of the Doom Phase</span></div>" +
-            "<div class='p bt white-glow'>Roll one Worm Degradation die per player. Each Worm whose number matches is replaced by an Eradication Marker, and everything in its Area is removed. Then each player places a new Worm.</div>" +
+            "<div class='p black-border'><span class='ability-color'>1. Degrade Worms</span> <span class='nt'>&mdash; Roll one Worm Degradation die per player. Each Worm whose number matches a result becomes an Eradication Marker, and everything in its Area is removed. If no Worm matches, no Eradication Markers are placed.</span></div>" +
+            "<div class='p black-border'><span class='ability-color'>Compensation</span> <span class='nt'>&mdash; 1 Elder Sign for each of your Controlled Gates and Faction Great Old Ones removed, and 1 Power for each of your Units removed. The Ancients gain 1 Doom for each Cathedral.</span></div>" +
+            "<div class='p black-border'><span class='ability-color'>2. Place New Worms</span> <span class='nt'>&mdash; Starting with the First Player, each player places one Worm in an Area without one that is adjacent to the Worm That Gnaws in the Night Area or to an Eradicated Area.</span></div>" +
             "<div class='h2 black-border'><span class='lb inline-block'>End of the Game</span></div>" +
-            "<div class='p bt white-glow'>If there are ever fewer than 2 non-Eradicated Areas per player, the game immediately ends. The player with the most Doom wins, if they have all 6 Spellbooks.</div>" +
-            "<div class='p bt white-glow'>All Areas with \"Ocean Belt\" in their names are considered ocean Areas, and no others.</div>", "10vh")
+            "<div class='p bt white-glow'>If there are ever fewer than 2 non-Eradicated Areas per player, the game immediately ends. The player with the most Doom wins, if they have all 6 Spellbooks. If no player has all 6, no one wins.</div>" +
+            "<div class='p bt white-glow'>All areas with \"Ocean Belt\" in their names are considered ocean Areas, and no others.</div>", "10vh")
 
         case $("ShaggaiWorm", _ : Boolean) => yuggothIconOverlay("Worms of Ghroth", "shaggai-worm-icon",
-            "<div class='p bt white-glow'>Worms of Ghroth are not Units. They cannot be Battled, Eliminated or targeted, and there can be only one in an Area. Each is numbered 1 to 6.</div>" +
-            "<div class='h2 black-border'><span class='lb inline-block'>Placing New Worms</span></div>" +
-            "<div class='p bt white-glow'>At the end of each Doom Phase, after Eradication, starting with the First Player, each player places one Worm in an Area without one that is adjacent to The Worm That Gnaws in the Night or to an Eradicated Area, until there are no Worms or legal Areas left.</div>" +
-            "<div class='p bt white-glow'>Worms may not be placed on the Moon.</div>" +
+            "<div class='p bt white-glow'>The First Player places a Worm of Ghroth at The Worm that Gnaws in the Night during Set Up.</div>" +
+            "<div class='p bt white-glow'>If the Ancients faction is in play, they may not set up in the Worm That Gnaws in the Night Area.</div>" +
+            "<div class='p bt white-glow'>Worms of Ghroth are non-player Units which have no Unit type and do nothing by themselves. They cannot be Battled, Eliminated, targeted by Spellbooks or Abilities, or interacted with in any way. There can only be one Worm in an Area.</div>" +
+            "<div class='p bt white-glow'>Each Worm of Ghroth is labeled on its base \"1\", \"2\", \"3\", \"4\", \"5\", or \"6\".</div>" +
+            "<div class='h2 black-border'><span class='lb inline-block'>Placing New Worms (end of each Doom Phase, after Eradication)</span></div>" +
+            "<div class='p bt white-glow'>Once per player, in player order and starting with the First Player, the controlling player places one Worm in an Area not containing a Worm that is either adjacent to the Worm that Gnaws in the Night Area or to an Eradicated Area. Afterward, control moves onto the next player, until all players have placed a Worm or there are no Worms or legal Areas remaining.</div>" +
+            "<div class='p bt white-glow'>If the Bubastis faction is in play, Worms of Ghroth may not be placed on the Moon tile.</div>" +
             "<div class='h2 black-border'><span class='lb inline-block'>Controlling a Gate with a Worm</span></div>" +
-            "<div class='p bt white-glow'>You may perform the Cosmic Power Action (Cost 6): place any Spellbook, including those of your Independent Great Old Ones, without meeting its requirement.</div>" +
-            "<div class='p bt white-glow'>By paying 2 additional Power, you may Awaken in any Area a Great Old One that is tied to a particular place: Cthulhu, Ghatanothoa, Rhan Tegoth, Ithaqua, Gla'aki, Y'Golonac or Shudde M'ell. It need not be the Area with the Worm.</div>" +
-            "<div class='p bt white-glow'>Bubastis may use Cosmic Power without such a Gate, but may not ignore Area restrictions.</div>", "12vh")
+            "<div class='p bt white-glow'>If you Control a Gate in an Area with a Worm, you may perform the Cosmic Power Action. In addition, by paying 2 additional Power, you may Awaken in any Area a Great Old One that is tied to a particular place: Cthulhu, Ghatanothoa, Rhan Tegoth, Ithaqua, Gla'aki, Y'Golonac or Shudde M'ell. It need not be placed in the Worm's Area. All other Awakening requirements must still be met. For example, Cthulhu can be placed in any Area, not only the one with his Glyph or the one with your Gate and the Worm.</div>" +
+            "<div class='p black-border'><span class='ability-color'>Cosmic Power</span> <span class='cost-color'>(Action: Cost 6)</span><span class='nt'>: Place any Spellbook (including those of the Independent Great Old Ones) simply by spending 6 Power instead of meeting that Spellbook's requirement.</span></div>" +
+            "<div class='p bt white-glow'>If the Ancients faction is in play, they may need Cosmic Power for a Cathedral Spellbook requirement they can no longer meet.</div>" +
+            "<div class='p bt white-glow'>If the Bubastis faction is in play, they may perform Cosmic Power without Controlling a Gate in an Area with a Worm. However, they may not bypass Area-based restrictions because the Moon cannot have a Worm.</div>", "10vh")
 
-        case $("ShaggaiDegradationDie", _ : Boolean) => yuggothIconOverlay("Worm Degradation Die", "shaggai-degradation-die-icon",
-            "<div class='p bt white-glow'>At the end of each Doom Phase, after every Ritual of Annihilation, roll one die per player. Each Worm whose number was rolled is replaced by an Eradication Marker. Then any Gate, Cathedral or other marker there is removed and every Unit there is Eliminated.</div>" +
-            "<div class='h2 black-border'><span class='lb inline-block'>Compensation</span></div>" +
-            "<div class='p bt white-glow'>1 Elder Sign for each of your Controlled Gates and Faction Great Old Ones removed, and 1 Power for each of your Units removed.</div>" +
-            "<div class='p bt white-glow'>Yog-Sothoth gives 1 Power and 2 Elder Signs, as both a Great Old One and a Controlled Gate.</div>" +
-            "<div class='p bt white-glow'>The Ancients gain 1 Doom for each Cathedral.</div>" +
-            "<div class='p bt white-glow'>The Invasion: a Lord's Shadow it Controls gives 2 Elder Signs instead of any other reward. An Area with Portents gives 1 Elder Sign. If another faction Controls the Shadow through its Gate, that faction gets 1 Elder Sign for the Shadow as well as for the Gate.</div>", "14vh")
+        case $("ShaggaiDegradationDie", _ : Boolean) => yuggothIconOverlay("Worm Degradation Die — Eradication", "shaggai-degradation-die-icon",
+            "<div class='p bt white-glow'>At the end of each Doom Phase (after everyone has had a chance to perform a Ritual of Annihilation), check for Eradication. Roll one Worm Degradation die for each player and replace any Worms whose label matches the die result with an Eradication Marker, then remove any Gate, Cathedral, or other game marker (such as the Ice Age Marker) and Eliminate any Units in the Eradicated Area. If no Worm matches a result, no Eradication Markers are placed.</div>" +
+            "<div class='p bt white-glow'>Players receive 1 Elder Sign for each of their Controlled Gates or Faction Great Old Ones so removed and 1 Power for each of their Units so removed.</div>" +
+            "<div class='p bt white-glow'>If the Opener of the Way faction is in play, Yog-Sothoth receives 1 Power and 2 Elder Signs in compensation as both a Faction Great Old One and as a Controlled Gate.</div>" +
+            "<div class='p bt white-glow'>If the Ancients faction is in play, Cathedrals receive 1 Doom in compensation.</div>" +
+            "<div class='p bt white-glow'>The Invasion: an Invasion-Controlled Lord's Shadow removed gives 2 Elder Signs instead of any other reward, and an Eradicated Area with Portents gives 1 Elder Sign. If another faction Controls the Shadow through its Gate, that faction gets 1 Elder Sign for the Shadow as well as for the Gate.</div>", "20vh")
 
         case $("ShaggaiEradicationMarker", _ : Boolean) => yuggothIconOverlay("Eradication Markers", "shaggai-eradication-icon",
-            "<div class='p bt white-glow'>Nothing may be moved, Retreated or placed into an Eradicated Area, and no Unit may Retreat through one.</div>" +
-            "<div class='p bt white-glow'>Units may Move skipping over Eradicated Areas, which do not count against the range of the Move, but one of the Units Moving during that Move Action must be Eliminated. Only one per Move Action.</div>" +
-            "<div class='p bt white-glow'>Flight also costs a Unit when it passes an Eradicated Area.</div>" +
-            "<div class='p bt white-glow'>This does not apply to abilities that relocate Units without passing through Areas, such as Submerge or Avatar. The Screaming Dead, Scavenge, Animated Rush, It Walks Unseen, Pilgrimage and Manned Battlements may skip at the same cost.</div>" +
+            "<div class='p bt white-glow'>Units and game markers may not be Moved, Retreated, or otherwise placed into an Eradicated Area. If you have Units adjacent to an Eradicated Area, they may be Moved \"skipping over\" that Area so that it does not count against the range of the Move, but one of the Units Moving during this Move Action must be Eliminated. Any number of Units may be moved across any number of Eradicated Areas from multiple Areas, but only one Unit must be Eliminated per Move Action. This Elimination does not apply to Movement-like abilities such as Submerge or Avatar which allow a Unit to relocate without actually passing through an Area, even from an Area surrounded by Eradication Markers. Abilities that Move Units without teleporting them, such as Screaming Dead, do cost a Unit.</div>" +
+            "<div class='p bt white-glow'>Flight also costs a Unit when it passes an Eradicated Area. That Area does not count against its range.</div>" +
+            "<div class='p bt white-glow'>Scavenge, Animated Rush, It Walks Unseen, Pilgrimage and Manned Battlements may skip at the same cost.</div>" +
+            "<div class='p bt white-glow'>Units may not be Retreated into or through Eradicated Areas. If they cannot Retreat, one Unit is Eliminated as per the normal Battle rule. Abilities that involuntarily Move enemy Units may not Move or Retreat them into Eradicated Areas.</div>" +
             "<div class='p bt white-glow'>Powers that force another Faction's Units to Move as a group (Byatis, Father Dagon, Mother Hydra) reach across an Eradicated Area and Eliminate nobody. Other abilities whose text says adjacent, such as Idolatry, do not reach across.</div>" +
-            "<div class='p bt white-glow'>Eliminating a Cultist this way triggers Passion for Yellow Sign.</div>", "14vh")
+            "<div class='p bt white-glow'>If the Yellow Sign faction is in play, Eliminating a Cultist by skipping over an Eradicated Area triggers their Passion Spellbook.</div>" +
+            "<div class='p bt white-glow'>If there are ever fewer than 2 non-Eradicated Areas per player, then the game immediately ends (for example, fewer than 6 with 3 players). The player with the most Doom wins, as long as they have all 6 Spellbooks. If no player has all 6, no one wins.</div>", "20vh")
         case _ => ""
     }).but("")
 
@@ -2627,7 +2634,7 @@ object Overlays {
                     <td></td>
                     <td>
                         <div class="h1 black-border"><span class="lb inline-block">${name}</span></div>
-                        <div style="text-align:center;"><img class="img" src="${imageSource(imgKey)}" style="max-height:${imgHeight};max-height:${imgHeight.replace("vh","dvh")};width:auto;"></div>
+                        ${if (imgKey == "") "" else s"""<div style="text-align:center;"><img class="img" src="${imageSource(imgKey)}" style="max-height:${imgHeight};max-height:${imgHeight.replace("vh","dvh")};width:auto;"></div>"""}
                         <div class="white-border">
                             <div class="bt white-glow">${text}</div>
                         </div>

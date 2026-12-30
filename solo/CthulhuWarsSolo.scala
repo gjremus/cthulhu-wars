@@ -57,13 +57,21 @@ object DreamlandsIcons {
     )
 }
 
-// Side icons of the current map, shared by the draw code and the click hit-test.
-// Horizontal view: a grid of `columns` in the top-right corner (the top-left one holds the
-// ritual circle and game title). Vertical view: one column below the ritual circle.
+// Side icons of the current map, placed as in the designer's "Icon groups" table.
+// Vertical view: one column below the ritual circle, on every map. Horizontal view: the corner
+// set in the designer. Top left (Primeval, Shaggai) means the same column below the ritual
+// circle, which would hide anything higher up; top right is a grid.
 object MapRuleIcons {
-    val size = 90
     val gap = 8
     val margin = 10
+
+    // Horizontal sizes: smaller where 90 would cover a Start glyph (Dreamlands) or Areas (Shaggai)
+    def size(board : Board, horizontal : Boolean) : Int =
+        if (horizontal && board.isDreamlandsMap) 70
+        else if (horizontal && board.isShaggaiMap) 64
+        else 90
+
+    def isColumn(board : Board, horizontal : Boolean) : Boolean = !horizontal || board.isPrimevalMap || board.isShaggaiMap
 
     def keys(board : Board) : $[(String, String)] =
         if (board.isYuggothMap) YuggothIcons.keys
@@ -72,19 +80,11 @@ object MapRuleIcons {
         else if (board.isDreamlandsMap) DreamlandsIcons.keys
         else $
 
-    // Dreamlands uses the grid in both views: one row over the printed Underworld logo, beside
-    // the join. The usual places would cover a Start glyph (horizontal) or a Citadel (vertical).
-    def isGrid(board : Board, horizontal : Boolean) : Boolean = horizontal || board.isDreamlandsMap
-
-    // Top-left corner of icon i in map image coordinates (horizontal view, or any grid)
-    def position(board : Board, mapWidth : Int, i : Int) : (Int, Int) = if (board.isDreamlandsMap) {
-        // Portrait picture: 895 wide, Surface on top, Underworld from y = 895
-        if (mapWidth > 895) (560 + i * (size + gap), margin) else (490 + i * (size + gap), 895 + margin)
-    }
-    else {
-        val columns = if (board.isPrimevalMap || board.isShaggaiMap) 2 else 3
-        val left = mapWidth - margin - columns * size - (columns - 1) * gap
-        (left + (i % columns) * (size + gap), margin + (i / columns) * (size + gap))
+    // Top-left corner of icon i in map image coordinates (top-right grid)
+    def position(board : Board, mapWidth : Int, i : Int) : (Int, Int) = {
+        val columns = if (board.isDreamlandsMap) 2 else 3
+        val step = size(board, true) + gap
+        (mapWidth - margin - columns * step + gap + (i % columns) * step, margin + (i / columns) * step)
     }
 }
 
@@ -3322,75 +3322,33 @@ object CthulhuWarsSolo {
 
                 // Map rules icons (Yuggoth, Primeval, Shaggai, Dreamlands), stacked vertically like Library icons in portrait
                 if (MapRuleIcons.keys(board).any) {
-                    if (MapRuleIcons.isGrid(board, horizontal)) {
-                        // Horizontal: grid in a top corner (MapRuleIcons.position)
-                        val size = MapRuleIcons.size
+                    g.save()
+                    g.setTransform(1, 0, 0, 1, 0, 0)
+                    mapRuleIconBoxes(bitmap.canvas).foreach { case (overlayKey, assetId, x, y, size) =>
                         g.globalAlpha = 0.85
-                        MapRuleIcons.keys(board).zipWithIndex.foreach { case ((overlayKey, assetId), i) =>
-                            val (col, row) = MapRuleIcons.position(board, mp.width, i)
-                            val img = getAsset(assetId)
-                            g.shadowColor = "white"
-                            g.shadowBlur = 8
-                            g.drawImage(img, col, row, size, size)
-                            g.shadowColor = "transparent"
-                            g.shadowBlur = 0
-                            // Watcher icon: add status (A/S) and decay number in red
-                            if (overlayKey == "YuggothWatcher") {
-                                g.globalAlpha = 1.0
-                                g.font = "bold " + (size * 0.36).toInt + "px sans-serif"
-                                g.textAlign = "center"
-                                g.textBaseline = "middle"
-                                g.fillStyle = "red"
-                                g.strokeStyle = "black"
-                                g.lineWidth = 2.0
-                                val status = if (game.watcherAsleep) "S" else "A"
-                                g.strokeText(status, col + size * 0.32, row + size * 0.6)
-                                g.fillText(status, col + size * 0.32, row + size * 0.6)
-                                g.strokeText(game.watcherPosition.toString, col + size * 0.68, row + size * 0.6)
-                                g.fillText(game.watcherPosition.toString, col + size * 0.68, row + size * 0.6)
-                                g.globalAlpha = 0.85
-                            }
+                        g.shadowColor = "white"
+                        g.shadowBlur = 8
+                        g.drawImage(getAsset(assetId), x, y, size, size)
+                        g.shadowColor = "transparent"
+                        g.shadowBlur = 0
+                        // Watcher icon: add status (A/S) and decay number in red
+                        if (overlayKey == "YuggothWatcher") {
+                            g.globalAlpha = 1.0
+                            g.font = "bold " + (size * 0.36).toInt + "px sans-serif"
+                            g.textAlign = "center"
+                            g.textBaseline = "middle"
+                            g.fillStyle = "red"
+                            g.strokeStyle = "black"
+                            g.lineWidth = 2.0
+                            val status = if (game.watcherAsleep) "S" else "A"
+                            g.strokeText(status, x + size * 0.32, y + size * 0.6)
+                            g.fillText(status, x + size * 0.32, y + size * 0.6)
+                            g.strokeText(game.watcherPosition.toString, x + size * 0.68, y + size * 0.6)
+                            g.fillText(game.watcherPosition.toString, x + size * 0.68, y + size * 0.6)
                         }
-                        g.globalAlpha = 1.0
-                    } else {
-                        // Vertical: single column stacked below ritual circle, like Library
-                        val imgScale = if (board.isJoinedMap) turnedBoardScale(mp.height, mp.width, bitmap.width, bitmap.height) else turnedBoardScale(mp.width, mp.height, bitmap.width, bitmap.height)
-                        val size = MapRuleIcons.size * imgScale
-                        val gap = MapRuleIcons.gap * imgScale
-                        val (colCX, stackTopY) = libraryVerticalAnchor(bitmap.canvas, bitmap.width, bitmap.height, imgScale)
-                        val iconX = colCX - size / 2
-                        g.save()
-                        g.setTransform(1, 0, 0, 1, 0, 0)
-                        g.globalAlpha = 0.85
-                        var y = stackTopY
-                        MapRuleIcons.keys(board).foreach { case (overlayKey, assetId) =>
-                            val img = getAsset(assetId)
-                            g.shadowColor = "white"
-                            g.shadowBlur = 8
-                            g.drawImage(img, iconX, y, size, size)
-                            g.shadowColor = "transparent"
-                            g.shadowBlur = 0
-                            // Watcher icon: add status (A/S) and decay number in red
-                            if (overlayKey == "YuggothWatcher") {
-                                g.globalAlpha = 1.0
-                                g.font = "bold " + (size * 0.36).toInt + "px sans-serif"
-                                g.textAlign = "center"
-                                g.textBaseline = "middle"
-                                g.fillStyle = "red"
-                                g.strokeStyle = "black"
-                                g.lineWidth = 2.0
-                                val status = if (game.watcherAsleep) "S" else "A"
-                                g.strokeText(status, iconX + size * 0.32, y + size * 0.6)
-                                g.fillText(status, iconX + size * 0.32, y + size * 0.6)
-                                g.strokeText(game.watcherPosition.toString, iconX + size * 0.68, y + size * 0.6)
-                                g.fillText(game.watcherPosition.toString, iconX + size * 0.68, y + size * 0.6)
-                                g.globalAlpha = 0.85
-                            }
-                            y += size + gap
-                        }
-                        g.globalAlpha = 1.0
-                        g.restore()
                     }
+                    g.globalAlpha = 1.0
+                    g.restore()
                 }
 
                 // Shaggai: the number on each Worm
@@ -3478,7 +3436,8 @@ object CthulhuWarsSolo {
                     val cr = measureFrom.getBoundingClientRect()
                     // Horizontal center from the ritual circle's center (use circle, not img)
                     val circleRect = circle.getBoundingClientRect()
-                    val cx = (circleRect.left + circleRect.width / 2 - bRect.left) * vpx
+                    // (kept far enough right that a 100-pixel icon is not cut off by the map's left edge)
+                    val cx = max((circleRect.left + circleRect.width / 2 - bRect.left) * vpx, 54.0 * imgScale)
                     // Vertical: start just below the bottom edge of the IMAGE
                     val bottom = (cr.bottom - bRect.top) * vpy
                     // Row3 @@@ 2026-07-26: library hint card top positioned just below ritual circle bottom,
@@ -3490,6 +3449,30 @@ object CthulhuWarsSolo {
                     // Fallback if the circle element is not present yet
                     (75.0 * imgScale, 180.0 * imgScale)
                 }
+            }
+
+            // Map rules icons in canvas pixels: (overlay key, asset, x, y, size). Used by the drawing and
+            // by the click check, so an icon always opens where it is shown.
+            def mapRuleIconBoxes(cv : dom.html.Canvas) : $[(String, String, Double, Double, Double)] = {
+                // "-h" exists only for joined maps (Library, Dreamlands); other maps are turned when vertical
+                val mp = if (board.isJoinedMap && horizontal) getAsset(board.id + "-h") else getAsset(board.id)
+                val turned = !horizontal && !board.isJoinedMap
+                val w = 12 + turned.?(mp.height).|(mp.width) + 12
+                val h = 12 + turned.?(mp.width).|(mp.height) + 12
+                val scale = min(1.0 * cv.width / w, 1.0 * cv.height / h)
+                val size = MapRuleIcons.size(board, horizontal) * scale
+
+                if (MapRuleIcons.isColumn(board, horizontal)) {
+                    val (cx, top) = libraryVerticalAnchor(cv, cv.width, cv.height, scale)
+                    MapRuleIcons.keys(board).zipWithIndex./{ case ((key, asset), i) =>
+                        (key, asset, cx - size / 2, top + i * (size + MapRuleIcons.gap * scale), size)
+                    }
+                }
+                else
+                    MapRuleIcons.keys(board).zipWithIndex./{ case ((key, asset), i) =>
+                        val (x, y) = MapRuleIcons.position(board, mp.width, i)
+                        (key, asset, (cv.width - w * scale) / 2 + (12 + x) * scale, (cv.height - h * scale) / 2 + (12 + y) * scale, size)
+                    }
             }
 
             // Library: check if click hits a tome or silhouette on the map
@@ -3581,70 +3564,22 @@ object CthulhuWarsSolo {
                 false
             }
 
-            // Map rules icons: check click against the icons drawn above (MapRuleIcons).
-            // Mirrors checkLibraryClick's structure; grid math matches the draw code
-            // exactly (same size/gap constants, same horizontal/vertical branching).
-            def checkYuggothClick(e : dom.MouseEvent, mapElem : html.Element) : Boolean = {
-                if (MapRuleIcons.keys(board).none) return false
-                implicit val g = displayGame
+            // Map rules icons: check a click against the icons drawn above
+            def checkMapRuleIconClick(e : dom.MouseEvent) : Boolean = {
                 val canvas = map.canvas
                 val rect = canvas.getBoundingClientRect()
-                val clickX = e.clientX - rect.left
-                val clickY = e.clientY - rect.top
-                val scaleX = canvas.width.toDouble / rect.width
-                val scaleY = canvas.height.toDouble / rect.height
-                val cx = (clickX * scaleX).toInt
-                val cy = (clickY * scaleY).toInt
+                val cx = (e.clientX - rect.left) * canvas.width / rect.width
+                val cy = (e.clientY - rect.top) * canvas.height / rect.height
 
-                // Yuggoth has NO "-h" image (only Library ships a pre-joined horizontal
-                // image). getAsset(board.id + "-h") returned null -> mp.width threw a
-                // TypeError, killing the whole onclick (no overlay AND no map enlarge).
-                // Use the same image the draw code uses: "-h" only for a joined map in landscape.
-                val mp = if (board.isJoinedMap && horizontal) getAsset(board.id + "-h") else getAsset(board.id)
-                val dw = 12
-                val dh = 12
-                val fitW = (dw + mp.width + dw) * canvas.height < canvas.width * (dh + mp.height + dh)
-                val imgScale = if (fitW) 1.0 * canvas.height / (dh + mp.height + dh) else 1.0 * canvas.width / (dw + mp.width + dw)
-                val offsetX = if (fitW) (canvas.width - (dw + mp.width + dw) * imgScale) / 2.0 else 0.0
-                val offsetY = if (fitW) 0.0 else (canvas.height - (dh + mp.height + dh) * imgScale) / 2.0
+                if (MapRuleIcons.keys(board).none) return false
 
-                def imgToCanvas(ix : Int, iy : Int) = ((offsetX + (dw + ix) * imgScale).toInt, (offsetY + (dh + iy) * imgScale).toInt)
-
-                val size = MapRuleIcons.size
-                val gap = MapRuleIcons.gap
-                val iconSize = (size * imgScale).toInt
-
-                if (MapRuleIcons.isGrid(board, horizontal)) {
-                    MapRuleIcons.keys(board).zipWithIndex.foreach { case ((overlayKey, _), i) =>
-                        val (ix, iy) = MapRuleIcons.position(board, mp.width, i)
-                        val (ccx, ccy) = imgToCanvas(ix, iy)
-                        if (cx >= ccx && cx <= ccx + iconSize && cy >= ccy && cy <= ccy + iconSize) {
-                            Overlays.onExternalClick(overlayKey, true)
-                            return true
-                        }
-                    }
-                } else {
-                    val scaleV = if (board.isJoinedMap) turnedBoardScale(mp.height, mp.width, canvas.width, canvas.height) else turnedBoardScale(mp.width, mp.height, canvas.width, canvas.height)
-                    val iconSizeV = (size * scaleV).toInt
-                    val (colCX, stackTopY) = libraryVerticalAnchor(canvas, canvas.width, canvas.height, scaleV)
-                    val iconX = (colCX - iconSizeV / 2).toInt
-                    val gapV = (gap * scaleV).toInt
-                    var y = stackTopY.toInt
-
-                    MapRuleIcons.keys(board).foreach { case (overlayKey, _) =>
-                        if (cx >= iconX && cx <= iconX + iconSizeV && cy >= y && cy <= y + iconSizeV) {
-                            Overlays.onExternalClick(overlayKey, true)
-                            return true
-                        }
-                        y += iconSizeV + gapV
-                    }
-                }
-
-                false
+                val hit = mapRuleIconBoxes(canvas).find { case (_, _, x, y, size) => cx >= x && cx <= x + size && cy >= y && cy <= y + size }
+                hit.foreach { case (key, _, _, _, _) => Overlays.onExternalClick(key, true) }
+                hit.any
             }
 
             mapSmall.onclick = (e) => {
-                if (!checkLibraryClick(e, mapSmall) && !checkYuggothClick(e, mapSmall)) {
+                if (!checkLibraryClick(e, mapSmall) && !checkMapRuleIconClick(e)) {
                     hide(mapSmall.parentElement.parentElement)
                     show(mapBig.parentElement.parentElement)
 
@@ -3655,7 +3590,7 @@ object CthulhuWarsSolo {
             }
 
             mapBig.onclick = (e) => {
-                if (!checkLibraryClick(e, mapBig) && !checkYuggothClick(e, mapBig)) {
+                if (!checkLibraryClick(e, mapBig) && !checkMapRuleIconClick(e)) {
                     hide(mapBig.parentElement.parentElement)
                     show(mapSmall.parentElement.parentElement)
 
