@@ -583,7 +583,7 @@
 
             /* Faction panel rows too narrow for one line: two smaller lines (PanelText.scala) */
             .panel-small {
-                font-size: 60%;
+                font-size: max(60%, 7px);
                 line-height: 1.05;
                 white-space: normal;
                 overflow-wrap: anywhere;
@@ -592,8 +592,8 @@
                 -webkit-line-clamp: 2;
             }
 
-            .panel-three {
-                -webkit-line-clamp: 3;
+            .panel-four {
+                -webkit-line-clamp: 4;
             }
 
             .loyalty-card-icon {

@@ -8,134 +8,81 @@ import org.scalajs.dom
 //
 // General rule, applied to every row of every faction:
 //   1. the full text on one line, if it fits;
-//   2. else the short text below, on one line;
-//   3. else (upright phones) the full text on two smaller lines;
-//   4. else the short text on two smaller lines;
-//   5. else (long Spellbook names) the same on three smaller lines.
-// A Requirement longer than about 24 characters needs a short text here: at most 22 characters,
-// splitting into two lines of about 12. Requirement.text itself is the key for the popups, so leave it alone.
+//   2. else the short text on one line;
+//   3. else (upright phones) two smaller lines, short text if there is one;
+//   4. else the same on up to four smaller lines.
+//
+// The short texts are the designers' own: "Shortened Card Text" in the faction designer
+// (design.sbr.rows[n].shortText). Copy them exactly and never write one here. A faction whose
+// design has none shows its full text. Requirement.text is the key for the popups: leave it alone.
 object PanelText {
     val brief : Map[Requirement, String] = Map(
-        CathedralWW -> "Cathedral: ||| Glyph",
-        CathedralOO -> "Cathedral: (*) Glyph",
-        CathedralAA -> "Cathedral: /^\\ Glyph",
-        CathedralNG -> "Cathedral: no Glyph",
-        GiveWorstMonster -> "Give cheapest monsters",
-        GiveBestMonster -> "Give costliest monsters",
+        // Faceless Blight, design tg3w6z5wmg v17
+        ChangelingAdherentsReq -> "3+ Kills in Any Battle",
+        NecromanticSporesReq -> "Eliminate Thrall + Discard Die",
+        ShapestealingReq -> "3 Units in Enemy Start Area",
+        AnimatedRushReq -> "Eliminate Thrall + Discard Die",
+        SuccorReq -> "Byagoona is Slain",
+        OverlordOfDeathReq -> "Awaken Byagoona",
 
-        MarsOrSaturnLost -> "Lose a Mars or Saturn Cat",
-        UranusLost -> "Lose a Uranus Cat",
+        // Xyrious Storm, design vywut5pm5zos v19
+        PetrichorBattlesAloneReq -> "Petrichor Battles Alone",
+        FourGlyphFootprintReq -> "Units in 4 Faction Glyph Areas",
+        SeaGatesReq -> "3 Sea/Glyph Gates",
+        LandGatesReq -> "3 Land/Glyph Gates",
+        MonsterMassReq -> "10 Monster Cost",
+        AwakenPetrichorReq -> "Awaken Petrichor",
 
-        Gates3Power12 -> "3 Gates / 12 Power",
-        Gates4Power15 -> "4 Gates / 15 Power",
+        // Fleshmason, design dcylxgn1wkqs v16
+        CrumblingYawpReq -> "Roll 9 in Battle",
+        HymnOfSufferingReq -> "Have 12 Combat",
+        TerrifyingShriekReq -> "Wall in 2 Glyph Type Areas",
+        TendonFlayingReq -> "Pay Power = Walls in Pool",
+        BlueprintsInBloodReq -> "3 Walls in Play",
+        MannedBattlementsReq -> "6 Walls in Play",
 
-        CSMeteoriteInEnemyStart -> "Meteorite in enemy start",
-        CSSacrificeGlobule -> "Action: lose a Globule",
-        CSEnemyControlsExcrescence -> "Enemy runs Excrescence",
+        // Permeation, design icyvsw2jgh v23
+        Control2LandGatesReq -> "2 Land Gates",
+        Pay2DoomFlipSpellbookReq -> "Pay 2 Doom + Flip",
+        NoFledglingsInPoolReq -> "No Pool Fledglings",
+        EnemyHas3SpellbooksReq -> "3 Spellbook Enemy",
+        YcgnaAttackerInBattleReq -> "Ycgnàgnnisssz Attacks",
+        AwakenYcgnaReq -> "Awaken Ycgnàgnnisssz",
 
-        ProselytizeReq -> "Doom: 2 Sin per GOO",
-        SatiateReq -> "Doom: gain per SB",
-        LureReq -> "No Husks in Pool",
-        EscharReq -> "No Prophets in Pool",
-        PilgrimageReq -> "Any Ritual performed",
-        DarkBargainReq -> "Awaken Y'Golonac",
+        // Tribulation, design 46lllknws5qi v32
+        WhiteRiderReq -> "Control a Gate in (*) Area",
+        RedRiderReq -> "Control a Gate in ||| Area",
+        BlackRiderReq -> "Control a Gate in /^\\ Area",
+        PaleRiderReq -> "A player performs a Ritual",
+        MartyrsCryReq -> "Distribute Power to enemy",
+        CosmicChaosReq -> "Distribute Doom to enemy",
 
-        WhiteRiderReq -> "Dragon Glyph Gate",
-        RedRiderReq -> "Thorn Glyph Gate",
-        BlackRiderReq -> "Chevron Glyph Gate",
-        PaleRiderReq -> "Any Ritual performed",
-        MartyrsCryReq -> "Action: give Power away",
-        CosmicChaosReq -> "Action: give Doom away",
-
-        TRBWhiteRiderReq -> "Gate at (*) Glyph",
-        TRBRedRiderReq -> "Gate at ||| Glyph",
-        TRBBlackRiderReq -> "Gate at /^\\ Glyph",
-        TRBPaleRiderReq -> "Any Ritual performed",
-        TRBMartyrsAltarReq -> "Action: give Power away",
-        TRBCosmicChaosReq -> "Action: give Doom away",
-
-        AbandonedGateGP -> "Abandoned Gate, Gather",
-        PowerDoomOffer -> "Doom Phase giveaway",
-
-        FBMostDoomOrMoreGates -> "Most Doom or Gates > 1stP",
-
-        ChangelingAdherentsReq -> "3+ Kills in a Battle",
-        NecromanticSporesReq -> "Action: lose Thrall + die",
-        ShapestealingReq -> "3 Units in enemy Start",
-        AnimatedRushReq -> "Action: lose Thrall + die",
-
-        CrumblingYawpReq -> ("Roll " + FMValues.CrumblingYawpReq_dice + "+ dice in Combat"),
-        HymnOfSufferingReq -> ("Units have " + FMValues.HymnOfSufferingReq_combat + "+ Combat"),
-        TerrifyingShriekReq -> ("Walls at " + FMValues.TerrifyingShriekReq_glyphs + " Glyph types"),
-        TendonFlayingReq -> ("Action: Pay " + FMValues.TendonFlayingReq_power + " less Walls"),
-        BlueprintsInBloodReq -> ("" + FMValues.BlueprintsInBloodReq_walls + " Screaming Walls"),
-        MannedBattlementsReq -> ("" + FMValues.MannedBattlementsReq_walls + " Screaming Walls"),
-
-        NoFledglingsInPoolReq -> "No Fledglings in Pool",
-        YcgnaAttackerInBattleReq -> "Ycgn'àgnnisssz attacks",
-
-        Pay3SomeoneGains3 -> "Pay 3, one gains 3 Power",
-        Pay3EverybodyGains1 -> "Pay 3, all gain 1 Power",
-        Pay3EverybodyLoses1 -> "Pay 3, all lose 1 Power",
-
-        NitokrisReq -> "Nitokris is killed",
-
-        OverlayMantleReq -> "2 adjacent Gates: Mantle",
-        TenTentaclesReq -> "10 Tentacles in play",
-        RemoveGatePlaceChthonianReq -> "Swap Gate for Chthonian",
-        GatesAtGOOsReq -> "Pay 8, Gates at all GOOs",
-        ShuddeMellInThreeGlyphsReq -> "Shudde M'ell at 3 Glyphs",
-
-        TIPayPowerDoom -> "Pay 4 Power, 1 Doom",
-        TICapturedTwoFactions -> "Captives from 2 factions",
-
-        AnotherFactionAllSpellbooks -> "Enemy has 6 Spellbooks",
-
-        PetrichorBattlesAloneReq -> "Petrichor battles alone",
-        FourGlyphFootprintReq -> "Units at 4 Glyph Areas",
-        SeaGatesReq -> "3 Gates at Sea*",
-        LandGatesReq -> "3 Gates on Land*",
-        MonsterMassReq -> "10 Cost of Monsters",
-
-        DesecrateAA -> "Desecrate /^\\ Glyph",
-        DesecrateOO -> "Desecrate (*) Glyph",
-        DesecrateWW -> "Desecrate ||| Glyph",
-
-        GooMeetsGoo -> "GOO with enemy GOO",
-        TSRitualOrEnemyGate -> "Ritual or enemy Gate",
-        SpreadSocial -> "Share Areas with all",
-        FBSecondAwakening -> "Ghatanothoa 2nd time",
-        FBThirdAwakening -> "Ghatanothoa 3rd time",
-        Pay2ForBB -> "Action: Pay 2 Power",
-        TTGOOKilledInBattle -> "Any GOO Killed",
-        TISecondDoomPhase -> "2nd Doom Phase ends",
-        TICreateShadow2 -> "2nd Lord's Shadow",
-        BottomlessPitReq -> "Bottomless Pit used",
-        AwakenYcgnaReq -> "Awaken Ycgn'à",
-        HungerReq2 -> ("Hunger Track at " + SWValues.HungerReq2_threshold),
-        HungerReq4 -> ("Hunger Track at " + SWValues.HungerReq4_threshold),
-        Control2LandGatesReq -> ("" + PRMValues.Control2LandGatesReq_gates + " Gates on Land"),
-        Pay2DoomFlipSpellbookReq -> ("Pay " + PRMValues.Pay2DoomFlipSpellbookReq_doom + " Doom, flip a SB"),
-        EnemyHas3SpellbooksReq -> ("Enemy has " + PRMValues.EnemyHas3SpellbooksReq_spellbooks + " Spellbooks"),
+        // Tribulation v16, design lklqd2fbdudf v11
+        TRBWhiteRiderReq -> "Control a Gate in (*) Area + Pestilence",
+        TRBRedRiderReq -> "Control a Gate in ||| Area + War",
+        TRBBlackRiderReq -> "Control a Gate in /^\\ Area + Famine",
+        TRBPaleRiderReq -> "A player performs a Ritual + Death",
+        TRBMartyrsAltarReq -> "Distribute Power to enemy",
+        TRBCosmicChaosReq -> "Distribute Doom to enemy",
     )
 
     // Requirement text as shown in the panel. `shown` can differ from r.text in some variants.
     def requirement(r : Requirement, shown : String) : String =
         "<span class='panel-full'>" + shown + "</span>" + brief.get(r).filter(_ => shown == r.text)./(s => "<span class='panel-brief' style='display:none'>" + s + "</span>").|("")
 
-    // Row and panel size -> which of the five steps fits. Rows are redrawn often, so measure each once.
+    // Row and panel size -> which of the four steps fits. Rows are redrawn often, so measure each once.
     private val known = scala.collection.mutable.Map[String, Int]()
 
     private def show(row : dom.html.Element, step : Int) {
         val full = row.querySelector(".panel-full").asInstanceOf[dom.html.Element]
         val short = row.querySelector(".panel-brief").asInstanceOf[dom.html.Element]
-        val useShort = short != null && (step == 2 || step >= 4)
+        val useShort = short != null && (step >= 2)
         if (short != null) {
             full.style.display = useShort.?("none").|("")
             short.style.display = useShort.?("").|("none")
         }
         if (step > 2) row.classList.add("panel-small") else row.classList.remove("panel-small")
-        if (step == 5) row.classList.add("panel-three") else row.classList.remove("panel-three")
+        if (step == 4) row.classList.add("panel-four") else row.classList.remove("panel-four")
     }
 
     private def fits(row : dom.html.Element) = row.scrollWidth <= row.clientWidth + 1 && row.scrollHeight <= row.clientHeight + 1
@@ -156,11 +103,18 @@ object PanelText {
                 case None =>
                     // A hidden panel measures 0 and must not be remembered
                     if (row.clientWidth > 0) {
-                        val step = 1.to(4).find { n => show(row, n); fits(row) }.getOrElse(5)
+                        val step = 1.to(3).find { n => show(row, n); fits(row) }.getOrElse(4)
                         show(row, step)
                         if (fontsReady) known(key) = step
                     }
             }
+        }
+
+        // Xyrious Storm's note explains the * in the full texts; the short texts already say it
+        val note = panel.querySelector(".panel-note").asInstanceOf[dom.html.Element]
+        if (note != null) {
+            val starred = 0.until(rows.length)./(i => rows(i).asInstanceOf[dom.html.Element]).exists(r => r != note && r.innerText.contains("*"))
+            note.style.display = starred.?("").|("none")
         }
     }
 }
