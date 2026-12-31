@@ -810,14 +810,21 @@ case class Bot3(faction : Faction) {
                     result = evalA(SummonAction(self, uc, r))
 
                 case ControlGateAction(_, r, u, _) =>
+                    // One fixed order for who holds the Gate, so swaps always end:
+                    // Dark Young over Acolyte over anyone else over High Priest. Scoring
+                    // pairs one by one left Dark Young -> High Priest open, and the bot
+                    // went round Acolyte -> Dark Young -> High Priest forever.
+                    def rank(uc : UnitClass) : Int = uc match {
+                        case DarkYoung => 3
+                        case Acolyte => 2
+                        case HighPriest => 0
+                        case _ => 1
+                    }
+
                     r.allies.%(_.onGate).foreach { c =>
                         c.uclass == u.uclass |=> -1000000 -> "remain calm"
-                        // Prefer acolyte on gate over other cultist types
-                        (c.uclass == HighPriest && u.uclass == Acolyte) |=> 500 -> "acolyte preferred on gate"
-                        c.uclass == Acolyte && u.uclass == DarkYoung |=> 1000 -> "dark young on gate"
-                        u.uclass == Acolyte && c.uclass == DarkYoung |=> -1000 -> "dark young on gate"
-                        c.uclass == HighPriest && u.uclass == Acolyte |=> 1000 -> "high priest not on gate"
-                        u.uclass == HighPriest && c.uclass == Acolyte |=> -1000 -> "high priest not on gate"
+                        rank(u.uclass) > rank(c.uclass) |=> 1000 -> "better unit on gate"
+                        rank(u.uclass) <= rank(c.uclass) |=> -1000 -> "gate already held by as good a unit"
                     }
 
                 case AbandonGateAction(_, _, _) =>
