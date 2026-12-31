@@ -220,6 +220,17 @@ object FMExpansion extends Expansion {
         }
     }
 
+    // Frenzying Adze borrowed by another faction (Sleeper Ancient Sorcery, r_QeLExlTU):
+    // "If you are the Attacker in an Area with the Screaming Wall, increase your Combat by
+    // the number of Screaming Walls in play." strengthBonus above only covers FM itself.
+    def borrowedAdzeBonus(f : Faction)(implicit game : Game) : Int = {
+        if (!game.setup.has(FM) || f == FM || !f.has(FrenzyingAdze)) return 0
+        game.battle match {
+            case Some(b) if b.attacker == f && hasScreamingWall(b.arena) => screamingWallsInPlay
+            case _ => 0
+        }
+    }
+
     override def triggers()(implicit game : Game) {
         if (!game.setup.has(FM)) return
         val f = FM

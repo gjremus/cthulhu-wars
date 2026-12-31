@@ -69,7 +69,8 @@ case object SL extends Faction { f =>
         units(SerpentMan).num * 1 +
         units(FormlessSpawn).num * (f.all(FormlessSpawn).num + f.all(Tsathoggua).num) +
         units(Tsathoggua).not(Zeroed).num * max(2, opponent.power) +
-        neutralStrength(units, opponent)
+        neutralStrength(units, opponent) +
+        FMExpansion.borrowedAdzeBonus(f)
 }
 
 
