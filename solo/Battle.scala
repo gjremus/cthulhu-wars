@@ -4663,7 +4663,7 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 log("The Watcher".styled("nt") + ":", UnholyGround, "lowers Combat by 1 (", prev, "→", game.watcherPosition + ")")
                 if (game.watcherPosition == 0) {
                     log("The Watcher".styled("nt") + ": eliminated (Combat reached 0)")
-                    TheWatcherFaction.units.head.region = null
+                    TheWatcherFaction.units.head.region = TheWatcherFaction.reserve
                     game.watcherAsleep = true
                     game.watcherPosition = 12
                     game.watcherAttackQueue = $

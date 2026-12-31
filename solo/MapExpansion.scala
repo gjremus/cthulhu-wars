@@ -1181,7 +1181,7 @@ object YuggothExpansion extends Expansion {
             game.watcherAwakenedThisDoom = false  // Reset for next Doom Phase
             if (next <= 0) {
                 log("The Watcher".styled("nt") + ": eliminated (Combat reached 0)")
-                watcherUnit.region = null
+                watcherUnit.region = TheWatcherFaction.reserve
                 game.watcherAsleep = true
                 game.watcherPosition = 12
                 game.watcherAttackQueue = $
