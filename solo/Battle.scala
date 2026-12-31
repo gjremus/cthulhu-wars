@@ -1459,7 +1459,8 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
         if (s.needs(KillDevour1) || s.needs(KillDevour2)) {
             var devoured = s.count(Devour)
             // Oct 2026: count Watcher kills separately (Watcher isn't in opponent.forces)
-            var kills = s.opponent.forces.count(_.health == Killed) + (if (s.opponent == TheWatcherFaction) game.watcherKillsThisBattle else 0)
+            // The Kill that ends the Watcher also marks it Killed, so only the counter is used for it
+            var kills = if (s.opponent == TheWatcherFaction) game.watcherKillsThisBattle else s.opponent.forces.count(_.health == Killed)
 
             if (devoured + kills >= 2) {
                 if (s.needs(KillDevour2)) {

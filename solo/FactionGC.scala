@@ -271,7 +271,8 @@ object GCExpansion extends Expansion {
                 val u = f.at(r).one(uc)
                 u.region = GC.deep
                 u.onGate = false
-                Ask(f).each(f.at(r).%(_.canMove))(u => SubmergeAction(f, r, u.uclass)).add(SubmergeDoneAction(f, r))
+                // Brain Cylinders cannot Move alone, but may be brought along
+                Ask(f).each(f.at(r).%(u => u.canMove || u.uclass == BrainCylinderCultist))(u => SubmergeAction(f, r, u.uclass)).add(SubmergeDoneAction(f, r))
             }
 
         case SubmergeDoneAction(f, r) =>
@@ -289,8 +290,9 @@ object GCExpansion extends Expansion {
             f.payTax(r)
             if (f.at(GC.deep).%(_.uclass == Cthulhu).any) {
                 val cthulu = f.at(GC.deep).one(Cthulhu)
-                val court = f.at(GC.deep).but(cthulu)
-                f.at(GC.deep).foreach(_.region = r)
+                // Slime Molds that changed owner while Submerged surface with him
+                val court = game.factionlike./~(_.at(GC.deep)).but(cthulu)
+                (cthulu +: court).foreach(_.region = r)
                 log(cthulu, "unsubmerged in", r, court.any.??("with " + court.mkString(", ")))
             }
             EndAction(f)

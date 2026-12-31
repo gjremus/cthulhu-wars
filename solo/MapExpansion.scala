@@ -975,7 +975,7 @@ case object SlimeMoldFaction extends NeutralFaction {
 
 // ── PHASE 3 ACTIONS ──
 case class CallSlimeMoldMainAction(self : Faction) extends OptionFactionAction(implicit g => {
-    val cost = if (g.slimeMolds.isEmpty) 0 else 1
+    val cost = YuggothExpansion.slimeMoldCost
     "Call Slime Mold (" + cost + " Power)"
 }) with MainQuestion with Soft
 
@@ -1035,6 +1035,26 @@ object YuggothExpansion extends Expansion {
             .toSet
 
     def watcherUnit(implicit game : Game) : UnitFigure = TheWatcherFaction.units.head
+
+    // Slime Molds belong to whoever Controls the Gate on the Slime Sea Overlook; Yog-Sothoth
+    // counts only if no Faction Controls a normal Gate there.
+    def slimeController(implicit game : Game) : |[Faction] =
+        game.board.regions.find(_.name == "Slime Sea Overlook")./~(ov =>
+            factions.find(_.gates.contains(ov)).orElse(factions.find(_.at(ov).exists(_.uclass == YogSothoth))))
+    def slimeFigures(implicit game : Game) : $[UnitFigure] = game.factionlike./~(_.units.%(_.uclass == SlimeMoldMonster))
+    def slimesOutOfPool(implicit game : Game) : $[UnitFigure] = slimeFigures.%(_.region.glyph != Pool)
+    def slimeMoldCost(implicit game : Game) : Int = if (slimeFigures.exists(_.region.glyph.inPlay)) 1 else 0
+
+    // Each Faction has 4 Brain Cylinders; those back in the Pool can be used again.
+    // The Invasion never gets any (owner ruling 2026-12-31).
+    def cylindersOutOfPool(f : Faction)(implicit game : Game) : Int = f.units.count(u => u.uclass == BrainCylinderCultist && u.region.glyph != Pool)
+    def canTakeCylinder(f : Faction)(implicit game : Game) : Boolean = f != TI && cylindersOutOfPool(f) < 4
+    def placeCylinder(f : Faction, r : Region, onGate : Boolean)(implicit game : Game) {
+        if (f.units.count(_.uclass == BrainCylinderCultist) >= 4)
+            f.units.find(u => u.uclass == BrainCylinderCultist && u.region.glyph == Pool).foreach(u => f.units :-= u)
+        val index = f.units.%(_.uclass == BrainCylinderCultist)./(_.index).maxOr(-1) + 1
+        f.units ::= new UnitFigure(f, BrainCylinderCultist, index, r, onGate)
+    }
 
     // "Any player's Units" for the forced-attack Move/target checks must mean real
     // combatants (unit.uclass.canBattle), not e.g. a still-Building Cathedral (The
@@ -1261,16 +1281,10 @@ object YuggothExpansion extends Expansion {
             Ask(self).each(slimeSeaAreas)(r => CallSlimeMoldChooseAction(self, r)).cancel
 
         case CallSlimeMoldChooseAction(self, r) =>
-            val cost = if (game.slimeMolds.isEmpty) 0 else 1
+            val cost = slimeMoldCost
             self.payPower(cost, "to Call Slime Mold")
 
-            // Find controller: whoever holds Slime Sea Overlook gate, or Yog if present
-            val overlook = game.board.regions.find(_.name == "Slime Sea Overlook")
-            val controller = overlook.flatMap(ov => {
-                factions.find(_.gates.contains(ov)).orElse(
-                    if (factions.exists(f => f.at(ov).exists(_.uclass == YogSothoth))) |(self) else None
-                )
-            })
+            val controller = slimeController
 
             // Create new Slime Mold — a REAL on-map unit, owned by the controller, so it
             // actually appears on the board and renders with that faction's tint (Bug fix:
@@ -1278,7 +1292,10 @@ object YuggothExpansion extends Expansion {
             // anything on the board).
             val nextId = if (game.slimeMolds.isEmpty) 1 else game.slimeMolds./(_.id).max + 1
             val owner = controller.|(self)
-            owner.units :+= new UnitFigure(owner, SlimeMoldMonster, owner.units.%(_.uclass == SlimeMoldMonster).num + 1, r)
+            // Reuse a figure from the Pool once all 6 have been out
+            if (slimeFigures.num > 6)
+                owner.units.find(u => u.uclass == SlimeMoldMonster && u.region.glyph == Pool).foreach(u => owner.units :-= u)
+            owner.units :+= new UnitFigure(owner, SlimeMoldMonster, owner.units.%(_.uclass == SlimeMoldMonster)./(_.index).maxOr(0) + 1, r)
             game.slimeMolds = game.slimeMolds :+ SlimeMoldRef(nextId, r, controller)
 
             self.log("called", "Slime Mold".styled("nt"), "in", r)
@@ -1302,7 +1319,7 @@ object YuggothExpansion extends Expansion {
             val cultists = self.units.%(u => surgeryEligible(u))
 
             // Count existing Brain Cylinders
-            val existingBCs = self.units.%(_.uclass == BrainCylinderCultist).num
+            val existingBCs = cylindersOutOfPool(self)
             val maxNew = 4 - existingBCs
 
             if (cultists.isEmpty)
@@ -1364,9 +1381,7 @@ object YuggothExpansion extends Expansion {
                         game.eliminate(u)
 
                         // Create Brain Cylinder at same location (belongs to the faction, not neutrals)
-                        val bcIndex = self.units.%(_.uclass == BrainCylinderCultist).num
-                        val bc = new UnitFigure(self, BrainCylinderCultist, bcIndex, region, onGate)
-                        self.units ::= bc
+                        placeCylinder(self, region, onGate)
 
                         self.log("converted", uRef.short, "to", "Brain Cylinder".styled(self), "in", region)
                     }
@@ -1389,10 +1404,9 @@ object YuggothExpansion extends Expansion {
     override def afterAction()(implicit game : Game) {
         if (!game.board.isYuggothMap || game.slimeMolds.isEmpty) return
 
-        val overlook = game.board.regions.find(_.name == "Slime Sea Overlook")
-        overlook.foreach { ov =>
-            // Find current gate controller (if any)
-            val gateController = factions.find(_.gates.contains(ov))
+        {
+            // Find current controller (if any)
+            val gateController = slimeController
             val oldOwner : Faction = game.slimeMolds.head.controller.|(SlimeMoldFaction)
             val newOwner : Faction = gateController.|(SlimeMoldFaction)
 
@@ -1400,7 +1414,7 @@ object YuggothExpansion extends Expansion {
                 val existing = oldOwner.units.%(_.uclass == SlimeMoldMonster)
                 val baseIndex = newOwner.units.%(_.uclass == SlimeMoldMonster).num
                 newOwner.units ++= existing.indexed./{ case (u, i) =>
-                    new UnitFigure(newOwner, u.uclass, baseIndex + i + 1, u.region, u.onGate, u.state, u.health)
+                    new UnitFigure(newOwner, u.uclass, baseIndex + i + 1, (u.region == oldOwner.reserve).?(newOwner.reserve : Region).|(u.region), u.onGate, u.state, u.health)
                 }
                 oldOwner.units = oldOwner.units.%(_.uclass != SlimeMoldMonster)
 

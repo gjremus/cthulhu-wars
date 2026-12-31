@@ -3056,9 +3056,11 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
     def tiRoomForGOO(f : Faction, added : Int) : Boolean =
         f != TI || TI.allInPlay.goos.num + added <= tiLordsShadowRegions.count(r => tiShadowController(r) == Some(TI))
 
-    def tiShadowAdditionalGates(f : Faction) : Int =
-        if (!factions.has(TI)) 0
-        else tiLordsShadowRegions.count(r =>
+    def tiShadowAdditionalGates(f : Faction) : Int = tiShadowAdditionalRegions(f).num
+
+    def tiShadowAdditionalRegions(f : Faction) : $[Region] =
+        if (!factions.has(TI)) $
+        else tiLordsShadowRegions.%(r =>
             (gates.has(r) || factions.exists(e => e.unitGate.exists(_.region == r))) &&
             tiShadowController(r) == Some(f))
 
@@ -3849,11 +3851,13 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
         // its permanent gate-equivalent home, not a Map gate). So the "Control gates"
         // menu option is meaningless for BB and was offered redundantly. Suppress
         // for BB always, regardless of board state.
-        if (f == BB) return
+        // Exception: Brain Cylinders (Yuggoth) and other Units that can Control Gates on the Map.
+        if (f == BB && f.units.%(_.region.glyph.onMap).exists(_.canControlGate).not) return
+        val heldGates = f.gates.nex.%(_ != BB.moon)
         if (gates.nex.%(r => game.chaosGateRegions.has(r).not || f == DS).exists(r => builtGateHeld(r).not && gateUnheld(r).not && f.at(r).exists(_.canControlGate))
-            || f.gates.nex.exists(r => f.at(r).%(_.canControlGate)./(_.uclass).distinct.diff(f.commands.has(HighPriestGatesSkip).$(HighPriest)).num > 1)
-            || (f.commands.has(GateDiplomacyPrompt) && f.gates.nex.any)
-            || (f.commands.has(GateDiplomacyOnlyManual) && f.gates.nex.any)
+            || heldGates.exists(r => f.at(r).%(_.canControlGate)./(_.uclass).distinct.diff(f.commands.has(HighPriestGatesSkip).$(HighPriest)).num > 1)
+            || (f.commands.has(GateDiplomacyPrompt) && heldGates.any)
+            || (f.commands.has(GateDiplomacyOnlyManual) && heldGates.any)
         )
             + AdjustGateControlAction(f, false, MainAction(f))
     }
@@ -4486,15 +4490,10 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
     def yuggothActions(f : Faction)(implicit w : AskWrapper) {
         if (!board.isYuggothMap) return
 
-        // Phase 3: Call Slime Mold — available if controlling Slime Sea Overlook gate,
-        // or if Yog-Sothoth is in Slime Sea Overlook (Opener only)
-        val overlook = board.regions.find(_.name == "Slime Sea Overlook")
-        val canCallSlimeMold = overlook.exists { ov =>
-            f.gates.contains(ov) ||
-            (f == OW && f.at(ov).exists(_.uclass == YogSothoth))
-        }
-        val slimeMoldCost = if (slimeMolds.isEmpty) 0 else 1
-        if (canCallSlimeMold && f.power >= slimeMoldCost)
+        // Phase 3: Call Slime Mold — for the Faction that Controls the Slime Sea Overlook
+        // (Yog-Sothoth only if nobody Controls a Gate there); there are 6 Slime Molds.
+        val slimeMoldCost = YuggothExpansion.slimeMoldCost
+        if (YuggothExpansion.slimeController.has(f) && YuggothExpansion.slimesOutOfPool.num < 6 && f.power >= slimeMoldCost)
             + CallSlimeMoldMainAction(f)
 
         // Phase 4: Surgery — available if controlling Laboratory gate,
@@ -4505,8 +4504,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
             (f == OW && f.at(l).exists(_.uclass == YogSothoth))
         }
         val hasCultistsToConvert = f.units.exists(u => YuggothExpansion.surgeryEligible(u))
-        val bcCount = f.units.%(_.uclass == BrainCylinderCultist).num
-        if (canPerformSurgery && f.power >= 1 && hasCultistsToConvert && bcCount < 4)
+        if (canPerformSurgery && f.power >= 1 && hasCultistsToConvert && YuggothExpansion.canTakeCylinder(f))
             + SurgeryMainAction(f)
     }
 
@@ -5005,7 +5003,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
                 // Yuggoth Phase 5 — Pyramid Power: Controlled Gates in Green Pyramid Areas
                 // yield +1 Power (3 total = 2 base + 1 Pyramid bonus). Yog-Sothoth acting
                 // as a gate in a Green Pyramid Area also gets +1. Suppressed under Disaster Looms.
-                val pyramidGateCount = if (disasterLooms || !board.isYuggothMap) 0 else f.gates.%(r => board.greenPyramidRegions.has(r)).num
+                val pyramidGateCount = if (disasterLooms || !board.isYuggothMap) 0 else (f.gates ++ tiShadowAdditionalRegions(f)).%(r => board.greenPyramidRegions.has(r)).num
                 val pyramidYogBonus = (!disasterLooms && board.isYuggothMap && !yogGateSuppressed &&
                     f.unitGate.exists(u => board.greenPyramidRegions.has(u.region))).??(1)
                 val pyramidPower = pyramidGateCount + pyramidYogBonus
@@ -7488,7 +7486,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
             // Cylinder into one of their own, instead of a normal capture -- but only while
             // f is still under their own 4-Cylinder cap. At the cap, Convert isn't offered
             // and this falls through to a normal capture (held for Sacrifice at next Gather Power).
-            if (unitFig.uclass == BrainCylinderCultist && f.units.%(_.uclass == BrainCylinderCultist).num < 4) {
+            if (unitFig.uclass == BrainCylinderCultist && YuggothExpansion.canTakeCylinder(f)) {
                 Ask(f)
                     .add(BrainCylinderConvertAction(f, r, self, u, yithPresent, overrideUsed, effect))
                     .add(BrainCylinderSacrificeAction(f, r, self, u, yithPresent, overrideUsed, effect))
@@ -7528,9 +7526,7 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
             fbeCaptureInProgress = true
             eliminate(unitFig)
             fbeCaptureInProgress = false
-            val bcIndex = self.units.%(_.uclass == BrainCylinderCultist).num
-            val bc = new UnitFigure(self, BrainCylinderCultist, bcIndex, region, onGate)
-            self.units ::= bc
+            YuggothExpansion.placeCylinder(self, region, onGate)
             self.log("captured and Converted", victimOwner.full + "'s", "Brain Cylinder".styled(victimOwner), "in", r, effect./("with " + _).|(""))
             afterCapture(self, r, yithPresent, overrideUsed, effect)
 

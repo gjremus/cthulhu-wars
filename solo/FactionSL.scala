@@ -254,8 +254,9 @@ object SLExpansion extends Expansion {
 
             // Nov 2026: The Watcher (NeutralFaction, excluded from f.enemies) counts as an enemy
             // GOO blocking BeyondOne's "no enemy GOO here" region check too, when on the board.
-            if (f.has(BeyondOne) && game.gates.num < areas.num && areas.diff(game.gates).%(r => f.affords(1)(r) && f.enemies.%(_.at(r, GOO, ElderGod).any).none && !(game.board.isYuggothMap && TheWatcherFaction.at(r).any)).any)
-                game.gates.%(r => f.at(r).%(u => u.uclass.cost >= 3 && (u.canMove || u.uclass == HoundOfTindalos)).any).some.foreach {
+            if (f.has(BeyondOne) && game.gates.num < areas.num && OWExpansion.beyondOneDestinations(f).any)
+                // The enemy Great Old One / Watcher check is on the Gate being moved, as for Opener
+                game.gates.%(r => f.enemies.%(_.at(r, GOO, ElderGod).any).none && !(game.board.isYuggothMap && TheWatcherFaction.at(r).any)).%(r => f.at(r).%(u => u.uclass.cost >= 3 && (u.canMove || u.uclass == HoundOfTindalos)).any).some.foreach {
                     + BeyondOneMainAction(f, _)
                 }
 

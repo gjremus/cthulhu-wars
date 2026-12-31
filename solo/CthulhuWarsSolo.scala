@@ -4212,10 +4212,10 @@ object CthulhuWarsSolo {
                 }
 
 
-                val deep = f.at(GC.deep).any.?? {
+                val deep = (f == GC && f.at(GC.deep).any).?? {
                     var draws = $(DrawItem(null, f, Cthulhu, Alive, $, 64, h - 12 - 6))
 
-                    val sortedDeep = f.at(GC.deep).filterNot(_.uclass == Cthulhu).sortBy(_.uclass @@ {
+                    val sortedDeep = displayGame.factionlike./~(_.at(GC.deep)).filterNot(_.uclass == Cthulhu).sortBy(_.uclass @@ {
                         case Cthulhu =>      0
                         case Abhoth =>       1
                         case Daoloth =>      2
