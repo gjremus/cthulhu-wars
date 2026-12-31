@@ -3210,7 +3210,7 @@ object Overlays {
             requirement("As an Action, Eliminate a Fungal Thrall and Discard a die from your Faction Card. " +
                 "Eliminating 2 Thralls and Discarding 2 Dice in one Action satisfies both this and the Animated Rush requirement." + locationInfo)
         case $("FBE", ShapestealingReq.text)        => requirement("Have 3 Units in an Enemy Start Area.")
-        case $("FBE", SuccorReq.text)               => requirement("Byagoona Dies in Battle. Do not fulfill if the Kill/Elimination is prevented.")
+        case $("FBE", SuccorReq.text)               => requirement("Byagoona is Slain.")
         case $("FBE", OverlordOfDeathReq.text)      => requirement("Awaken Byagoona.")
 
         case $("FBE", FeastUponDeath.name)       => spellbook(FeastUponDeath.name,       "Ongoing (Faction Ability)", "Whenever one or more Units are Eliminated by a means other than Capture in an Area with your Units, gain 1 Power.")

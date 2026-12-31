@@ -3049,15 +3049,8 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                     }
                 }
 
-                // Faceless Blight (FBE) — Succor SBR (§3.12.5): "Byagoona Dies in
-                // Battle. Do not fulfill if the Kill/Elimination is prevented." If
-                // Byagoona was eliminated this battle and NOT saved by Distributed
-                // Death, satisfy the requirement.
-                if (factions.has(FBE) && sides.has(FBE) && FBE.needs(SuccorReq) &&
-                    eliminated.%(u => u.faction == FBE && u.uclass == Byagoona).any &&
-                    !game.fbeByagoonaKillPrevented) {
-                    FBE.satisfy(SuccorReq, SuccorReq.text)
-                }
+                // Faceless Blight (FBE) — Succor SBR is now satisfied on ANY Byagoona
+                // elimination; see FBEExpansion.eliminate (r_k4D9oqHe).
 
                 // Xyrious Storm (XSS) — PetrichorBattlesAlone SBR (§3.12.1): Petrichor
                 // was XSS's ONLY participating Unit in a Battle. Check all XSS units that

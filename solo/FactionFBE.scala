@@ -512,6 +512,11 @@ object FBEExpansion extends Expansion {
     // by the v16 ability text ("Eliminated by a means other than Capture").
     override def eliminate(u : UnitFigure)(implicit game : Game) {
         if (!game.setup.has(FBE)) return
+        // Succor SBR (v17): "Byagoona is Slain" — ANY elimination of Byagoona, in or
+        // out of Battle, by any cause. (Old v16 text required death in Battle and
+        // excluded prevented Kills; FBE no longer has Kill prevention.) r_k4D9oqHe
+        if (u.faction == FBE && u.uclass == Byagoona)
+            FBE.satisfy(SuccorReq, SuccorReq.text)
         if (game.fbeHPSacrificeInProgress) return
         if (game.fbeCaptureInProgress) return
         game.fbeFeastDeaths :+= u.region
