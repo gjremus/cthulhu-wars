@@ -26,6 +26,7 @@ object MenuText {
             .replaceFirst("^" + x + "\\s*[:\u2014]\\s*", "")
             .replaceFirst("\\s+(?:with|using)\\s+" + x + "$", "")
             .replaceFirst("\\s*\\(" + x + "\\)$", "")
+            .replaceFirst("^(Cancel|Skip)\\s+" + x + "(?=\\s*\\()", "$1")
             .replaceFirst("^(Cancel|Skip|Use|Decline)\\s+" + x + "$", "$1")
 
         if (r == o || plain(r) == "" || balanced(r).not) o else capital(r)
