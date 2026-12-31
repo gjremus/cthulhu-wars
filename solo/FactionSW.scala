@@ -134,7 +134,7 @@ case class SWBottomlessPitMainAction(self : Faction, l : $[Region]) extends Opti
 case class SWBottomlessPitRegionAction(self : Faction, r : Region)
     extends BaseFactionAction(BottomlessPit.styled(SW) + ": choose unit to eliminate in", r) with PowerNeutral with Soft
 case class SWBottomlessPitAction(self : Faction, r : Region, victim : UnitRef)
-    extends BaseFactionAction(implicit g => BottomlessPit.styled(SW) + ": eliminate " + g.unit(victim).uclass.styled(g.swControlledOriginalFaction.getOrElse(victim, g.unit(victim).faction)), r) with PowerNeutral
+    extends BaseFactionAction(implicit g => BottomlessPit.styled(SW) + ": eliminate in " + r, implicit g => g.unit(victim).uclass.styled(g.swControlledOriginalFaction.getOrElse(victim, g.unit(victim).faction))) with PowerNeutral
 
 // Ancient Emetic — pick a Monster/Terror from the pool (affordable at a 1-power discount),
 // then a region with an SW-controlled gate to summon it into; advances Hunger by 1.

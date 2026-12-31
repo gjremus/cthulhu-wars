@@ -223,10 +223,10 @@ case class TTIdolatryCancelSourceAction(self : Faction, dest : Region, src : Reg
 // TERROR (all tribes: pre-battle choice — reduce enemy or boost own)
 case class TTTerrorPreBattleAction(self : Faction) extends OptionFactionAction(TerrorSB) with PreBattleQuestion
 case class TTTerrorReduceEnemyAction(self : Faction, n : Int) extends BaseFactionAction(
-    "Reduce enemy combat by " + n + " (" + TerrorSB.styled(TT) + ")", implicit g => n + " Proto-Shoggoth".s(n) + " in battle"
+    TerrorSB.styled(TT) + ": " + n + " Proto-Shoggoth".s(n) + " in battle", "Reduce enemy combat by " + n
 )
 case class TTTerrorBoostOwnAction(self : Faction, n : Int) extends BaseFactionAction(
-    "Increase own combat by " + n + " (" + TerrorSB.styled(TT) + ")", implicit g => n + " Proto-Shoggoth".s(n) + " in battle"
+    TerrorSB.styled(TT) + ": " + n + " Proto-Shoggoth".s(n) + " in battle", "Increase own combat by " + n
 )
 case object TTReduceEnemyCombat extends FactionSpellbook(TT, "TT Terror Reduce") with BattleSpellbook
 case object TTBoostOwnCombat extends FactionSpellbook(TT, "TT Terror Boost") with BattleSpellbook
@@ -283,10 +283,10 @@ case class TTSycophancyResumeRitualAction(ritualer : Faction, doom : Int, es : I
 // holders — e.g. TT plus an SL Ancient-Sorcery copy — EACH get their reaction, rules-correct).
 case class TTSycophancyChainAction(reactors : $[Faction], ritualer : Faction, doom : Int, resume : SycophancyResume) extends ForcedAction
 case class TTSycophancyLoseDoomAction(reactor : Faction, reactors : $[Faction], self : Faction, doom : Int, resume : SycophancyResume) extends BaseFactionAction(
-    "Gain 1 fewer Doom (Sycophancy)", implicit g => "Gain " + (doom - 1) + " Doom instead of " + doom
+    Sycophancy.styled(TT), implicit g => "Gain " + (doom - 1) + " Doom instead of " + doom
 )
 case class TTSycophancyGiveDoomAction(reactor : Faction, reactors : $[Faction], self : Faction, doom : Int, resume : SycophancyResume) extends BaseFactionAction(
-    "Give 1 Doom to " + reactor.toString + " (Sycophancy)", reactor.toString + " gains 1 Doom"
+    Sycophancy.styled(TT), reactor.toString + " gains 1 Doom"
 )
 
 // HIEROPHANTS (all tribes: on spellbook earn, place HP at gate or grow counter)

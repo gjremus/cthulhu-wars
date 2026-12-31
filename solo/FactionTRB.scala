@@ -165,7 +165,7 @@ case class TRBDistributePowerFactionAction(self : Faction, remaining : Int, dist
 // idiom as MapExpansion.scala's LibrarianAssignToFactionAction.
 case class TRBDistributePowerAmountAction(self : Faction, target : Faction, remaining : Int, distributed : $[(Faction, Int)])
     extends BaseFactionAction(
-        implicit g => "Distribute Power".styled(TRB) + ": choose amount of Power to give " + target.name + " (" + remaining + " remaining)",
+        implicit g => "Distribute Power".styled(TRB) + ": choose a Faction (" + remaining + " remaining)",
         implicit g => target.name
     ) with PowerNeutral
 
@@ -193,7 +193,7 @@ case class TRBDistributeDoomFactionAction(self : Faction, remaining : Int, distr
 // Same two-step fix as Distribute Power above (see that block's comment).
 case class TRBDistributeDoomAmountAction(self : Faction, target : Faction, remaining : Int, distributed : $[(Faction, Int)])
     extends BaseFactionAction(
-        implicit g => "Distribute Doom".styled(TRB) + ": choose amount of Doom to give " + target.name + " (" + remaining + " remaining)",
+        implicit g => "Distribute Doom".styled(TRB) + ": choose a Faction (" + remaining + " remaining)",
         implicit g => target.name
     ) with PowerNeutral
 
@@ -215,8 +215,8 @@ case class TRBBlackRiderSacrificeCheckAction(self : Faction, last : Faction)
 
 case class TRBBlackRiderSacrificeAction(self : Faction, cultist : UnitRef, last : Faction)
     extends BaseFactionAction(
-        implicit g => "Sacrifice " + g.unit(cultist).faction.name + "'s " + g.unit(cultist).uclass.styled(g.unit(cultist).faction) + " (" + TRBBlackRider.name + ")",
-        implicit g => g.unit(cultist).full
+        implicit g => TRBBlackRider.name.styled(TRB) + ": Sacrifice",
+        implicit g => g.unit(cultist).faction.name + "'s " + g.unit(cultist).full
     ) with PowerNeutral
 
 case class TRBBlackRiderSkipAction(self : Faction, last : Faction)

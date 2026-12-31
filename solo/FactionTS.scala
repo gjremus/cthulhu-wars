@@ -126,11 +126,11 @@ case class TSPlaceTomeUnitAction(self : Faction, uc : UnitClass, r : Region, tom
 // UNDULATE (carry chain: moved unit can carry lesser-cost units for free)
 case class TSUndulateCarryPhaseAction(self : Faction, from : Region, to : Region, carrierCost : Int) extends ForcedAction with PowerNeutral
 case class TSUndulateCarryAction(self : Faction, u : UnitRef, from : Region, to : Region, newCarrierCost : Int) extends BaseFactionAction(
-    (g : Game) => "Undulate: carry " + g.unit(u).full + " (cost " + u.uclass.cost + ") for free from " + from + " to",
-    to
+    (g : Game) => "Undulate: carry for free from " + from + " to " + to,
+    (g : Game) => g.unit(u).full + " (cost " + u.uclass.cost + ")"
 ) with PowerNeutral
 // [2026-04-03] Removed Soft — prevents Explode from following Skip into movement menu, which leaked MoveActions into carry decisions
-case class TSUndulateSkipAction(self : Faction) extends BaseFactionAction(None, "Skip " + "Undulate".styled(TS) + " carry") with PowerNeutral
+case class TSUndulateSkipAction(self : Faction) extends BaseFactionAction(None, "Skip") with PowerNeutral
 
 // AWAKEN GLA'AKI (two-step: pick cost, then pick region)
 // Header is the question ("Awaken Gla'aki"); each option is a single cost

@@ -108,7 +108,7 @@ case class DirectedEnergySkipAction(self : Faction) extends BaseFactionAction("D
 case class DSAvatarThesisRegionAction(self : Faction, r : Region) extends BaseFactionAction("Awaken " + AvatarThesis.styled(self) + " in", r) with Soft
 
 case class DSAvatarThesisCostAction(self : Faction, r : Region, track : Int)
-    extends BaseFactionAction(implicit g => "Set Azathoth track to " + track + ", pay " + track.power, r)
+    extends BaseFactionAction(implicit g => "Set Azathoth track in " + r, implicit g => "To " + track + ", pay " + track.power)
 
 case class DSAvatarThesisPowerAction(self : Faction) extends ForcedAction
 

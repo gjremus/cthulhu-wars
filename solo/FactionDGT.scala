@@ -134,11 +134,12 @@ case class DistributePowerFactionAction(self : Faction, remaining : Int, distrib
 case class DistributePowerAmountAction(self : Faction, target : Faction, remaining : Int, distributed : $[(Faction, Int)])
     extends ForcedAction with PowerNeutral with Soft {
     override def question(implicit game : Game) =
-        "Distribute Power".styled(DGT) + ": choose amount of Power to give " + target.name
+        "Distribute Power".styled(DGT) + ": choose a Faction (" + remaining + " remaining)"
+    override def option(implicit game : Game) = target.name
 }
 
 case class DistributePowerGiveAction(self : Faction, target : Faction, amount : Int, remaining : Int, distributed : $[(Faction, Int)])
-    extends BaseFactionAction("Give " + amount + " Power to", implicit g => target.name) with PowerNeutral
+    extends BaseFactionAction(implicit g => "Give Power to " + target.name, amount.styled("power")) with PowerNeutral
 
 case class DistributePowerCancelAction(self : Faction)
     extends OptionFactionAction("Cancel Power distribution".styled(DGT)) with MainQuestion with Soft
@@ -157,11 +158,12 @@ case class DistributeDoomFactionAction(self : Faction, remaining : Int, distribu
 case class DistributeDoomAmountAction(self : Faction, target : Faction, remaining : Int, distributed : $[(Faction, Int)])
     extends ForcedAction with PowerNeutral with Soft {
     override def question(implicit game : Game) =
-        "Distribute Doom".styled(DGT) + ": choose amount of Doom to give " + target.name
+        "Distribute Doom".styled(DGT) + ": choose a Faction (" + remaining + " remaining)"
+    override def option(implicit game : Game) = target.name
 }
 
 case class DistributeDoomGiveAction(self : Faction, target : Faction, amount : Int, remaining : Int, distributed : $[(Faction, Int)])
-    extends BaseFactionAction("Give " + amount + " Doom to", implicit g => target.name) with PowerNeutral
+    extends BaseFactionAction(implicit g => "Give Doom to " + target.name, amount.styled("power")) with PowerNeutral
 
 case class DistributeDoomCancelAction(self : Faction)
     extends OptionFactionAction("Cancel Doom distribution".styled(DGT)) with MainQuestion with Soft
@@ -200,8 +202,8 @@ case class RampageCheckAction(self : Faction, last : Faction)
 
 case class RampageSacrificeAction(self : Faction, cultist : UnitRef, last : Faction)
     extends BaseFactionAction(
-        implicit g => "Sacrifice " + g.unit(cultist).faction.name + "'s " + g.unit(cultist).uclass.styled(g.unit(cultist).faction) + " (Rampage)",
-        implicit g => g.unit(cultist).full
+        implicit g => Rampage.styled(DGT) + ": Sacrifice",
+        implicit g => g.unit(cultist).faction.name + "'s " + g.unit(cultist).full
     ) with PowerNeutral
 
 case class RampageSkipAction(self : Faction, last : Faction)

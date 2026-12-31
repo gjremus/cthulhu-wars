@@ -570,6 +570,12 @@ object CthulhuWarsSolo {
 
         case class AskLine(group : String, option : String, styles : $[String], clear : Boolean, onClick : () => Unit = () => ())
 
+        def waitingText(factions : $[Faction], actions : $[Action])(implicit game : Game) : String =
+            actions.starting./(_.unwrap) match {
+                case Some(a : GameOverAction) => a.question + "<br/><br/>"
+                case _ => "Waiting for " + MenuText.waitingFor(factions) + "<br/>" + MenuText.waiting(factions, actions).some./("“" + _ + "”").|("") + "<br/><br/>"
+            }
+
         def askN(headers : $[String], lines : $[AskLine]) : None.type = {
             clear(actionDiv)
 
@@ -578,8 +584,9 @@ object CthulhuWarsSolo {
             var prev : |[String] = None
 
             lines.foreach { line =>
-                val q = |(line.group).but("")
-                val o = |(line.option).but("")
+                val same = prev.exists(p => line.option != null && MenuText.sameTitle(p, |(line.group).|(""), line.option))
+                val q = same.?(prev).|(|(line.group).but(""))
+                val o = |(line.option).but("")./(o => MenuText.option(q.|(""), o))
 
                 if (q.any && q != prev) {
                     if (prev.any)
@@ -5636,7 +5643,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
 
                                 scrollTop = 0
 
-                                askN($("Waiting for " + waiting.some.|($(e)).mkString(", ") + "<br/>“" + actions.first.safeQ(game) + "”<br/><br/>"), $)
+                                askN($(waitingText(waiting.some.|($(e)), actions)(game)), $)
                             }
                             case UIQuestion(e, game, actions, waiting) if hash != "" && e != null && self.any && self.has(e).not && localReplay.not => {
                                 val extra = self./~(f => game.extraActions(f, true, actions.has(SacrificeHighPriestAllowedAction)))
@@ -5646,7 +5653,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
 
                                 scrollTop = 0
 
-                                askN($("Waiting for " + waiting.some.|($(e)).mkString(", ") + "<br/>“" + actions.first.safeQ(game) + "”<br/><br/>"),
+                                askN($(waitingText(waiting.some.|($(e)), actions)(game)),
                                     extra./(a => AskLine(a.question(game), a.option(game), false.$(f.style + "-border") ++ a.isInfo.$("thin"), a.isNoClear.not, a.isInfo.not.??(() => {
                                         stopBackgroundCheck()
 

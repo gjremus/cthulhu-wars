@@ -139,7 +139,7 @@ case class YcgnaAwakenPickEggAction(self : Faction, eggs : $[UnitRef])
     override def question(implicit game : Game) = ("Awaken " + Ycgnagnnisssz.name).styled(PRM) + ": choose Astral Egg to replace"
 }
 case class YcgnaAwakenAction(self : Faction, egg : UnitRef)
-    extends ForcedAction
+    extends BaseFactionAction(("Awaken " + Ycgnagnnisssz.name).styled(PRM) + ": choose Astral Egg to replace", implicit g => g.desc(egg.full) + " in " + g.unit(egg).region)
 
 
 // ── ATOMIC UNITY (design.sb oMygUypd) ───────────────────────────────────────
@@ -152,7 +152,7 @@ case class AtomicUnityPickMonsterAction(self : Faction, monsters : $[UnitRef])
     override def question(implicit game : Game) = AtomicUnity.styled(PRM) + ": choose Monster to Eliminate"
 }
 case class AtomicUnityAction(self : Faction, monster : UnitRef)
-    extends ForcedAction
+    extends BaseFactionAction(AtomicUnity.styled(PRM) + ": choose Monster to Eliminate", implicit g => g.desc(monster.full) + " in " + g.unit(monster).region)
 
 
 // ── ELDRITCH LOVE (design.sb bKgvlWki) ──────────────────────────────────────
@@ -245,7 +245,7 @@ case class Pay2DoomFlipSpellbookPickAction(self : Faction, eligibleSBs : $[Spell
     override def question(implicit game : Game) = "Flip which Spellbook Face Down until the Doom Phase?".styled(PRM)
 }
 case class Pay2DoomFlipSpellbookAction(self : Faction, sb : Spellbook)
-    extends ForcedAction
+    extends BaseFactionAction("Flip which Spellbook Face Down until the Doom Phase?".styled(PRM), sb.styled(PRM))
 
 
 // ── MAKE AS ONE: ENEMY ACTIVATION (design.ufa + design.menus rYKsiRQF) ──────
@@ -503,7 +503,7 @@ object PRMExpansion extends Expansion {
                     // Start with PRM, then continue in turn order
                     val orderedFactions = ($(f) ++ game.factions.but(f)).%(factionsWithUnits.contains)
 
-                    if (orderedFactions.any) {
+                    val action : ForcedAction = if (orderedFactions.any) {
                         val firstFaction = orderedFactions.head
                         val units = firstFaction.allInPlay.%(u => u.region == first || u.region == r)./(_.ref)
                         OsmosisDistributeAction(f, firstFaction, first, r, units, $())
@@ -511,6 +511,8 @@ object PRMExpansion extends Expansion {
                         f.log(Osmosis.styled(f) + ":", "no Units to distribute")
                         EndAction(f)
                     }
+
+                    action.as(r)(Osmosis.styled(f) + ": " + first + " and")
                 })
 
             case OsmosisDistributeAction(self, fx, area1, area2, units, placed) =>

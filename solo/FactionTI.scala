@@ -170,8 +170,8 @@ case class TIPortendAction(r : Region) extends ForcedAction
 case class TIAwakenBaphometMainAction(l : $[Region]) extends OptionFactionAction("Awaken " + Baphomet.styled(TI) + " (permanently remove one of your units)") with MainQuestion with Soft { override def self = TI }
 case class TIAwakenBaphometRegionAction(r : Region) extends ForcedAction
 case class TIAwakenBaphometUnitAction(r : Region, uc : UnitClass) extends BaseFactionAction(
-    implicit g => "Awaken " + Baphomet.styled(TI) + " in " + r + ", permanently removing a " + uc.styled(TI),
-    implicit g => uc.styled(TI) + " in " + r) { override def self = TI }
+    implicit g => "Awaken " + Baphomet.styled(TI) + " in " + r + ", permanently remove",
+    implicit g => uc.styled(TI)) { override def self = TI }
 
 // Spellbook Requirement 3 (§1.9): pay 4 Power and 1 Doom as your Action.
 // NOT Soft: this is the committing action (deducts power/doom, satisfies the requirement, ends the
@@ -196,11 +196,11 @@ case class TISacramentRemoveUnitAction(r : Region, uc : UnitClass, toRemove : In
 // picks and the loop driver are Soft navigation; only TIHellgateMoveAction and the Done
 // mutate state (and are recorded). The 2 Power is paid once, on the first actual move.
 case class TIHellgateMainAction(sources : $[Region]) extends OptionFactionAction("Hellgate — relocate units between Lord's Shadows (2 Power)") with MainQuestion with Soft { override def self = TI }
-case class TIHellgateSourceAction(src : Region) extends BaseFactionAction(g => "Hellgate from " + src, implicit g => "" + src) with Soft { override def self = TI }
-case class TIHellgateDestAction(src : Region, dst : Region) extends BaseFactionAction(g => "Hellgate " + src + " to " + dst, implicit g => "" + dst) with Soft { override def self = TI }
+case class TIHellgateSourceAction(src : Region) extends BaseFactionAction(g => "Hellgate from", implicit g => "" + src) with Soft { override def self = TI }
+case class TIHellgateDestAction(src : Region, dst : Region) extends BaseFactionAction(g => "Hellgate from " + src + " to", implicit g => "" + dst) with Soft { override def self = TI }
 case class TIHellgateLoopAction(src : Region, dst : Region) extends ForcedAction with Soft
 case class TIHellgateMoveAction(src : Region, dst : Region, uc : UnitClass) extends BaseFactionAction(
-    g => "Hellgate move " + uc + " from " + src + " to " + dst,
+    g => "Hellgate from " + src + " to " + dst,
     implicit g => uc.styled(TI)) { override def self = TI }
 case class TIHellgateDoneAction() extends BaseFactionAction(None, "Done".styled("power")) { override def self = TI }
 
@@ -233,17 +233,17 @@ case class TIEclipseAnytimeAction(self : Faction, then : ForcedAction) extends B
 case class TIScavengeMainAction() extends OptionFactionAction("Scavenge — move Gryllusses, then Battle or Capture in their Areas (2 Power)") with MainQuestion { override def self = TI }
 case class TIScavengeMoveLoopAction() extends ForcedAction with Soft
 case class TIScavengeMoveSelectAction(from : Region) extends BaseFactionAction(
-    g => "Scavenge move Gryllus from " + from, implicit g => Gryllus.styled(TI) + " in " + from) with Soft { override def self = TI }
+    g => "Scavenge: move " + Gryllus.styled(TI) + " from", implicit g => "" + from) with Soft { override def self = TI }
 case class TIScavengeMoveAction(from : Region, to : Region) extends BaseFactionAction(
-    g => "Scavenge move Gryllus from " + from + " to " + to, implicit g => "" + to + ShaggaiExpansion.lossNote(ShaggaiExpansion.skipStep(from)(g).has(to))) { override def self = TI }
+    g => "Scavenge: move " + Gryllus.styled(TI) + " from " + from + " to", implicit g => "" + to + ShaggaiExpansion.lossNote(ShaggaiExpansion.skipStep(from)(g).has(to))) { override def self = TI }
 case class TIScavengeMoveDoneAction() extends BaseFactionAction(None, "Done moving — proceed to Battle/Capture") { override def self = TI }
 case class TIScavengeAreaLoopAction() extends ForcedAction with Soft
 case class TIScavengeBattleAction(r : Region, f : Faction) extends BaseFactionAction(
-    g => "Scavenge Battle " + f + " in " + r, implicit g => "Battle " + f.full + " in " + r) { override def self = TI }
+    g => "Scavenge", implicit g => "Battle " + f.full + " in " + r) { override def self = TI }
 case class TIScavengeCaptureAction(r : Region, f : Faction) extends BaseFactionAction(
-    g => "Scavenge Capture in " + r, implicit g => "Capture in " + r + g.tiUnquenchable(TI, r).?(" (1 Doom)").|(" (1 Power)")) with Soft { override def self = TI }
+    g => "Scavenge", implicit g => "Capture in " + r + g.tiUnquenchable(TI, r).?(" (1 Doom)").|(" (1 Power)")) with Soft { override def self = TI }
 case class TIScavengeCaptureTargetAction(r : Region, f : Faction, ur : UnitRef) extends BaseFactionAction(
-    g => "Scavenge capture " + ur + " in " + r, implicit g => "" + ur.full) { override def self = TI }
+    g => "Scavenge: Capture in " + r, implicit g => g.desc(ur.full)) { override def self = TI }
 case class TIScavengeDoneAction() extends BaseFactionAction(None, "Done") { override def self = TI }
 
 // Blood Offering (library Spellbook, Action cost 0, §1.10/§3.10.5): draw and reveal 4
@@ -277,15 +277,15 @@ case class TIBloodOfferingOfferLoopAction(queue : $[Faction], drawn : $[ElderSig
 // single flat list of every (Cultist, Elder Sign) combination at once, which read
 // as if multiple Cultists/signs could be offered together even though exactly one
 // pair was always enforced.
-case class TIBloodOfferingPickSignAction(who : Faction, i : Int, queue : $[Faction], drawn : $[ElderSign], offers : $[(Faction, UnitRef, Int)]) extends BaseFactionAction(None, "Offer a Cultist for " + drawn(i).short) { override def self = who }
+case class TIBloodOfferingPickSignAction(who : Faction, i : Int, queue : $[Faction], drawn : $[ElderSign], offers : $[(Faction, UnitRef, Int)]) extends BaseFactionAction("Blood Offering", "Offer a Cultist for " + drawn(i).short) { override def self = who }
 case class TIBloodOfferingOfferAction(who : Faction, ur : UnitRef, i : Int, queue : $[Faction], drawn : $[ElderSign], offers : $[(Faction, UnitRef, Int)]) extends BaseFactionAction(
-    g => "Blood Offering: " + who + " offers " + ur + " in " + g.unit(ur).region + " for " + drawn(i).short,
-    implicit g => "Offer " + ur.full + " for " + drawn(i).short) { override def self = who }
+    g => "Blood Offering: offer for " + drawn(i).short,
+    implicit g => g.desc(ur.full) + " in " + g.unit(ur).region) { override def self = who }
 case class TIBloodOfferingDeclineAction(who : Faction, queue : $[Faction], drawn : $[ElderSign], offers : $[(Faction, UnitRef, Int)]) extends BaseFactionAction(None, "Decline") { override def self = who }
 case class TIBloodOfferingResolveAction(drawn : $[ElderSign], offers : $[(Faction, UnitRef, Int)]) extends ForcedAction
 case class TIBloodOfferingAcceptAction(who : Faction, ur : UnitRef, i : Int, drawn : $[ElderSign]) extends BaseFactionAction(
-    g => "Blood Offering: accepted " + who + "'s offer of " + ur,
-    implicit g => "Accept " + ur.full + " from " + who.full + " for " + drawn(i).short) { override def self = TI }
+    g => "Blood Offering",
+    implicit g => "Accept " + g.desc(ur.full) + " from " + who.full + " for " + drawn(i).short) { override def self = TI }
 
 // Infernolatreia (library Spellbook, Ongoing, §1.10) — see overlay.scala's spellbook
 // description for the exact player-facing wording. Hooked centrally at the one
@@ -326,7 +326,7 @@ case class TIInfernolatreiaMainAction(n : Int, next : ForcedAction) extends Forc
 case class TIInfernolatreiaAcceptAction(n : Int, next : ForcedAction) extends BaseFactionAction(
     g => "Infernolatreia — draw and look at " + (g.tiLordsShadowRegions.num + 1) + " Elder Sign(s), then keep " + n + " and return the rest?",
     "Draw and look".styled(TI)) { override def self = TI }
-case class TIInfernolatreiaDeclineAction(n : Int, next : ForcedAction) extends BaseFactionAction(None, "Draw blind (decline Infernolatreia)") { override def self = TI }
+case class TIInfernolatreiaDeclineAction(n : Int, next : ForcedAction) extends BaseFactionAction(None, "Draw blind") { override def self = TI }
 case class TIInfernolatreiaDrawAction(n : Int, toDraw : Int, drawn : $[ElderSign], dry : Boolean, next : ForcedAction) extends ForcedAction
 case class TIInfernolatreiaChooseLoopAction(remaining : Int, candidates : $[ElderSign], kept : $[ElderSign], next : ForcedAction) extends ForcedAction
 case class TIInfernolatreiaKeepOneAction(i : Int, remaining : Int, candidates : $[ElderSign], kept : $[ElderSign], next : ForcedAction) extends BaseFactionAction(

@@ -441,7 +441,7 @@ case class DCDarkBargainDistributeContinueAction(self : Faction, face : Int, rem
 case class DCDarkBargainDistributePickAction(self : Faction, face : Int, picked : Faction,
         baseline : Int, plusOneRemaining : Int, remainingEnemies : $[Faction],
         slotIndex : Int, totalSlots : Int, promptAmt : Int, autoAmt : Int)
-    extends BaseFactionAction(DarkBargain.styled(DC) + ": assign", implicit g => picked.short.styled(picked) + " → " + promptAmt.power) with PowerNeutral {
+    extends BaseFactionAction(DarkBargain.styled(DC) + ": assign", implicit g => picked.full + ": " + promptAmt.power) with PowerNeutral {
     // Spec-exact prompt header per user (HB Fix 93):
     //  - totalSlots == 1: "choose the faction that {only} gets X power"
     //    (use "only" when promptAmt < autoAmt, no "only" otherwise)
