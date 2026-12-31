@@ -3192,7 +3192,7 @@ object Overlays {
 
         case $("FBE", "Setup") => requirement("After Progenitus, 8 Power, 6 Acolytes and a Controlled Gate in an Area not adjacent to another faction's Start Area.")
 
-        case $("FBE", ChangelingAdherentsReq.text) => requirement("3+ Kills are Rolled in Any Battle you Participate in.")
+        case $("FBE", ChangelingAdherentsReq.text) => requirement("3+ Kills are Rolled in Any Battle.")
         // NecromanticSporesReq and AnimatedRushReq share identical v16 text, so a
         // single case covers both (see FungalThrallDiceMainAction in FactionFBE.scala).
         case $("FBE", NecromanticSporesReq.text)   =>
