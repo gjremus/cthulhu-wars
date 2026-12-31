@@ -2,6 +2,45 @@ package cws
 
 import hrf.colmat._
 
+// Daemon Sultan's Azathoth Synthesis: an unpaid demand wins Daemon Sultan the game. Scored here,
+// for every bot, because the bots without their own rule refused at random and let it win.
+object BotSynthesis {
+    def eval(actions : $[Action], self : Faction) : $[(Action, Int, String)] =
+        actions./~(action => action.unwrap match {
+            case AzathothSynthesisPowerAskAction(_, x, offers, forum, time, f, p) if f == self =>
+                val gap = x - offers./(_.n).sum
+                val panic = time <= forum.num
+                (p == -1 && gap <= 0).?($((action, 2000, "target met skip"))).|($) ++
+                (p == -1 && gap > 0).?($((action, -50000, "refuse lets DS win"))).|($) ++
+                (p == 0 && !panic).?($((action, (5*5*5*5*5*5 * math.random()).round.toInt, "wait for others"))).|($) ++
+                (p == 0 && panic).?($((action, -8000, "panic must contribute"))).|($) ++
+                (p == 1).?($((action, (2*5*5*5*5*5 * math.random()).round.toInt, "pay 1"))).|($) ++
+                (p == 2).?($((action, (2*2*5*5*5*5 * math.random()).round.toInt, "pay 2"))).|($) ++
+                (p == 3).?($((action, (2*2*2*5*5*5 * math.random()).round.toInt, "pay 3"))).|($) ++
+                (p == 4).?($((action, (2*2*2*2*5*5 * math.random()).round.toInt, "pay 4"))).|($) ++
+                (p == 5).?($((action, (2*2*2*2*2*5 * math.random()).round.toInt, "pay 5"))).|($) ++
+                (p >= 6).?($((action, (2*2*2*2*2*2 * math.random()).round.toInt, "pay 6+"))).|($) ++
+                (p >= gap && panic).?($((action, 10000, "meet gap in panic"))).|($)
+
+            case AzathothSynthesisDoomAskAction(_, x, offers, forum, time, f, p, d) if f == self =>
+                val gap = x - offers./(_.n).sum - p
+                val panic = time <= forum.num
+                (d == -1 && gap <= 0).?($((action, 2000, "target met skip"))).|($) ++
+                (d == -1 && gap > 0).?($((action, -50000, "refuse lets DS win"))).|($) ++
+                (d == 0 && !panic).?($((action, (5*5*5*5*5*5 * math.random()).round.toInt, "wait for others"))).|($) ++
+                (d == 0 && panic).?($((action, -8000, "panic must contribute"))).|($) ++
+                (d == 1).?($((action, (2*5*5*5*5*5 * math.random()).round.toInt, "pay 1"))).|($) ++
+                (d == 2).?($((action, (2*2*5*5*5*5 * math.random()).round.toInt, "pay 2"))).|($) ++
+                (d == 3).?($((action, (2*2*2*5*5*5 * math.random()).round.toInt, "pay 3"))).|($) ++
+                (d == 4).?($((action, (2*2*2*2*5*5 * math.random()).round.toInt, "pay 4"))).|($) ++
+                (d == 5).?($((action, (2*2*2*2*2*5 * math.random()).round.toInt, "pay 5"))).|($) ++
+                (d >= 6).?($((action, (2*2*2*2*2*2 * math.random()).round.toInt, "pay 6+"))).|($) ++
+                (d >= gap && panic).?($((action, 10000, "meet gap in panic"))).|($)
+
+            case _ => $
+        })
+}
+
 // ══════════════════════════════════════════════════════════════════════════════
 // BOT MAP SCORING — Library at Celaeno
 // Shared map-specific scoring for all bot factions on Library maps.
@@ -10,8 +49,10 @@ import hrf.colmat._
 
 object BotMaps {
     def eval(actions : $[Action], self : Faction)(implicit game : Game) : $[(Action, Int, String)] = {
-        if (!game.board.isLibraryMap)
-            return $
+        val synthesis = BotSynthesis.eval(actions, self)
+
+        if (synthesis.any || !game.board.isLibraryMap)
+            return synthesis
 
         val others = game.factions.%(_ != self)
         val tomeRegions = $(LibraryCelaeno55.YrAndTheNhhngr, LibraryCelaeno55.GuardianUnderLake,
