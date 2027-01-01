@@ -258,7 +258,7 @@ object CthulhuWarsSolo {
 
     // Solid-white silhouette of a sprite, masked to its own alpha. Used to stamp a
     // thin CRISP white keyline around a unit (FBE units, DrawRect outline = true):
-    // draw this at a small ring of offsets behind the real sprite. Unlike shadowBlur
+    // getOutline draws this at a small ring of offsets behind the real sprite. Unlike shadowBlur
     // (a soft glow) this is a hard edge, matching the baked keyline other units have.
     def getWhiteSilhouette(k : String) : html.Canvas = {
         val source = dom.document.getElementById(k).asInstanceOf[html.Image]
@@ -278,6 +278,68 @@ object CthulhuWarsSolo {
         result.context.globalCompositeOperation = "destination-in"
         result.context.drawImage(source, 0, 0)
         result.canvas
+    }
+
+    // Pictures with no white edge of their own (or a broken one). They get the same thin
+    // white outline that the other units have baked into their art. New unit art without a
+    // baked white edge belongs in this list (or sets DrawRect outline = true).
+    val outlinedAssets : Set[String] = Set(
+        "prim-glacier", "shaggai-worm", "shaggai-eradication", "tt-acolyte", "dc-acolyte", "dgt-acolyte",
+        "tb-cadavolyte", "gc-brain-cylinder", "cc-brain-cylinder", "bg-brain-cylinder", "ys-brain-cylinder",
+        "ww-brain-cylinder", "sl-brain-cylinder", "ow-brain-cylinder", "an-brain-cylinder",
+        "ds-brain-cylinder", "tt-brain-cylinder", "bb-brain-cylinder", "ts-brain-cylinder",
+        "fb-brain-cylinder", "dc-brain-cylinder", "fbe-brain-cylinder", "fm-brain-cylinder",
+        "prm-brain-cylinder", "xss-brain-cylinder", "cs-brain-cylinder", "ti-brain-cylinder",
+        "tb-brain-cylinder", "sw-brain-cylinder", "dgt-brain-cylinder", "trb-brain-cylinder",
+        "bg-high-priest", "cc-high-priest", "gc-high-priest", "ys-high-priest", "sl-high-priest",
+        "ow-high-priest", "an-high-priest", "fb-high-priest", "ds-high-priest", "ts-high-priest",
+        "tt-high-priest", "tb-high-priest", "dgt-high-priest", "an-un-man", "an-reanimated", "an-yothan",
+        "ts-tomb-herd", "ts-tendril", "fb-desiccated", "fb-revenant", "fb-ghatanothoa", "fb-crater",
+        "ds-larva-thesis", "ds-larva-antithesis", "ds-larva-synthesis", "ds-avatar-antithesis",
+        "tt-proto-shoggoth", "tt-ubbo-sathla", "dc-mindless-husk", "dc-fallen-prophet", "bb-earth-cat",
+        "bb-cat-from-mars", "bb-cat-from-saturn", "bb-cat-from-uranus", "bb-bastet", "an-cathedral",
+        "ti-lords-shadow", "n-asteroid-cat", "n-cat-from-mercury", "n-cat-from-venus", "n-cat-from-neptune",
+        "n-hagarg-ryonis", "n-lavinia-whateley-dunwich", "n-wilbur-whateley", "n-wizard-whateley",
+        "n-junior-whateley", "n-dire-yog-sothoth", "custodian-icon", "librarian-icon", "yuggoth-watcher",
+        "n-bhole", "n-zoog", "tb-tentacle", "tb-chthonian", "tb-shudde-mell-head", "tb-shudde-mell-segment",
+        "ti-larvae", "ti-gryllus", "ti-fiend", "ti-baphomet", "dgt-conquest", "dgt-pestilence", "dgt-war",
+        "dgt-famine", "dgt-death", "sw-hybrid-mummy", "sw-pharoah-kephren", "sw-queen-nitokris",
+        "sw-black-sphinx"
+    )
+
+    private val outlineCache = scala.collection.mutable.Map[(String, Int, Int, Int, Boolean), html.Canvas]()
+
+    // The white outline of a sprite drawn at w x h, r thick, with a margin of r + 1 around it, at
+    // twice the size so it stays sharp. hollow leaves out the inside, for see-through units.
+    def getOutline(k : String, w : Int, h : Int, r : Int, hollow : Boolean) : html.Canvas = {
+        def build() = {
+            val z = 2
+            val m = r + 1
+            val sil = getWhiteSilhouette(k)
+            val result = new Bitmap((w + m * 2) * z, (h + m * 2) * z)
+            $((r, 0), (-r, 0), (0, r), (0, -r), (r, r), (r, -r), (-r, r), (-r, -r)).foreach { case (ox, oy) =>
+                result.context.drawImage(sil, (m + ox) * z, (m + oy) * z, w * z, h * z)
+            }
+            if (hollow) {
+                result.context.globalCompositeOperation = "destination-out"
+                result.context.drawImage(sil, m * z, m * z, w * z, h * z)
+            }
+            result.canvas
+        }
+
+        val source = getAsset(k)
+        // Not loaded yet: don't keep the empty outline
+        if (source == null || source.naturalWidth == 0)
+            build()
+        else
+            outlineCache.getOrElseUpdate((k, w, h, r, hollow), build())
+    }
+
+    def drawOutline(g : dom.CanvasRenderingContext2D, k : String, x : Double, y : Double, w : Int, h : Int, r : Int, hollow : Boolean) {
+        if (w > 0 && h > 0) {
+            val m = r + 1
+            g.drawImage(getOutline(k, w, h, r, hollow), x - m, y - m, w + m * 2, h + m * 2)
+        }
     }
 
     def newDiv(cl : String, content : String, click : () => Unit = null) = {
@@ -1829,9 +1891,9 @@ object CthulhuWarsSolo {
                     // rendered with no sprite at all on the map; this restores it with real art.
                     case TheWatcherUnit => DrawRect("yuggoth-watcher", None, x - 64, y - 175, 129, 175)
 
-                    // Dreamlands neutral Units (DreamlandsExpansion.scala; art 94x150 and 53x70)
+                    // Dreamlands neutral Units (DreamlandsExpansion.scala; the Zoogs are drawn 50% larger than their true scale to be readable)
                     case BholeUnit => DrawRect("n-bhole", None, x - 41, y - 122, 82, 130)
-                    case ZoogUnit  => DrawRect("n-zoog", None, x - 21, y - 50, 42, 56)
+                    case ZoogUnit  => DrawRect("n-zoog", None, x - 32, y - 75, 64, 84)
 
                     // Yuggoth Phase 3: Slime Mold — Monster-scale unit using sculpt art from guide.
                     // Bug fix: this used a fixed grey screen overlay regardless of owner, so a
@@ -3207,14 +3269,11 @@ object CthulhuWarsSolo {
 
                 draws.sortBy(d => d.y + (d.unit == Gate || d.unit == ChaosGate || d.unit == LordsShadowGate || d.unit == PrismaticWell).?(-2000).|(0) + (d.unit == GlacierToken).?(-1500).|(0) + (d.unit == WormToken || d.unit == EradicationToken).?(-1900).|(0) + (d.unit == DesecrationToken || d.unit == WebToken).?(-1000).|(0))./(_.rect).%(r => r != null).foreach { d =>
                     g.globalAlpha = d.alpha
-                    val needsOutline = d.key == "custodian-icon" || d.key == "librarian-icon"
-                    if (needsOutline) {
-                        g.shadowColor = "white"
-                        g.shadowBlur = 8
-                        g.shadowOffsetX = 0
-                        g.shadowOffsetY = 0
-                    }
+                    val outlined = d.outline || outlinedAssets.contains(d.key)
+                    val outlineR = board.unitScale.round.toInt.max(1)
+                    def outline(x : Double, y : Double) = if (outlined) drawOutline(g, d.key, x, y, d.width, d.height, outlineR, d.alpha < 1.0)
                     if (d.splitTint.any) {
+                        outline(d.x, d.y)
                         val leftImg = d.tint./(t => getTintedAsset(d.key, t)).|(getAsset(d.key))
                         val rightImg = getTintedAsset(d.key, d.splitTint.get)
                         val halfW = d.width / 2
@@ -3246,6 +3305,7 @@ object CthulhuWarsSolo {
                         g.save()
                         g.translate(d.x + d.width / 2.0, d.y + d.height / 2.0)
                         g.rotate(d.rotation * math.Pi / 180.0)
+                        outline(-d.width / 2, -d.height / 2)
                         g.drawImage(d.tint./(t => getTintedAsset(d.key, t)).|(getAsset(d.key)), -d.width / 2, -d.height / 2, d.width, d.height)
                         g.restore()
                     } else if (d.cropBottomFrac > 0.0) {
@@ -3255,25 +3315,12 @@ object CthulhuWarsSolo {
                         g.beginPath()
                         g.rect(d.x, d.y, d.width, (d.height * (1.0 - d.cropBottomFrac)).toInt)
                         g.clip()
+                        outline(d.x, d.y)
                         g.drawImage(d.tint./(t => getTintedAsset(d.key, t)).|(getAsset(d.key)), d.x, d.y, d.width, d.height)
                         g.restore()
                     } else {
-                        if (d.outline) {
-                            // Thin CRISP white keyline (FBE units): stamp a hard white silhouette at
-                            // a small ring of offsets behind the tinted sprite. ~2px on screen for
-                            // every unit regardless of box size — the same edge every other unit has,
-                            // NOT the soft shadowBlur glow used by the custodian/librarian icons.
-                            val sil = getWhiteSilhouette(d.key)
-                            val r = 1
-                            for ((ox, oy) <- $((r, 0), (-r, 0), (0, r), (0, -r), (r, r), (r, -r), (-r, r), (-r, -r)))
-                                g.drawImage(sil, d.x + ox, d.y + oy, d.width, d.height)
-                        }
+                        outline(d.x, d.y)
                         g.drawImage(d.tint./(t => getTintedAsset(d.key, t)).|(getAsset(d.key)), d.x, d.y, d.width, d.height)
-                    }
-                    if (needsOutline) {
-                        g.drawImage(d.tint./(t => getTintedAsset(d.key, t)).|(getAsset(d.key)), d.x, d.y, d.width, d.height)
-                        g.drawImage(d.tint./(t => getTintedAsset(d.key, t)).|(getAsset(d.key)), d.x, d.y, d.width, d.height)
-                        g.shadowBlur = 0
                     }
                     g.globalAlpha = 1.0
                 }
@@ -4131,6 +4178,9 @@ object CthulhuWarsSolo {
                 g.clearRect(0, 0, bitmap.width, bitmap.height)
 
                 def dd(d : DrawRect) = {
+                    if (d.outline || outlinedAssets.contains(d.key))
+                        drawOutline(g, d.key, d.x, d.y, d.width, d.height, 1, false)
+
                     if (d.splitTint.any) {
                         // Split color: left half = tint, right half = splitTint
                         val leftImg = d.tint./(t => getTintedAsset(d.key, t)).|(getAsset(d.key))
