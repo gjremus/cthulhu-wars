@@ -188,6 +188,10 @@ object CthulhuWarsSolo {
 
     def getAsset(k : String) : html.Image = dom.document.getElementById(k).asInstanceOf[html.Image]
 
+    // The one glyph picture of a faction. The menus, the faction card and the map all use this, so they
+    // cannot show different glyphs. Never build a glyph's address by hand.
+    def factionGlyphId(f : Faction) : String = f.style + "-glyph"
+
     case class Processing(tint : |[String], screen : |[String], overlay : |[String], multiply : |[String] = None) extends GoodMatch
 
     def getTintedAsset(k : String, processing : Processing) : html.Canvas = {
@@ -1562,45 +1566,42 @@ object CthulhuWarsSolo {
                     }
 
                     case FactionGlyph => faction match {
-                        case BG => DrawRect("bg-glyph", None, x - 50, y - 50, 100, 100)
-                        case CC => DrawRect("cc-glyph", None, x - 50, y - 50, 100, 100)
-                        case GC => DrawRect("gc-glyph", None, x - 50, y - 50, 100, 100)
-                        case YS => DrawRect("ys-glyph", None, x - 51, y - 50, 102, 100)
-                        case SL => DrawRect("sl-glyph", None, x - 50, y - 50, 100, 102)
-                        case WW => DrawRect("ww-glyph", None, x - 50, y - 50, 100, 100)
-                        case OW => DrawRect("ow-glyph", None, x - 50, y - 50, 100, 100)
-                        case AN => DrawRect("an-glyph", None, x - 50, y - 50, 100, 101)
+                        case BG => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 100)
+                        case CC => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 100)
+                        case GC => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 100)
+                        case YS => DrawRect(factionGlyphId(faction), None, x - 51, y - 50, 102, 100)
+                        case SL => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 102)
+                        case WW => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 100)
+                        case OW => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 100)
+                        case AN => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 101)
                         // Tombstalker (TS): faction glyph sprite (100x100, matches all other factions).
                         // Used by the faction status panel. On-map dynamic-start render uses StartingGlyph instead.
-                        case TS => DrawRect("ts-glyph", None, x - 50, y - 50, 100, 100)
+                        case TS => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 100)
                         // Firstborn (FB): faction glyph sprite (100x100, matches all other factions).
                         // Used by the faction status panel. On-map dynamic-start render uses StartingGlyph instead.
-                        case FB => DrawRect("fb-glyph", None, x - 50, y - 50, 100, 100)
+                        case FB => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 100)
                         // Daemon Sultan (DS): faction glyph sprite
-                        case DS => DrawRect("ds-glyph", None, x - 50, y - 50, 100, 100)
+                        case DS => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 100)
                         // Tcho-Tcho (TT): faction glyph sprite (placeholder: n-star-vampire)
-                        case TT => DrawRect("tt-glyph", |(tint), x - 50, y - 50, 100, 100)
+                        case TT => DrawRect(factionGlyphId(faction), |(tint), x - 50, y - 50, 100, 100)
                         // Bubastis (BB): faction glyph sprite (placeholder until Task 3.9.3).
-                        // BB Implementation Guide ¶217: bb-glyph-hb is ONLY FOR THE FACTION PICKER,
-                        // NOT FOR THE GAME ITSELF. In-game rendering always uses the standard
-                        // bb-glyph regardless of the BBAlternateSpellbooks option.
-                        case BB => DrawRect("bb-glyph", |(tint), x - 50, y - 50, 100, 100)
+                        case BB => DrawRect(factionGlyphId(faction), |(tint), x - 50, y - 50, 100, 100)
                         // Defilers Court (DC): faction glyph sprite
-                        case DC => DrawRect("dc-glyph", |(tint), x - 50, y - 50, 100, 100)
-                        case FBE => DrawRect("fbe-glyph", None, x - 50, y - 50, 100, 100)
-                        case FM => DrawRect("fm-glyph", None, x - 50, y - 50, 100, 100)
-                        case PRM => DrawRect("prm-glyph", None, x - 50, y - 50, 100, 100)
-                        case XSS => DrawRect("xss-glyph", None, x - 50, y - 50, 100, 100)
-                        case DGT => DrawRect("dgt-glyph", None, x - 50, y - 50, 100, 100)
+                        case DC => DrawRect(factionGlyphId(faction), |(tint), x - 50, y - 50, 100, 100)
+                        case FBE => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 100)
+                        case FM => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 100)
+                        case PRM => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 100)
+                        case XSS => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 100)
+                        case DGT => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 100)
                         // Tribulation v16 (TRB): faction glyph sprite (unrelated designer faction from DGT above)
-                        case TRB => DrawRect("trb-glyph", None, x - 50, y - 50, 100, 100)
-                        case TB => DrawRect("tb-glyph", None, x - 50, y - 50, 100, 100)
+                        case TRB => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 100)
+                        case TB => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 100)
                         // Colour Out of Space (CS): faction glyph sprite
-                        case CS => DrawRect("cs-glyph", None, x - 50, y - 50, 100, 100)
+                        case CS => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 100)
                         // The Invasion (TI): faction glyph sprite
-                        case TI => DrawRect("ti-glyph", |(tint), x - 50, y - 50, 100, 100)
+                        case TI => DrawRect(factionGlyphId(faction), |(tint), x - 50, y - 50, 100, 100)
                         // Sphinx Worshippers (SW): faction glyph sprite
-                        case SW => DrawRect("sw-glyph", None, x - 50, y - 50, 100, 100)
+                        case SW => DrawRect(factionGlyphId(faction), None, x - 50, y - 50, 100, 100)
                         // FCG #1 / §3.18.1: non-null fallback so unknown factions still render a safe placeholder
                         // instead of crashing the canvas pipeline. GC glyph is the conventional default.
                         case _ => DrawRect("gc-glyph", |(tint), x - 50, y - 50, 100, 100)
@@ -1867,20 +1868,20 @@ object CthulhuWarsSolo {
                     // dynamic-start factions (FB, TS). Dispatches by faction. Smaller than the
                     // 100x100 FactionGlyph used in faction status panels.
                     // Round 9: AN and OW also use dynamic glyph placement via findStaticGlyphPos.
-                    case StartingGlyph if faction == FB => DrawRect("fb-glyph", None, x - 33, y - 33, 66, 66)
-                    case StartingGlyph if faction == TS => DrawRect("ts-glyph", None, x - 33, y - 33, 66, 66)
-                    case StartingGlyph if faction == AN => DrawRect("an-glyph", None, x - 33, y - 33, 66, 66)
-                    case StartingGlyph if faction == OW => DrawRect("ow-glyph", None, x - 33, y - 33, 66, 66, alpha = 0.55)
-                    case StartingGlyph if faction == TT => DrawRect("tt-glyph", None, x - 33, y - 33, 66, 66)
+                    case StartingGlyph if faction == FB => DrawRect(factionGlyphId(faction), None, x - 33, y - 33, 66, 66)
+                    case StartingGlyph if faction == TS => DrawRect(factionGlyphId(faction), None, x - 33, y - 33, 66, 66)
+                    case StartingGlyph if faction == AN => DrawRect(factionGlyphId(faction), None, x - 33, y - 33, 66, 66)
+                    case StartingGlyph if faction == OW => DrawRect(factionGlyphId(faction), None, x - 33, y - 33, 66, 66, alpha = 0.55)
+                    case StartingGlyph if faction == TT => DrawRect(factionGlyphId(faction), None, x - 33, y - 33, 66, 66)
                     // HB Fix 88 (2026-06-07): DC glyph rendered on Y'Golonac's first-awaken
                     // region (dynamic Start Area). Same dispatch pattern as FB/TS/AN — DC has
                     // no fixed printed glyph; the start area is set in FactionDC.scala on the
                     // AwakenedAction(YgolonacDC) handler.
-                    case StartingGlyph if faction == DC => DrawRect("dc-glyph", None, x - 33, y - 33, 66, 66)
-                    case StartingGlyph if faction == FBE => DrawRect("fbe-glyph", None, x - 33, y - 33, 66, 66)
+                    case StartingGlyph if faction == DC => DrawRect(factionGlyphId(faction), None, x - 33, y - 33, 66, 66)
+                    case StartingGlyph if faction == FBE => DrawRect(factionGlyphId(faction), None, x - 33, y - 33, 66, 66)
                     case StartingGlyph if faction == PRM => DrawRect("prm-card", None, x - 33, y - 33, 66, 66)
-                    case StartingGlyph if faction == TI => DrawRect("ti-glyph", None, x - 33, y - 33, 66, 66)
-                    case StartingGlyph if faction == XSS => DrawRect("xss-glyph", None, x - 33, y - 33, 66, 66)
+                    case StartingGlyph if faction == TI => DrawRect(factionGlyphId(faction), None, x - 33, y - 33, 66, 66)
+                    case StartingGlyph if faction == XSS => DrawRect(factionGlyphId(faction), None, x - 33, y - 33, 66, 66)
 
                     // Library map units — larger than monsters, smaller than GOOs
                     case TheCustodian => DrawRect("custodian-icon", |(Processing(None, |("rgba(255,255,255,0.2)"), None)), x - 52, y - 104, 104, 104)
@@ -3235,7 +3236,7 @@ object CthulhuWarsSolo {
                         val (gx, gy) = gateXY(r)
                         findStaticGlyphPos(gx, gy)
                     }
-                    g.drawImage(getAsset("ds-glyph"), sx - size / 2, sy - size / 2, size, size)
+                    g.drawImage(getAsset(factionGlyphId(DS)), sx - size / 2, sy - size / 2, size, size)
                 }
 
                 // Library at Celaeno: draw tomes on the map for unclaimed tomes
@@ -6748,7 +6749,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
         // Faction (BB), so picking either one blocks both for every other
         // player — you cannot have both BB and the BB variant in the same
         // game. Picker entries are modelled as (Faction, alt : Boolean) so the
-        // BB-alt entry can show the homebrew glyph (bb-glyph-hb) while still
+        // BB-alt entry can show a whited-out glyph while still
         // building setup.factions as a plain $[Faction].
         case class PickerEntry(faction : Faction, alt : Boolean) {
             def short : String = if (alt) faction.short + "-alt" else faction.short
@@ -6756,7 +6757,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
         }
         // [2026-06-06] DC (Defilers Court) appended to the END of the alt
         // picker. Click handler / selection flow are reused as-is via the
-        // standard PickerEntry pipeline — glyphSrc resolves to dc-glyph.webp
+        // standard PickerEntry pipeline — glyphSrc resolves to its glyph
         // from DC.short.toLowerCase, matching every other faction.
         // Faceless Blight (FBE): Homebrew faction appended to the alt picker (§3.13.1)
         // The Invasion (TI): appended to the alt picker per Implementation Guide §2.9/§3
@@ -7111,20 +7112,10 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                 }.toSet
             }
 
-            def glyphSrc(f : Faction) : String =
-                "webp/images/" + f.short.toLowerCase + "-glyph.webp"
-            // [2026-06-02] §3.13.3 / §3.13.4: BB-alt picker entry uses the
-            // homebrew glyph (bb-glyph-hb) so users can tell the two BB rows
-            // apart at a glance. Standard BB keeps the regular glyph. Other
-            // entries fall through to the by-Faction glyph.
-            // [2026-07-23] §3.13.5: every alt picker entry shows the whited-out
-            // "-glyph-hb" version so users can tell the two rows for a faction
-            // apart at a glance. These whited glyphs are ONLY used in the
-            // picker; once the game starts the normal colored glyph is used.
-            def entryGlyphSrc(e : PickerEntry) : String =
-                if (e.alt && (e.faction == OW || e.faction == SL || e.faction == AN || e.faction == DS || e.faction == BB || e.faction == CS))
-                    "webp/images/" + e.faction.short.toLowerCase + "-glyph-hb.webp"
-                else glyphSrc(e.faction)
+            def glyphSrc(f : Faction) : String = getAsset(factionGlyphId(f)).src
+            // Alternate entries show the same picture, whited out, so the two rows of a faction can be
+            // told apart. The game itself always shows the normal glyph.
+            def glyphStyle(alt : Boolean) : String = alt.??("filter:grayscale(1) brightness(1.8);")
 
             // [2026-10-12] Get stability level for a picker entry (defaults to "stable" if unknown).
             def getStability(e : PickerEntry) : String =
@@ -7366,9 +7357,9 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
 
                         // Glyph image instead of acronym text.
                         val glyph = dom.document.createElement("img").asInstanceOf[html.Image]
-                        glyph.src = entryGlyphSrc(e)
+                        glyph.src = glyphSrc(e.faction)
                         glyph.alt = e.short
-                        glyph.style.cssText = "width:32px;height:32px;object-fit:contain;"
+                        glyph.style.cssText = "width:32px;height:32px;object-fit:contain;" + glyphStyle(e.alt)
                         glyph.title = e.label
 
                         val cb = dom.document.createElement("input").asInstanceOf[html.Input]
@@ -7639,11 +7630,11 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                     // from altSet. Any alt selection shows the whited glyph +
                     // an "(alt)" label so the seating screen matches the picker.
                     val isAlt = (f == BB && bbAlt) || (f == AN && anAlt) || altSet.contains(f)
-                    gImg.src = if (isAlt) "webp/images/" + f.short.toLowerCase + "-glyph-hb.webp" else glyphSrc(f)
+                    gImg.src = glyphSrc(f)
                     val labelTxt = if (isAlt) f.full + " (alt)" else f.full
                     gImg.alt = labelTxt
                     gImg.title = labelTxt
-                    gImg.style.cssText = "width:64px;height:64px;object-fit:contain;"
+                    gImg.style.cssText = "width:64px;height:64px;object-fit:contain;" + glyphStyle(isAlt)
                     block.appendChild(gImg)
                     box.appendChild(block)
                 }
@@ -7748,7 +7739,7 @@ case (DimensionalShamblerUnit, Filth) => DrawItem(null, f, Filth, Alive, $, 53 +
                 val self = Serialize.parseFaction(role)
 
                 self match {
-                    case Some(f) => getElem("icon").asInstanceOf[html.Link].href = getAsset(f.style + "-glyph").src
+                    case Some(f) => getElem("icon").asInstanceOf[html.Link].href = getAsset(factionGlyphId(f)).src
                     case None =>
                 }
 
