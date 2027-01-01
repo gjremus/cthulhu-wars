@@ -786,8 +786,11 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
         // If the replay's next hint is an ordinary battle-continuation action, the old
         // game actually continued with that side simply rolling zero dice — so honor that
         // instead of ending the battle early.
+        // At the defender's step, an attacker's "Done" (it leads to DefenderPreBattle) belongs to the NEXT
+        // Battle: this one ended here, for example because the only Unit hid itself (Invisibility).
         val replayExpectsContinue = game.nextReplayActionHint.exists(h =>
-            h.startsWith("PreBattleDoneAction") || h.startsWith("BattleRollAction") || h.startsWith("CthughaCombatChoose"))
+            (h.startsWith("PreBattleDoneAction") && (next == DefenderPreBattle || h.contains("DefenderPreBattle").not)) ||
+            h.startsWith("BattleRollAction") || h.startsWith("CthughaCombatChoose"))
 
         if ((attackers.forces.none || defenders.forces.none) && !replayExpectsContinue) {
             if (attackers.forces.none)
@@ -3431,6 +3434,9 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 }
 
                 exempted.foreach(_.remove(Hidden))
+                // A Flying Polyp that hid itself (or was hidden by another) is not in its side's forces when
+                // those are cleared, so it kept its "used" mark and could never use Invisibility again.
+                exempted.foreach(_.remove(Invised))
                 exempted.foreach(_.remove(Absorbed))
 
                 attacker.battled :+= arena
