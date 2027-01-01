@@ -1953,6 +1953,9 @@ class Battle(val arena : Region, val attacker : Faction, val defender : Faction,
                 game.factions.foreach(_.units.foreach(_.remove(Retreated)))
 
                 exempted.foreach(_.remove(Hidden))
+                // A Flying Polyp that hid itself (or was hidden by another) is not in its side's forces when
+                // those are cleared, so it kept its "used" mark and could never use Invisibility again.
+                exempted.foreach(_.remove(Invised))
                 exempted.foreach(_.remove(Absorbed))
 
                 attacker.battled :+= arena
