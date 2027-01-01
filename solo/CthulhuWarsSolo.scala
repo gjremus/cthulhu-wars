@@ -1263,7 +1263,7 @@ object CthulhuWarsSolo {
             var regionGeomComputed = false
             // Maps where Units are sized and placed to stay inside their Areas. The Library measures its
             // rooms as boxes; the others measure the Areas themselves.
-            val fitAreas = board.isShaggaiMap || board.isPrimevalMap || board.isDreamlandsMap
+            val fitAreas = board.isShaggaiMap || board.isPrimevalMap || board.isDreamlandsMap || board.isYuggothMap
             val smallAreas = board.isLibraryMap || fitAreas
             // fitAreas: which way round the Area sizes were measured, and what each Area was last laid out for
             var geomHorizontal = true
@@ -2510,8 +2510,10 @@ object CthulhuWarsSolo {
                             val gate = if (game.glaciated(rg)) 84 * 84 else (game.gates.has(rg) || game.tiLordsShadowRegions.has(rg)).??(76 * 76)
                             val worm = game.shaggaiWorms.values.exists(_ == rg).??(72 * 72)
                             val coverage = (units + gate + worm) / area.toDouble
-                            if (coverage > SafeCoverage)
-                                regionUniformShrink(rg) = math.sqrt(SafeCoverage / coverage).max(0.455)
+                            // Yuggoth's pyramid slopes are triangles, with less usable room than their size says
+                            val safe = if (board.greenPyramidRegions.has(rg)) SafeCoverage * 0.65 else SafeCoverage
+                            if (coverage > safe)
+                                regionUniformShrink(rg) = math.sqrt(safe / coverage).max(0.455)
                         }
                     }
                 }
