@@ -477,7 +477,9 @@ object FMExpansion extends Expansion {
                 val u = game.unit(ur)
                 u.region = dest
                 u.onGate = false
-                u.add(Moved)
+                // No Moved tag: Moved is only cleared by MoveDoneAction (the Move
+                // Action), so tagging here left the units unmovable for the rest of
+                // the game (bug r_O0K21pmz).
             }
             self.log(MannedBattlements.styled(FM) + ": moved", units.num, "units from", source, "to", dest)
             // Manned Battlements is a full Main Action (design + bugHistory 24/31): it must
@@ -498,7 +500,7 @@ object FMExpansion extends Expansion {
             val u = game.unit(unit)
             u.region = dest
             u.onGate = false
-            u.add(Moved)
+            // No Moved tag (bug r_O0K21pmz) - see MannedBattlementsDestAction.
             self.log(MannedBattlements.styled(FM) + ": moved", u.full, "from", source, "to", dest)
             if (remaining.any)
                 Force(MannedBattlementsUnitPickDestAction(self, source, remaining.head, remaining.tail, destinations))
