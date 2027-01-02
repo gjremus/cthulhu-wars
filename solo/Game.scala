@@ -7612,12 +7612,10 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
                         None
                 }
             }
-            if (variants.size == 1)
-                Force(variants.head)
-            else
-                Ask(self)
-                    .list(variants)
-                    .cancel
+            // Always ask, even for a single target: this menu step is Soft, so only the picked capture is a recorded move.
+            Ask(self)
+                .list(variants)
+                .cancel
 
         case CatFromVenusCaptureAction(self, r, f) =>
             self.payPower(1, "on capture")
