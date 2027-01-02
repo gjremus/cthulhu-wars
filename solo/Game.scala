@@ -503,6 +503,7 @@ trait Faction { f =>
         units(QuachilUttaus).not(Zeroed).num * 1 +
         units(HoundOfTindalos).not(Zeroed).num * 4 +
         units(ElderShoggoth).not(Zeroed).num * 2 +
+        units(ShadowPharaoh).not(Zeroed).num * 2 +
         // New Monsters
         units(AlbinoPenguins).num * -2 +
         units(MoonbeastUnit).num * 0 +
@@ -532,8 +533,8 @@ trait Faction { f =>
         0 +
         // Atlach-Nacha: combat 4
         units(AtlachNacha).not(Zeroed).num * 4 +
-        // Bokrug: combat 0
-        units(Bokrug).not(Zeroed).num * 0 +
+        // Bokrug: combat 1
+        units(Bokrug).not(Zeroed).num * 1 +
         // Gla'aki IGOO: combat 0
         units(GlaakiIGOO).not(Zeroed).num * 0 +
         // Hagarg Ryonis: rolls no dice (adds 3 Pains in Battle.scala BattleRollAction)

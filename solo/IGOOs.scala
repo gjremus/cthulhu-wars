@@ -80,7 +80,7 @@ case object AtlachNachaCard extends IGOOLoyaltyCard(AtlachNachaIcon, AtlachNacha
 case object AtlachNachaIcon extends UnitClass("Atlach-Nacha Icon", Token, 0)
 case object AtlachNacha extends UnitClass("Atlach-Nacha", GOO, 6) with IGOO
 
-case object BokrugCard extends IGOOLoyaltyCard(BokrugIcon, Bokrug, power = 4, combat = 0)
+case object BokrugCard extends IGOOLoyaltyCard(BokrugIcon, Bokrug, power = 4, combat = 1)
 case object BokrugIcon extends UnitClass("Bokrug Icon", Token, 0)
 case object Bokrug extends UnitClass("Bokrug", GOO, 6) with IGOO
 
