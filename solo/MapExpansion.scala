@@ -997,7 +997,8 @@ case object BrainCylinderCultist extends UnitClass("Brain Cylinder", Cultist, 0)
     override def canBattle(u : UnitFigure)(implicit game : Game) : Boolean = true
     override def canCapture(u : UnitFigure)(implicit game : Game) : Boolean = true
     override def canBeCaptured(u : UnitFigure)(implicit game : Game) : Boolean = true
-    override def canControlGate(u : UnitFigure)(implicit game : Game) : Boolean = true
+    // A Chaos Gate (Daemon Sultan) can only be occupied by an Acolyte (bug r_oPzIP-n3).
+    override def canControlGate(u : UnitFigure)(implicit game : Game) : Boolean = game.chaosGateRegions.has(u.region).not
     override def canBeRecruited(f : Faction)(implicit game : Game) : Boolean = false
     override def canBeSummoned(f : Faction)(implicit game : Game) : Boolean = false
 }
@@ -1381,7 +1382,8 @@ object YuggothExpansion extends Expansion {
                         game.eliminate(u)
 
                         // Create Brain Cylinder at same location (belongs to the faction, not neutrals)
-                        placeCylinder(self, region, onGate)
+                        // A Cylinder cannot sit on a Chaos Gate; checkGatesLost hands it to an Acolyte or drops it.
+                        placeCylinder(self, region, onGate && game.chaosGateRegions.has(region).not)
 
                         self.log("converted", uRef.short, "to", "Brain Cylinder".styled(self), "in", region)
                     }

@@ -282,7 +282,8 @@ case object Acolyte extends UnitClass("Acolyte", Cultist, 1) {
 
 case object HighPriest extends UnitClass("High Priest", Cultist, 3) {
     override def canCapture(u : UnitFigure)(implicit game : Game) = false
-    override def canControlGate(u : UnitFigure)(implicit game : Game) = true
+    // A Chaos Gate (Daemon Sultan) can only be occupied by an Acolyte (bug r_oPzIP-n3).
+    override def canControlGate(u : UnitFigure)(implicit game : Game) = game.chaosGateRegions.has(u.region).not
 }
 
 case object HighPriestIcon extends UnitClass(HighPriest.name + " Icon", Token, 0)
@@ -3212,6 +3213,20 @@ class Game(rawBoard : Board, val ritualTrack : $[Int], val setup : $[Faction], v
         // Dreamlands safety net: nobody holds a Gate in an Area with Zoogs.
         if (board.isDreamlandsMap)
             DreamlandsExpansion.stripZoogGates()
+
+        // Chaos Gates can only be occupied by an Acolyte (bug r_oPzIP-n3): a Brain Cylinder
+        // or High Priest standing on one steps off. An Acolyte in the Area takes over the
+        // Gate silently; if there is none, the loop below drops control as usual.
+        chaosGateRegions.distinct.foreach { r =>
+            factions.foreach { f =>
+                val bad = f.at(r).%(u => u.onGate && (u.uclass == BrainCylinderCultist || u.uclass == HighPriest))
+                if (bad.any) {
+                    bad.foreach(_.onGate = false)
+                    if (f.gates.has(r) && f.at(r).%(_.onGate).none)
+                        f.at(r).%(_.canControlGate).sortBy(u => (u.uclass == Acolyte).?(0).|(1)).starting.foreach(_.onGate = true)
+                }
+            }
+        }
 
         factions.foreach { f =>
             f.gates.foreach { r =>
